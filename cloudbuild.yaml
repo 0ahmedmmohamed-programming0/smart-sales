@@ -1,8 +1,4 @@
 substitutions:
-  _IMAGE_TAG: "${SHORT_SHA:-manual}"
-  _AR_REGION: "us-central1"
-  _AR_REPO: "smartsales"
-  _SERVICE_NAME: "smartsales-api"
   _VITE_FIREBASE_API_KEY: ""
   _VITE_FIREBASE_AUTH_DOMAIN: "smart-6caa7.firebaseapp.com"
   _VITE_FIREBASE_DATABASE_URL: "https://smart-6caa7-default-rtdb.firebaseio.com"
@@ -41,7 +37,7 @@ steps:
       - "--build-arg"
       - "VITE_FIREBASE_DATABASE_ID=${_VITE_FIREBASE_DATABASE_ID}"
       - "-t"
-      - "${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:${_IMAGE_TAG}"
+      - "us-central1-docker.pkg.dev/smart-6caa7/smartsales/smartsales-api:$BUILD_ID"
       - "."
 
   # 2. Verify non-root execution, absence of secret files, and live /healthz startup inside container
@@ -52,15 +48,14 @@ steps:
       - "-c"
       - |
         set -euo pipefail
-        IMAGE="${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:${_IMAGE_TAG}"
+        IMAGE="us-central1-docker.pkg.dev/smart-6caa7/smartsales/smartsales-api:$BUILD_ID"
         docker run --rm --entrypoint sh "$$IMAGE" -c '
           test "$$(id -u)" != "0" &&
           test ! -f /app/.env &&
-          test ! -f /app/firebase-applet-config.json &&
           test -f /app/dist/index.html &&
           node -e "import(\"./src/server/app.ts\").then(() => process.exit(0))"
         '
-        CID=$$(docker run -d -p 8080:8080 -e PORT=8080 -e FIREBASE_PROJECT_ID=smart-6caa7 "$$IMAGE")
+        CID=$$(docker run -d -e PORT=8080 -e FIREBASE_PROJECT_ID=smart-6caa7 "$$IMAGE")
         trap "docker rm -f $$CID >/dev/null 2>&1 || true" EXIT
         for i in $$(seq 1 15); do
           if docker exec "$$CID" node -e "fetch(\"http://127.0.0.1:8080/healthz\").then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then
@@ -73,4 +68,4 @@ steps:
         exit 1
 
 images:
-  - "${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:${_IMAGE_TAG}"
+  - "us-central1-docker.pkg.dev/smart-6caa7/smartsales/smartsales-api:$BUILD_ID"

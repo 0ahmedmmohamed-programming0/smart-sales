@@ -1,0 +1,672 @@
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CalendarClock,
+  CheckCircle2,
+  Circle,
+  Info,
+  Plus,
+} from 'lucide-react';
+import { useState } from 'react';
+import {
+  ActivityEvent,
+  FollowUp,
+  Lead,
+  MonthlyPerformancePoint,
+  NavRoute,
+  TeamMember,
+  WorkspaceSettings,
+} from '../types/crm';
+import {
+  DashboardIntelligenceSummary,
+  LeadIntelligence,
+  LeadTemperature,
+} from '../types/intelligence';
+import { PerformanceIntelligenceReport } from '../types/performanceIntelligence';
+import { PredictiveIntelligenceReport } from '../types/predictive';
+import {
+  formatCurrency,
+  formatRelativeTime,
+  formatShortDate,
+  LEAD_STATUS_META,
+  LEAD_TEMPERATURE_META,
+} from '../utils/formatters';
+import {
+  LeadsGrowthChart,
+  SalesPerformanceChart,
+} from '../components/charts/DashboardCharts';
+import {
+  ControlledExtensionModule,
+  ExtensionSdkContext,
+  ResolvedCatalogExtension,
+} from '../types/marketplace';
+import { PredictiveIntelligenceSection } from '../components/dashboard/PredictiveIntelligenceSection';
+import { SalesPerformanceDashboard } from '../components/dashboard/SalesPerformanceDashboard';
+import { ExtensionSlotHost } from '../components/marketplace/ExtensionSlotHost';
+import { Avatar } from '../components/ui/Avatar';
+import { TableLoadingSkeleton } from '../components/ui/DataState';
+
+interface OverviewPageProps {
+  leads: Lead[];
+  followUps: FollowUp[];
+  teamMembers: TeamMember[];
+  activities: ActivityEvent[];
+  monthlyData: MonthlyPerformancePoint[];
+  currency: WorkspaceSettings['currency'];
+  intelligenceMap: Map<string, LeadIntelligence>;
+  intelligenceSummary: DashboardIntelligenceSummary;
+  performanceReport: PerformanceIntelligenceReport;
+  predictiveReport: PredictiveIntelligenceReport;
+  loading: boolean;
+  onNavigate: (route: NavRoute) => void;
+  onInspectLeadsFilter: (options: {
+    temperature?: LeadTemperature | 'All';
+    interventionOnly?: boolean;
+  }) => void;
+  onSelectLead: (lead: Lead) => void;
+  onAddLead: () => void;
+  onToggleFollowUp: (followUp: FollowUp) => void;
+  dashboardExtensionItems?: Array<{
+    entry: ResolvedCatalogExtension;
+    module: ControlledExtensionModule | null;
+  }>;
+  buildExtensionSdkContext?: (
+    entry: ResolvedCatalogExtension
+  ) => ExtensionSdkContext | null;
+  onReportExtensionError?: (extensionId: string, message: string) => void;
+}
+
+export function OverviewPage({
+  leads,
+  followUps,
+  teamMembers,
+  activities,
+  monthlyData,
+  currency,
+  intelligenceMap,
+  intelligenceSummary,
+  performanceReport,
+  predictiveReport,
+  loading,
+  onNavigate,
+  onInspectLeadsFilter,
+  onSelectLead,
+  onAddLead,
+  onToggleFollowUp,
+  dashboardExtensionItems = [],
+  buildExtensionSdkContext,
+  onReportExtensionError,
+}: OverviewPageProps) {
+  const [chartWindow, setChartWindow] = useState<'6M' | '8M'>('8M');
+
+  const totalLeads = performanceReport.summary.totalLeads;
+  const newLeads = leads.filter((l) => l.status === 'New').length;
+  const qualifiedLeads = leads.filter((l) =>
+    ['Qualified', 'Negotiation', 'Won'].includes(l.status)
+  ).length;
+
+  const visibleMonthlyData =
+    chartWindow === '6M' ? monthlyData.slice(-6) : monthlyData;
+
+  const recentLeads = [...leads]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 5);
+
+  const upcomingFollowUps = followUps
+    .filter((f) => !f.completed)
+    .slice(0, 4);
+
+  const kpis = [
+    {
+      label: 'Total Leads',
+      value: totalLeads.toLocaleString('en-US'),
+      sub:
+        totalLeads === 0
+          ? 'No leads recorded yet'
+          : `${performanceReport.summary.activeLeads} active opportunities`,
+    },
+    {
+      label: 'New Leads',
+      value: newLeads.toLocaleString('en-US'),
+      sub: 'Stage: New',
+    },
+    {
+      label: 'Qualified+ Leads',
+      value: qualifiedLeads.toLocaleString('en-US'),
+      sub: `${Math.round((qualifiedLeads / Math.max(totalLeads, 1)) * 100)}% of total leads`,
+    },
+    {
+      label: 'Conversion Rate',
+      value:
+        performanceReport.summary.overallConversionRate !== null
+          ? `${performanceReport.summary.overallConversionRate}%`
+          : '—',
+      sub: `${performanceReport.summary.wonLeads} Won · ${performanceReport.summary.lostLeads} Lost`,
+    },
+    {
+      label: 'Won Budget (Est.)',
+      value: formatCurrency(performanceReport.revenue.estimatedWonBudget, currency),
+      sub: 'Estimated budget on Won leads',
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Top context row */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-slate-600">
+          Live pipeline execution, lead intelligence, and budget analytics synced with Cloud Firestore.
+        </p>
+        <div className="flex items-center gap-2.5">
+          <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => setChartWindow('6M')}
+              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+                chartWindow === '6M'
+                  ? 'bg-slate-900 text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              6 Months
+            </button>
+            <button
+              type="button"
+              onClick={() => setChartWindow('8M')}
+              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+                chartWindow === '8M'
+                  ? 'bg-slate-900 text-white'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              8 Months
+            </button>
+          </div>
+          <button
+            type="button"
+            onClick={onAddLead}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            Add Lead
+          </button>
+        </div>
+      </div>
+
+      {/* 5 KPI Cards */}
+      <section
+        aria-label="Key performance indicators"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+      >
+        {kpis.map((kpi) => (
+          <div
+            key={kpi.label}
+            className="rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-slate-300"
+          >
+            <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
+            <p className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+              {kpi.value}
+            </p>
+            <p className="mt-2 flex items-center gap-1 text-xs font-medium text-slate-500">
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+              <span>{kpi.sub}</span>
+            </p>
+          </div>
+        ))}
+      </section>
+
+      {/* Lead Intelligence Summary (Calculated from Live Firestore Data) */}
+      <section
+        aria-label="Lead intelligence summary"
+        className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
+          <div>
+            <h2 className="font-display text-base font-semibold text-slate-900">
+              Lead Intelligence Summary
+            </h2>
+            <p className="text-xs text-slate-500">
+              Deterministic pipeline health &amp; prioritization computed across{' '}
+              <span className="font-mono font-medium text-slate-700 tabular-nums">
+                {intelligenceSummary.evaluatedActiveLeadsCount}
+              </span>{' '}
+              active leads
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onInspectLeadsFilter({ temperature: 'All', interventionOnly: false })}
+            className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+          >
+            Open Intelligence Queue
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+          <button
+            type="button"
+            onClick={() =>
+              onInspectLeadsFilter({ temperature: 'Hot Lead', interventionOnly: false })
+            }
+            className="p-5 text-left hover:bg-slate-50/80 transition-colors"
+          >
+            <p className="text-xs font-medium text-slate-500">Hot Leads</p>
+            <p className="mt-1.5 font-display text-2xl font-bold text-emerald-700 tabular-nums">
+              {intelligenceSummary.hotLeadsCount.toLocaleString('en-US')}
+            </p>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Active opportunities scored 70+
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              onInspectLeadsFilter({ temperature: 'At Risk', interventionOnly: false })
+            }
+            className="p-5 text-left hover:bg-slate-50/80 transition-colors"
+          >
+            <p className="text-xs font-medium text-slate-500">At Risk Leads</p>
+            <p
+              className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
+                intelligenceSummary.atRiskLeadsCount > 0
+                  ? 'text-rose-700'
+                  : 'text-slate-900'
+              }`}
+            >
+              {intelligenceSummary.atRiskLeadsCount.toLocaleString('en-US')}
+            </p>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Stale contact, unassigned, or overdue
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('follow-ups')}
+            className="p-5 text-left hover:bg-slate-50/80 transition-colors"
+          >
+            <p className="text-xs font-medium text-slate-500">Overdue Follow-ups</p>
+            <p
+              className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
+                intelligenceSummary.overdueFollowUpsCount > 0
+                  ? 'text-amber-700'
+                  : 'text-slate-900'
+              }`}
+            >
+              {intelligenceSummary.overdueFollowUpsCount.toLocaleString('en-US')}
+            </p>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Across {intelligenceSummary.overdueFollowUpLeadsCount} active lead
+              {intelligenceSummary.overdueFollowUpLeadsCount === 1 ? '' : 's'}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              onInspectLeadsFilter({ temperature: 'All', interventionOnly: true })
+            }
+            className="p-5 text-left hover:bg-slate-50/80 transition-colors"
+          >
+            <p className="text-xs font-medium text-slate-500">
+              Manager Intervention Needed
+            </p>
+            <p
+              className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
+                intelligenceSummary.managerInterventionCount > 0
+                  ? 'text-rose-700'
+                  : 'text-slate-900'
+              }`}
+            >
+              {intelligenceSummary.managerInterventionCount.toLocaleString('en-US')}
+            </p>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Unassigned, high-value at risk, or stalled 14d+
+            </p>
+          </button>
+        </div>
+      </section>
+
+      {/* Phase 2: Revenue & Sales Performance Intelligence Engine */}
+      <SalesPerformanceDashboard
+        report={performanceReport}
+        currency={currency}
+        onNavigate={onNavigate}
+      />
+
+      {/* Phase 6: Predictive Sales Intelligence Engine */}
+      <PredictiveIntelligenceSection
+        report={predictiveReport}
+        leads={leads}
+        currency={currency}
+        onSelectLead={onSelectLead}
+        onNavigate={onNavigate}
+      />
+
+      {/* Phase 7: Installed Marketplace Dashboard Widgets */}
+      {buildExtensionSdkContext && dashboardExtensionItems.length > 0 && (
+        <ExtensionSlotHost
+          slot="dashboard_widget"
+          items={dashboardExtensionItems}
+          buildSdkContext={buildExtensionSdkContext}
+          onSelectLeadId={(leadId) => {
+            const match = leads.find((l) => l.id === leadId);
+            if (match) onSelectLead(match);
+          }}
+          onNavigate={onNavigate}
+          onReportError={onReportExtensionError}
+        />
+      )}
+
+      {/* Historical Trends Row */}
+      <section aria-label="Historical trends" className="space-y-4">
+        {!performanceReport.revenue.hasHistoricalTrends && leads.length > 0 && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs text-slate-600">
+            <Info className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
+            <p>
+              <strong className="font-semibold text-slate-800">
+                Historical Trend Availability:
+              </strong>{' '}
+              Current leads span {performanceReport.revenue.historicalMonthsCount} calendar month
+              {performanceReport.revenue.historicalMonthsCount === 1 ? '' : 's'}. Multi-month trend comparisons require records across 2 or more months.
+            </p>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-base font-semibold text-slate-900">
+                  Leads Growth
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Monthly lead capture and qualification from company database
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('analytics')}
+                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              >
+                Full Analytics
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {leads.length === 0 ? (
+              <p className="py-12 text-center text-xs text-slate-500">
+                {loading
+                  ? 'Loading monthly lead trends...'
+                  : 'No dated lead records available yet for historical trend visualization.'}
+              </p>
+            ) : (
+              <LeadsGrowthChart data={visibleMonthlyData} />
+            )}
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-base font-semibold text-slate-900">
+                  Won Budget Pacing (Est.)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Estimated budgets on Won leads grouped by lead creation month
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('pipeline')}
+                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              >
+                Open Pipeline
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {leads.length === 0 ? (
+              <p className="py-12 text-center text-xs text-slate-500">
+                {loading
+                  ? 'Loading budget pacing...'
+                  : 'No lead budget records available yet for historical comparison.'}
+              </p>
+            ) : (
+              <SalesPerformanceChart data={visibleMonthlyData} currency={currency} />
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Recent Leads + Upcoming Follow-ups */}
+      <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-2 rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div>
+              <h2 className="font-display text-base font-semibold text-slate-900">
+                Recent Leads
+              </h2>
+              <p className="text-xs text-slate-500">Latest opportunities added to Firestore</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('leads')}
+              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+            >
+              View All Leads
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {loading && leads.length === 0 ? (
+            <TableLoadingSkeleton rows={4} />
+          ) : recentLeads.length === 0 ? (
+            <div className="px-6 py-12 text-center">
+              <p className="text-sm font-medium text-slate-900">No leads created yet</p>
+              <p className="mt-1 text-xs text-slate-500">
+                Create your first lead to populate your sales dashboard and pipeline.
+              </p>
+              <button
+                type="button"
+                onClick={onAddLead}
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
+              >
+                <Plus className="h-4 w-4" />
+                Add First Lead
+              </button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                    <th className="py-2.5 pl-5 pr-3">Customer</th>
+                    <th className="py-2.5 px-3 hidden sm:table-cell">Intelligence</th>
+                    <th className="py-2.5 px-3 hidden md:table-cell">Owner</th>
+                    <th className="py-2.5 px-3">Stage</th>
+                    <th className="py-2.5 pl-3 pr-5 text-right">Budget</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {recentLeads.map((lead) => {
+                    const rep = teamMembers.find((m) => m.uid === lead.assignedTo);
+                    const statusMeta = LEAD_STATUS_META[lead.status];
+                    const intel = intelligenceMap.get(lead.id);
+                    const tempMeta = intel ? LEAD_TEMPERATURE_META[intel.temperature] : null;
+                    return (
+                      <tr
+                        key={lead.id}
+                        onClick={() => onSelectLead(lead)}
+                        className="cursor-pointer hover:bg-slate-50/80 transition-colors"
+                      >
+                        <td className="py-3 pl-5 pr-3">
+                          <p className="font-medium text-slate-900">{lead.fullName}</p>
+                          <p className="text-xs text-slate-500">
+                            {lead.accountName || lead.email}
+                          </p>
+                        </td>
+                        <td className="py-3 px-3 text-xs hidden sm:table-cell">
+                          {intel && tempMeta ? (
+                            <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                              {intel.score}{' '}
+                              <span className={`font-sans ${tempMeta.textClass}`}>
+                                · {intel.temperature}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 hidden md:table-cell">
+                          <div className="flex items-center gap-2">
+                            {rep && (
+                              <Avatar
+                                src={rep.avatarUrl}
+                                name={rep.fullName}
+                                initials={rep.initials}
+                                size="xs"
+                              />
+                            )}
+                            <span className="text-xs text-slate-700">
+                              {rep?.fullName ?? 'Unassigned'}
+                            </span>
+                          </div>
+                        </td>
+                        <td className={`py-3 px-3 text-xs font-semibold ${statusMeta.textClass}`}>
+                          {lead.status}
+                        </td>
+                        <td className="py-3 pl-3 pr-5 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                          {formatCurrency(lead.budget, currency)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Upcoming Follow-ups */}
+        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+            <div>
+              <h2 className="font-display text-base font-semibold text-slate-900">
+                Upcoming Follow-ups
+              </h2>
+              <p className="text-xs text-slate-500">Scheduled calls, demos &amp; proposals</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('follow-ups')}
+              className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+            >
+              See Queue
+            </button>
+          </div>
+
+          <div className="divide-y divide-slate-100 flex-1">
+            {upcomingFollowUps.length === 0 ? (
+              <div className="px-5 py-10 text-center text-xs text-slate-500">
+                No pending follow-ups scheduled.
+              </div>
+            ) : (
+              upcomingFollowUps.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-start gap-3 px-5 py-3.5 hover:bg-slate-50/70 transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onToggleFollowUp(item)}
+                    aria-label={`Mark "${item.title}" as completed`}
+                    className="mt-0.5 text-slate-400 hover:text-blue-600 transition-colors shrink-0"
+                  >
+                    {item.completed ? (
+                      <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    ) : (
+                      <Circle className="h-4 w-4" />
+                    )}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-slate-900 leading-snug">
+                      {item.title}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {item.leadName}
+                      {item.leadAccount ? ` · ${item.leadAccount}` : ''}
+                    </p>
+                    <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-slate-500 tabular-nums">
+                      <CalendarClock className="h-3 w-3 text-slate-400" />
+                      <span>
+                        {formatShortDate(item.dueDate)} · {item.dueTime}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className={
+                          item.priority === 'High' ? 'text-amber-700 font-semibold' : ''
+                        }
+                      >
+                        {item.priority}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Recent Activity Timeline */}
+      <section aria-label="Recent activity timeline">
+        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+          <div className="border-b border-slate-200 px-5 py-4">
+            <h2 className="font-display text-base font-semibold text-slate-900">
+              Recent Activity Timeline
+            </h2>
+            <p className="text-xs text-slate-500">
+              Latest logged calls, meetings, notes, and stage updates
+            </p>
+          </div>
+          {activities.length === 0 ? (
+            <p className="px-5 py-10 text-center text-xs text-slate-500">
+              No activities recorded yet.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {activities.slice(0, 6).map((activity) => {
+                const actor = teamMembers.find((m) => m.uid === activity.createdBy);
+                return (
+                  <div key={activity.id} className="flex items-start gap-3 px-5 py-3.5">
+                    <Avatar
+                      src={actor?.avatarUrl}
+                      name={activity.createdByName}
+                      initials={
+                        actor?.initials ?? activity.createdByName.slice(0, 2).toUpperCase()
+                      }
+                      size="xs"
+                      className="mt-0.5"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        <span className="font-semibold text-slate-900">
+                          {activity.createdByName}
+                        </span>{' '}
+                        · <span className="font-medium text-slate-900">{activity.leadName}</span>:{' '}
+                        {activity.summary}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                        {formatRelativeTime(activity.createdAt)}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

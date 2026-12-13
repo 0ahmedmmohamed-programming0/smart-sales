@@ -1,0 +1,76 @@
+substitutions:
+  _IMAGE_TAG: "${SHORT_SHA:-manual}"
+  _AR_REGION: "us-central1"
+  _AR_REPO: "smartsales"
+  _SERVICE_NAME: "smartsales-api"
+  _VITE_FIREBASE_API_KEY: ""
+  _VITE_FIREBASE_AUTH_DOMAIN: "smart-6caa7.firebaseapp.com"
+  _VITE_FIREBASE_DATABASE_URL: "https://smart-6caa7-default-rtdb.firebaseio.com"
+  _VITE_FIREBASE_PROJECT_ID: "smart-6caa7"
+  _VITE_FIREBASE_STORAGE_BUCKET: "smart-6caa7.firebasestorage.app"
+  _VITE_FIREBASE_MESSAGING_SENDER_ID: "1056689007484"
+  _VITE_FIREBASE_APP_ID: "1:1056689007484:web:3b0034d584db31920952f9"
+  _VITE_FIREBASE_MEASUREMENT_ID: "G-JRVKSHMJFH"
+  _VITE_FIREBASE_DATABASE_ID: "(default)"
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  # 1. Build production multi-stage Docker image (build-only; zero deployment mutations)
+  - id: "build-image"
+    name: "gcr.io/cloud-builders/docker"
+    args:
+      - "build"
+      - "--build-arg"
+      - "VITE_FIREBASE_API_KEY=${_VITE_FIREBASE_API_KEY}"
+      - "--build-arg"
+      - "VITE_FIREBASE_AUTH_DOMAIN=${_VITE_FIREBASE_AUTH_DOMAIN}"
+      - "--build-arg"
+      - "VITE_FIREBASE_DATABASE_URL=${_VITE_FIREBASE_DATABASE_URL}"
+      - "--build-arg"
+      - "VITE_FIREBASE_PROJECT_ID=${_VITE_FIREBASE_PROJECT_ID}"
+      - "--build-arg"
+      - "VITE_FIREBASE_STORAGE_BUCKET=${_VITE_FIREBASE_STORAGE_BUCKET}"
+      - "--build-arg"
+      - "VITE_FIREBASE_MESSAGING_SENDER_ID=${_VITE_FIREBASE_MESSAGING_SENDER_ID}"
+      - "--build-arg"
+      - "VITE_FIREBASE_APP_ID=${_VITE_FIREBASE_APP_ID}"
+      - "--build-arg"
+      - "VITE_FIREBASE_MEASUREMENT_ID=${_VITE_FIREBASE_MEASUREMENT_ID}"
+      - "--build-arg"
+      - "VITE_FIREBASE_DATABASE_ID=${_VITE_FIREBASE_DATABASE_ID}"
+      - "-t"
+      - "${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:${_IMAGE_TAG}"
+      - "."
+
+  # 2. Verify non-root execution, absence of secret files, and live /healthz startup inside container
+  - id: "verify-container-runtime"
+    name: "gcr.io/cloud-builders/docker"
+    entrypoint: "bash"
+    args:
+      - "-c"
+      - |
+        set -euo pipefail
+        IMAGE="${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:${_IMAGE_TAG}"
+        docker run --rm --entrypoint sh "$$IMAGE" -c '
+          test "$$(id -u)" != "0" &&
+          test ! -f /app/.env &&
+          test ! -f /app/firebase-applet-config.json &&
+          test -f /app/dist/index.html &&
+          node -e "import(\"./src/server/app.ts\").then(() => process.exit(0))"
+        '
+        CID=$$(docker run -d -p 8080:8080 -e PORT=8080 -e FIREBASE_PROJECT_ID=smart-6caa7 "$$IMAGE")
+        trap "docker rm -f $$CID >/dev/null 2>&1 || true" EXIT
+        for i in $$(seq 1 15); do
+          if docker exec "$$CID" node -e "fetch(\"http://127.0.0.1:8080/healthz\").then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"; then
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "Container failed /healthz check"
+        docker logs "$$CID"
+        exit 1
+
+images:
+  - "${_AR_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE_NAME}:${_IMAGE_TAG}"

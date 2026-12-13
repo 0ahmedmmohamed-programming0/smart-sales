@@ -1,0 +1,36 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+build/
+coverage/
+
+# Environment & Secret Files (.env.example contains placeholders only)
+.env
+.env.*
+!.env.example
+*.local
+
+# Private Keys, Certificates, Service Accounts & Credentials
+*.pem
+*.key
+*.p12
+*.pfx
+service-account.json
+*service-account*.json
+credentials.json
+*credentials*.json
+firebase-applet-config.json
+
+# Database Exports & Backups
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+
+# Firebase, AI Studio, Logs & OS Artifacts
+.firebase/
+.aistudio/
+*.log
+firestore-debug.log
+.DS_Store

@@ -1,0 +1,436 @@
+{
+  "entities": {
+    "SuperAdmin": {
+      "title": "SuperAdmin",
+      "description": "Platform-level super administrator registry entry provisioned out-of-band.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "PlatformSubscription": {
+      "title": "PlatformSubscription",
+      "description": "Non-PII platform subscription and billing status projection readable by verified Platform Owners.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "plan": { "type": "string", "enum": ["starter", "growth", "enterprise"] },
+        "accountStatus": { "type": "string", "enum": ["active", "trial", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "plan", "accountStatus", "createdAt"]
+    },
+    "UserDirectoryEntry": {
+      "title": "UserDirectoryEntry",
+      "description": "Maps an authenticated user UID to their tenant companyId and role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["company_admin", "sales_manager", "sales_rep"] },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "companyId", "role", "email", "createdAt"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Tenant organization workspace root document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "domain": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "domain", "ownerId", "createdAt", "updatedAt"]
+    },
+    "CompanyUser": {
+      "title": "CompanyUser",
+      "description": "Tenant user membership, profile, role, and sales quota metrics.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "role": { "type": "string", "enum": ["company_admin", "sales_manager", "sales_rep"] },
+        "jobTitle": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "region": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Active", "In Meeting", "Away"] },
+        "quota": { "type": "number" },
+        "closedRevenue": { "type": "number" },
+        "winRate": { "type": "number" },
+        "avgResponseHours": { "type": "number" },
+        "avatarUrl": { "type": "string", "minLength": 0, "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "companyId",
+        "fullName",
+        "email",
+        "role",
+        "jobTitle",
+        "region",
+        "status",
+        "quota",
+        "closedRevenue",
+        "winRate",
+        "avgResponseHours",
+        "avatarUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Multi-tenant CRM sales lead record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "accountName": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "roleTitle": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "phone": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "source": { "type": "string", "enum": ["Inbound Web", "LinkedIn", "Partner Referral", "Outbound", "Product Trial"] },
+        "status": { "type": "string", "enum": ["New", "Contacted", "Qualified", "Negotiation", "Won", "Lost"] },
+        "assignedTo": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 4000 },
+        "interestedProduct": { "type": "string", "minLength": 0, "maxLength": 150 },
+        "budget": { "type": "number" },
+        "priority": { "type": "string", "enum": ["Low", "Normal", "High"] },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "lastContactAt": { "type": "string", "format": "date-time" },
+        "nextFollowUpAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "companyId",
+        "fullName",
+        "accountName",
+        "roleTitle",
+        "phone",
+        "email",
+        "source",
+        "status",
+        "assignedTo",
+        "notes",
+        "interestedProduct",
+        "budget",
+        "priority",
+        "createdBy",
+        "createdAt",
+        "updatedAt",
+        "lastContactAt",
+        "nextFollowUpAt"
+      ]
+    },
+    "Activity": {
+      "title": "Activity",
+      "description": "Immutable customer interaction or pipeline audit event scoped to a company and lead.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leadId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leadName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["call", "meeting", "note", "status_change", "follow_up"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "previousStatus": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "newStatus": { "type": "string", "minLength": 0, "maxLength": 40 },
+        "leadAssignedTo": { "type": "string", "minLength": 0, "maxLength": 128 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "companyId",
+        "leadId",
+        "leadName",
+        "type",
+        "summary",
+        "previousStatus",
+        "newStatus",
+        "leadAssignedTo",
+        "createdBy",
+        "createdByName",
+        "createdAt"
+      ]
+    },
+    "FollowUp": {
+      "title": "FollowUp",
+      "description": "Scheduled follow-up task tied to a company and lead.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leadId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leadName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "leadAccount": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "assignedTo": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["Call", "Demo", "Proposal", "Email"] },
+        "priority": { "type": "string", "enum": ["Low", "Normal", "High"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "dueDate": { "type": "string", "minLength": 10, "maxLength": 10 },
+        "dueTime": { "type": "string", "minLength": 1, "maxLength": 24 },
+        "dueAt": { "type": "string", "format": "date-time" },
+        "completed": { "type": "boolean" },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "companyId",
+        "leadId",
+        "leadName",
+        "leadAccount",
+        "assignedTo",
+        "type",
+        "priority",
+        "title",
+        "dueDate",
+        "dueTime",
+        "dueAt",
+        "completed",
+        "completedAt",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompanySettings": {
+      "title": "CompanySettings",
+      "description": "Per-tenant workspace settings document.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workspaceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "companyDomain": { "type": "string", "minLength": 0, "maxLength": 120 },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "GBP"] },
+        "fiscalYearStart": { "type": "string", "minLength": 1, "maxLength": 30 },
+        "defaultPipelineView": { "type": "string", "enum": ["kanban", "list"] },
+        "leadAssignmentMode": { "type": "string", "enum": ["Round Robin", "Manual", "Territory"] },
+        "digestNotifications": { "type": "boolean" },
+        "dealAlerts": { "type": "boolean" },
+        "initialized": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "companyId",
+        "workspaceName",
+        "companyDomain",
+        "currency",
+        "fiscalYearStart",
+        "defaultPipelineView",
+        "leadAssignmentMode",
+        "digestNotifications",
+        "dealAlerts",
+        "initialized",
+        "updatedAt"
+      ]
+    },
+    "CompanyInvite": {
+      "title": "CompanyInvite",
+      "description": "Pending team invitation scoped to a company.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 200 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["sales_manager", "sales_rep"] },
+        "region": { "type": "string", "minLength": 0, "maxLength": 80 },
+        "invitedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "companyId", "email", "fullName", "role", "region", "invitedBy", "status", "createdAt"]
+    },
+    "PlatformDelegation": {
+      "title": "PlatformDelegation",
+      "description": "Backend Admin SDK managed explicit, time-limited delegation grant issued by a Company Admin to a verified Platform Owner. All date fields stored as native Firestore Timestamps.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedResources": { "type": "array", "items": { "type": "string" } },
+        "authorizedCategories": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "crm_leads", "crm_activities", "crm_follow_ups", "team_members", "workspace_settings",
+              "agent_governance", "agent_policies", "agent_approvals", "agent_tasks", "agent_audit", "ai_synthesis"
+            ]
+          }
+        },
+        "permittedOperations": { "type": "array", "items": { "type": "string", "enum": ["read", "write", "admin"] } },
+        "permissionScope": { "type": "string", "enum": ["READ_ONLY", "READ_WRITE"] },
+        "businessJustification": { "type": "string", "minLength": 5, "maxLength": 500 },
+        "grantedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "grantedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "grantedByEmail": { "type": "string", "format": "email" },
+        "delegatedPlatformOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "delegatedPlatformOwnerEmail": { "type": "string", "format": "email" },
+        "status": { "type": "string", "enum": ["active", "revoked", "expired"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "startsAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "revokedAt": { "type": "string", "format": "date-time" },
+        "revokedByUid": { "type": "string" },
+        "revocationReason": { "type": "string" }
+      },
+      "required": [
+        "id", "companyId", "authorizedResources", "authorizedCategories", "permittedOperations",
+        "permissionScope", "businessJustification", "grantedByUid", "grantedByName",
+        "grantedByEmail", "delegatedPlatformOwnerUid", "delegatedPlatformOwnerEmail",
+        "status", "createdAt", "startsAt", "expiresAt", "updatedAt"
+      ]
+    },
+    "PlatformDelegationAudit": {
+      "title": "PlatformDelegationAudit",
+      "description": "Immutable Admin SDK append-only audit entry for delegation lifecycle and delegated access events (timestamp stored as native Firestore Timestamp).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": {
+          "type": "string",
+          "enum": ["delegation_granted", "delegation_modified", "delegation_revoked", "delegated_access_allowed", "delegated_access_denied"]
+        },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorEmail": { "type": "string" },
+        "actorRole": { "type": "string", "enum": ["super_admin", "company_admin", "sales_manager", "sales_rep"] },
+        "impersonatedEmployee": { "type": "boolean" },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "resourceCategory": { "type": "string" },
+        "resourceId": { "type": "string" },
+        "requestedOperation": { "type": "string" },
+        "delegationId": { "type": "string" },
+        "businessJustification": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "outcome": { "type": "string", "enum": ["allowed", "denied"] },
+        "reason": { "type": "string" }
+      },
+      "required": [
+        "id", "eventType", "actorUid", "actorEmail", "actorRole", "impersonatedEmployee",
+        "companyId", "resourceCategory", "requestedOperation", "businessJustification",
+        "timestamp", "outcome"
+      ]
+    },
+    "ConsumedExecutionGrant": {
+      "title": "ConsumedExecutionGrant",
+      "description": "Durable Admin SDK replay-protection record storing consumed HMAC execution grant JTIs per tenant.",
+      "type": "object",
+      "properties": {
+        "jti": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "approvalId": { "type": "string" },
+        "consumedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jti", "companyId", "uid", "consumedAt", "expiresAt"]
+    },
+    "RateLimitBucket": {
+      "title": "RateLimitBucket",
+      "description": "Backend Admin SDK transactional rate-limit counter bucket with TTL expiration and hashed actor identifier.",
+      "type": "object",
+      "properties": {
+        "bucketId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "scope": { "type": "string", "enum": ["agent_api", "platform_api"] },
+        "action": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "actorUidHash": { "type": "string", "minLength": 16, "maxLength": 64 },
+        "tenantScope": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "count": { "type": "number" },
+        "limit": { "type": "number" },
+        "windowMs": { "type": "number" },
+        "windowStartMs": { "type": "number" },
+        "windowEndMs": { "type": "number" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "bucketId", "scope", "action", "actorUidHash", "tenantScope",
+        "count", "limit", "windowMs", "windowStartMs", "windowEndMs",
+        "expiresAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/superAdmins/{userId}": {
+      "schema": { "$ref": "#/entities/SuperAdmin" },
+      "description": "Platform super administrators provisioned out-of-band."
+    },
+    "/platformSubscriptions/{companyId}": {
+      "schema": { "$ref": "#/entities/PlatformSubscription" },
+      "description": "Non-PII platform subscription metadata readable by Platform Owners; written exclusively via Admin SDK."
+    },
+    "/userDirectory/{userId}": {
+      "schema": { "$ref": "#/entities/UserDirectoryEntry" },
+      "description": "Maps authenticated users to their tenant company and role."
+    },
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/Company" },
+      "description": "Tenant organization root documents."
+    },
+    "/companies/{companyId}/users/{userId}": {
+      "schema": { "$ref": "#/entities/CompanyUser" },
+      "description": "Company team members, RBAC roles, and quota metrics."
+    },
+    "/companies/{companyId}/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Multi-tenant CRM leads isolated by companyId."
+    },
+    "/companies/{companyId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Immutable call, meeting, note, and status change audit events."
+    },
+    "/companies/{companyId}/followUps/{followUpId}": {
+      "schema": { "$ref": "#/entities/FollowUp" },
+      "description": "Scheduled follow-up tasks linked to leads."
+    },
+    "/companies/{companyId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/CompanySettings" },
+      "description": "Tenant configuration and feature preferences."
+    },
+    "/companies/{companyId}/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/CompanyInvite" },
+      "description": "Team member onboarding invitations."
+    },
+    "/companies/{companyId}/platformDelegations/{delegationId}": {
+      "schema": { "$ref": "#/entities/PlatformDelegation" },
+      "description": "Backend Admin SDK managed delegation grants for scoped Platform Owner support access."
+    },
+    "/companies/{companyId}/platformDelegationAudit/{auditId}": {
+      "schema": { "$ref": "#/entities/PlatformDelegationAudit" },
+      "description": "Backend Admin SDK append-only audit log for delegation lifecycle and access decisions."
+    },
+    "/companies/{companyId}/consumedExecutionGrants/{grantJti}": {
+      "schema": { "$ref": "#/entities/ConsumedExecutionGrant" },
+      "description": "Backend Admin SDK transactional replay guard for single-use HMAC execution grants."
+    },
+    "/platformSecurity/rateLimits/buckets/{bucketId}": {
+      "schema": { "$ref": "#/entities/RateLimitBucket" },
+      "description": "Backend Admin SDK transactional rate-limit buckets with automatic Firestore TTL expiration."
+    }
+  }
+}

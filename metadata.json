@@ -1,0 +1,6 @@
+{
+  "name": "SmartSales AI",
+  "description": "B2B SaaS CRM platform for managing leads, organizing sales pipelines, tracking customer interactions, and empowering revenue teams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

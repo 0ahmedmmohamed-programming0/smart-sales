@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { MotionConfig } from 'motion/react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AuthPortalView,
   CompanyOnboardingView,
@@ -21,16 +22,17 @@ import { useIntegrations } from './hooks/useIntegrations';
 import { useMarketplace } from './hooks/useMarketplace';
 import { useWorkflowAutomation } from './hooks/useWorkflowAutomation';
 import { AgentsPage } from './pages/AgentsPage';
-import { AiAssistantPage } from './pages/AiAssistantPage';
+import { AiWorkspacePage } from './pages/AiWorkspacePage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { AutomationsPage } from './pages/AutomationsPage';
 import { FollowUpsPage } from './pages/FollowUpsPage';
 import { IntegrationsPage } from './pages/IntegrationsPage';
 import { LeadsPage } from './pages/LeadsPage';
 import { MarketplacePage } from './pages/MarketplacePage';
+import { MeetingsPage } from './pages/MeetingsPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PipelinePage } from './pages/PipelinePage';
-import { SettingsPage } from './pages/SettingsPage';
+import { SettingsPage, type SettingsTabId } from './pages/SettingsPage';
 import { TeamPage } from './pages/TeamPage';
 import {
   recordActivity,
@@ -45,6 +47,11 @@ import {
   updateCompanySettings,
   updateTeamMember,
 } from './services/companyService';
+import {
+  fetchDailyBriefing,
+  fetchSmartAlerts,
+  markAlertsAsRead,
+} from './services/enterpriseApi';
 import { formatFirebaseError } from './services/firestoreError';
 import {
   CreateLeadInput,
@@ -67,6 +74,7 @@ import {
   TeamMember,
   WorkspaceSettings,
 } from './types/crm';
+import type { DailySalesBriefing, SmartAlert } from './types/enterprise';
 import {
   computeDashboardIntelligenceSummary,
   evaluateLeadsMap,
@@ -81,19 +89,28 @@ import { computeMonthlyPerformance } from './utils/analytics';
 import { formatRelativeTime } from './utils/formatters';
 
 const PAGE_TITLES: Record<NavRoute, string> = {
-  overview: 'Overview',
+  overview: 'Dashboard',
   leads: 'Leads',
-  pipeline: 'Sales Pipeline',
-  'follow-ups': 'Follow-ups',
-  automations: 'Automations',
-  integrations: 'Integrations',
-  marketplace: 'Marketplace',
-  team: 'Team Members',
-  analytics: 'Analytics',
-  'ai-assistant': 'AI Assistant',
-  agents: 'AI Agents',
+  pipeline: 'Leads',
+  'follow-ups': 'Leads',
+  meetings: 'Meetings',
+  automations: 'Settings',
+  integrations: 'Settings',
+  marketplace: 'Settings',
+  team: 'Sales Team',
+  analytics: 'Reports',
+  'ai-assistant': 'AI Workspace',
+  agents: 'Settings',
   settings: 'Settings',
 };
+
+function resolveSettingsInitialTab(route: NavRoute): SettingsTabId {
+  if (route === 'automations') return 'automations';
+  if (route === 'integrations') return 'integrations';
+  if (route === 'marketplace') return 'marketplace';
+  if (route === 'agents') return 'agents';
+  return 'workspace';
+}
 
 export default function App() {
   const session = useAuthSession();
@@ -116,6 +133,9 @@ export default function App() {
   const [readNotificationIds, setReadNotificationIds] = useState<Set<string>>(
     () => new Set()
   );
+  const [dailyBriefing, setDailyBriefing] = useState<DailySalesBriefing | null>(null);
+  const [briefingLoading, setBriefingLoading] = useState(false);
+  const [smartAlerts, setSmartAlerts] = useState<SmartAlert[]>([]);
 
   const isPlatformOwner = Boolean(session.membership?.isSuperAdmin);
   const tenantCompanyId = isPlatformOwner ? null : session.activeCompanyId;
@@ -163,10 +183,91 @@ export default function App() {
     return null;
   }, [session.membership, session.user, session.activeCompanyId]);
 
+  const loadDailyBriefing = useCallback(async () => {
+    if (
+      !tenantCompanyId ||
+      !session.user?.emailVerified ||
+      (effectiveRole !== 'company_admin' && effectiveRole !== 'sales_manager')
+    ) {
+      setDailyBriefing(null);
+      return;
+    }
+    setBriefingLoading(true);
+    try {
+      const data = await fetchDailyBriefing();
+      if (data && data.metrics) {
+        setDailyBriefing(data);
+      }
+    } catch {
+      // Keep non-fatal fallback if backend env is offline during initial setup
+    } finally {
+      setBriefingLoading(false);
+    }
+  }, [tenantCompanyId, session.user?.emailVerified, effectiveRole]);
+
+  const loadSmartAlerts = useCallback(async () => {
+    if (!tenantCompanyId || !session.user?.emailVerified || isPlatformOwner) {
+      setSmartAlerts([]);
+      return;
+    }
+    try {
+      const alerts = await fetchSmartAlerts();
+      setSmartAlerts(Array.isArray(alerts) ? alerts : []);
+    } catch {
+      // Non-fatal fallback to local CRM notifications
+    }
+  }, [tenantCompanyId, session.user?.emailVerified, isPlatformOwner]);
+
+  useEffect(() => {
+    void loadDailyBriefing();
+  }, [loadDailyBriefing]);
+
+  useEffect(() => {
+    void loadSmartAlerts();
+  }, [loadSmartAlerts]);
+
+  useEffect(() => {
+    if (
+      currentMember?.role === 'sales_rep' &&
+      (activeRoute === 'meetings' ||
+        activeRoute === 'ai-assistant' ||
+        activeRoute === 'agents')
+    ) {
+      setActiveRoute('overview');
+    }
+  }, [currentMember?.role, activeRoute]);
+
+  const handleNavigate = useCallback(
+    (route: NavRoute) => {
+      if (
+        currentMember?.role === 'sales_rep' &&
+        (route === 'meetings' || route === 'ai-assistant' || route === 'agents')
+      ) {
+        setActiveRoute('overview');
+        return;
+      }
+      setActiveRoute(route);
+    },
+    [currentMember?.role]
+  );
+
   const notifications: NotificationItem[] = useMemo(() => {
+    const safeAlerts = Array.isArray(smartAlerts) ? smartAlerts : [];
+    if (safeAlerts.length > 0) {
+      return safeAlerts.slice(0, 10).map((alert) => ({
+        id: alert.id,
+        title: alert.title,
+        detail: alert.detail,
+        timeAgo: formatRelativeTime(alert.updatedAt || alert.createdAt),
+        read: alert.read || readNotificationIds.has(alert.id),
+        targetRoute: alert.targetRoute,
+        severity: alert.severity,
+      }));
+    }
+
     const items: NotificationItem[] = [];
 
-    crm.followUps
+    (crm.followUps ?? [])
       .filter((f) => !f.completed)
       .slice(0, 3)
       .forEach((f) => {
@@ -178,10 +279,11 @@ export default function App() {
           timeAgo: f.dueDate,
           read: readNotificationIds.has(id),
           targetRoute: 'follow-ups',
+          severity: 'info',
         });
       });
 
-    crm.activities.slice(0, 3).forEach((act) => {
+    (crm.activities ?? []).slice(0, 3).forEach((act) => {
       const id = `notif-act-${act.id}`;
       items.push({
         id,
@@ -190,11 +292,12 @@ export default function App() {
         timeAgo: formatRelativeTime(act.createdAt),
         read: readNotificationIds.has(id),
         targetRoute: 'leads',
+        severity: 'info',
       });
     });
 
     return items;
-  }, [crm.followUps, crm.activities, readNotificationIds]);
+  }, [smartAlerts, crm.followUps, crm.activities, readNotificationIds]);
 
   const monthlyData = useMemo(
     () => computeMonthlyPerformance(crm.leads, 8),
@@ -413,7 +516,10 @@ export default function App() {
   });
 
   const combinedNotifications: NotificationItem[] = useMemo(() => {
-    const autoItems: NotificationItem[] = automation.automationNotifications
+    const autoList = Array.isArray(automation.automationNotifications)
+      ? automation.automationNotifications
+      : [];
+    const autoItems: NotificationItem[] = autoList
       .slice(0, 6)
       .map((an) => ({
         id: an.id,
@@ -423,7 +529,7 @@ export default function App() {
         read: readNotificationIds.has(an.id),
         targetRoute: an.targetRoute,
       }));
-    return [...autoItems, ...notifications].slice(0, 12);
+    return [...autoItems, ...(Array.isArray(notifications) ? notifications : [])].slice(0, 12);
   }, [automation.automationNotifications, notifications, readNotificationIds]);
 
   // -------------------------------------------------------------------------
@@ -882,12 +988,28 @@ export default function App() {
   };
 
   const handleMarkAllNotificationsRead = () => {
+    const safeAlerts = Array.isArray(smartAlerts) ? smartAlerts : [];
     setReadNotificationIds(new Set(combinedNotifications.map((n) => n.id)));
+    if (safeAlerts.length > 0) {
+      setSmartAlerts((prev) =>
+        (Array.isArray(prev) ? prev : []).map((a) => ({ ...a, read: true }))
+      );
+      void markAlertsAsRead({ markAll: true }).catch(() => {});
+    }
   };
 
   const handleSelectNotification = (notif: NotificationItem) => {
+    const safeAlerts = Array.isArray(smartAlerts) ? smartAlerts : [];
     setReadNotificationIds((prev) => new Set([...prev, notif.id]));
-    setActiveRoute(notif.targetRoute);
+    if (safeAlerts.some((a) => a.id === notif.id)) {
+      setSmartAlerts((prev) =>
+        (Array.isArray(prev) ? prev : []).map((a) =>
+          a.id === notif.id ? { ...a, read: true } : a
+        )
+      );
+      void markAlertsAsRead({ alertIds: [notif.id] }).catch(() => {});
+    }
+    handleNavigate(notif.targetRoute);
   };
 
   const handleOpenLeadDrawer = (
@@ -919,22 +1041,34 @@ export default function App() {
   }) => {
     setLeadsTempFilter(options.temperature ?? 'All');
     setLeadsInterventionOnly(Boolean(options.interventionOnly));
-    setActiveRoute('leads');
+    handleNavigate('leads');
   };
 
   const pendingFollowUpCount = crm.followUps.filter((f) => !f.completed).length;
+  const isLeadsWorkspaceRoute =
+    activeRoute === 'leads' ||
+    activeRoute === 'pipeline' ||
+    activeRoute === 'follow-ups';
+  const isSettingsWorkspaceRoute =
+    activeRoute === 'settings' ||
+    activeRoute === 'automations' ||
+    activeRoute === 'integrations' ||
+    activeRoute === 'marketplace' ||
+    activeRoute === 'agents';
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex min-h-screen bg-slate-50 text-slate-900">
       <Sidebar
         activeRoute={activeRoute}
-        onSelectRoute={setActiveRoute}
+        onSelectRoute={handleNavigate}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         leadCount={crm.leads.length}
         pendingFollowUpCount={pendingFollowUpCount}
+        upcomingMeetingsCount={dailyBriefing?.metrics.upcomingMeetingsCount ?? 0}
         companyName={activeCompanyName}
         userRole={currentMember.role}
       />
@@ -950,7 +1084,7 @@ export default function App() {
           notifications={combinedNotifications}
           onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
           onSelectNotification={handleSelectNotification}
-          onNavigate={setActiveRoute}
+          onNavigate={handleNavigate}
           currentUser={currentMember}
           onSignOut={() => signOutUser()}
         />
@@ -978,7 +1112,11 @@ export default function App() {
               performanceReport={performanceReport}
               predictiveReport={predictiveReport}
               loading={crm.loading}
-              onNavigate={setActiveRoute}
+              userRole={currentMember.role}
+              dailyBriefing={dailyBriefing}
+              briefingLoading={briefingLoading}
+              onRefreshBriefing={() => void loadDailyBriefing()}
+              onNavigate={handleNavigate}
               onInspectLeadsFilter={handleInspectLeadsFilter}
               onSelectLead={(lead) => handleOpenLeadDrawer(lead.id)}
               onAddLead={() => handleOpenAddLead('New')}
@@ -991,126 +1129,99 @@ export default function App() {
             />
           )}
 
-          {activeRoute === 'leads' && (
-            <LeadsPage
-              leads={crm.leads}
-              intelligenceMap={intelligenceMap}
-              conversionPredictionsMap={predictiveReport.conversionPredictionsMap}
-              riskPredictionsMap={predictiveReport.riskPredictionsMap}
-              provenanceMap={integrations.provenanceMap}
-              teamMembers={crm.teamMembers}
-              currentUserUid={currentMember.uid}
-              currentUserRole={currentMember.role}
-              currency={crm.settings.currency}
-              globalSearch={globalSearch}
-              loading={crm.loading}
-              initialTemperatureFilter={leadsTempFilter}
-              initialInterventionOnly={leadsInterventionOnly}
-              onAddLead={() => handleOpenAddLead('New')}
-              onEditLead={handleOpenEditLead}
-              onViewLead={(lead) => handleOpenLeadDrawer(lead.id)}
-              onDeleteLead={handleDeleteLead}
-              onTriggerRecommendedAction={handleTriggerRecommendedAction}
-            />
+          {isLeadsWorkspaceRoute && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 w-fit">
+                {(
+                  [
+                    { id: 'leads', label: `All Leads (${crm.leads.length})` },
+                    { id: 'pipeline', label: 'Pipeline Board' },
+                    {
+                      id: 'follow-ups',
+                      label: `Follow-ups Queue (${pendingFollowUpCount})`,
+                    },
+                  ] as const
+                ).map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => handleNavigate(sub.id)}
+                    className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                      activeRoute === sub.id
+                        ? 'bg-slate-900 text-white'
+                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+
+              {activeRoute === 'leads' && (
+                <LeadsPage
+                  leads={crm.leads}
+                  intelligenceMap={intelligenceMap}
+                  conversionPredictionsMap={predictiveReport.conversionPredictionsMap}
+                  riskPredictionsMap={predictiveReport.riskPredictionsMap}
+                  provenanceMap={integrations.provenanceMap}
+                  teamMembers={crm.teamMembers}
+                  currentUserUid={currentMember.uid}
+                  currentUserRole={currentMember.role}
+                  currency={crm.settings.currency}
+                  globalSearch={globalSearch}
+                  loading={crm.loading}
+                  initialTemperatureFilter={leadsTempFilter}
+                  initialInterventionOnly={leadsInterventionOnly}
+                  onAddLead={() => handleOpenAddLead('New')}
+                  onEditLead={handleOpenEditLead}
+                  onViewLead={(lead) => handleOpenLeadDrawer(lead.id)}
+                  onDeleteLead={handleDeleteLead}
+                  onTriggerRecommendedAction={handleTriggerRecommendedAction}
+                />
+              )}
+
+              {activeRoute === 'pipeline' && (
+                <PipelinePage
+                  leads={crm.leads}
+                  teamMembers={crm.teamMembers}
+                  currentUserUid={currentMember.uid}
+                  currentUserRole={currentMember.role}
+                  currency={crm.settings.currency}
+                  globalSearch={globalSearch}
+                  onMoveLeadStage={handleMoveLeadStage}
+                  onSelectLead={(lead) => setSelectedLeadId(lead.id)}
+                  onAddLeadInStage={(stage) => handleOpenAddLead(stage)}
+                />
+              )}
+
+              {activeRoute === 'follow-ups' && (
+                <FollowUpsPage
+                  followUps={crm.followUps}
+                  leads={crm.leads}
+                  teamMembers={crm.teamMembers}
+                  currentUserUid={currentMember.uid}
+                  currentUserRole={currentMember.role}
+                  globalSearch={globalSearch}
+                  onToggleFollowUp={handleToggleFollowUp}
+                  onCreateFollowUp={handleCreateFollowUp}
+                  onSelectLeadById={(id) => setSelectedLeadId(id)}
+                  onAddLead={() => handleOpenAddLead('New')}
+                />
+              )}
+            </div>
           )}
 
-          {activeRoute === 'pipeline' && (
-            <PipelinePage
-              leads={crm.leads}
-              teamMembers={crm.teamMembers}
+          {activeRoute === 'meetings' && (
+            <MeetingsPage
               currentUserUid={currentMember.uid}
               currentUserRole={currentMember.role}
-              currency={crm.settings.currency}
-              globalSearch={globalSearch}
-              onMoveLeadStage={handleMoveLeadStage}
-              onSelectLead={(lead) => setSelectedLeadId(lead.id)}
-              onAddLeadInStage={(stage) => handleOpenAddLead(stage)}
-            />
-          )}
-
-          {activeRoute === 'follow-ups' && (
-            <FollowUpsPage
-              followUps={crm.followUps}
               leads={crm.leads}
-              teamMembers={crm.teamMembers}
-              currentUserUid={currentMember.uid}
-              currentUserRole={currentMember.role}
-              globalSearch={globalSearch}
-              onToggleFollowUp={handleToggleFollowUp}
-              onCreateFollowUp={handleCreateFollowUp}
-              onSelectLeadById={(id) => setSelectedLeadId(id)}
-              onAddLead={() => handleOpenAddLead('New')}
-            />
-          )}
-
-          {activeRoute === 'automations' && (
-            <AutomationsPage
-              companyId={companyId}
-              currentUserUid={currentMember.uid}
-              currentUserName={currentMember.fullName}
-              currentUserRole={currentMember.role}
-              teamMembers={crm.teamMembers}
-              leads={crm.leads}
-              followUps={crm.followUps}
-              workflows={automation.workflows}
-              executions={automation.executions}
-              dashboardMetrics={automation.dashboardMetrics}
-              onSaveWorkflow={(rule) => {
-                automation.saveWorkflow(rule);
-                showToast(`Saved workflow "${rule.name}"`);
+              onNavigate={handleNavigate}
+              onNotify={(msg) => {
+                showToast(msg);
+                void loadDailyBriefing();
+                void loadSmartAlerts();
               }}
-              onToggleWorkflow={(workflowId, enabled) => {
-                automation.toggleWorkflow(workflowId, enabled);
-                showToast(enabled ? 'Workflow enabled' : 'Workflow disabled');
-              }}
-              onDeleteWorkflow={(workflowId) => {
-                automation.removeWorkflow(workflowId);
-                showToast('Workflow deleted');
-              }}
-              onDryRunWorkflow={automation.runDryTest}
-            />
-          )}
-
-          {activeRoute === 'integrations' && (
-            <IntegrationsPage
-              companyId={companyId}
-              currentUserUid={currentMember.uid}
-              currentUserRole={currentMember.role}
-              currency={crm.settings.currency}
-              leads={crm.leads}
-              teamMembers={crm.teamMembers}
-              definitions={integrations.definitions}
-              connectionsMap={integrations.connectionsMap}
-              syncHistory={integrations.syncHistory}
-              activityLogs={integrations.activityLogs}
-              provenanceMap={integrations.provenanceMap}
-              healthSummary={integrations.healthSummary}
-              syncingProviderId={integrations.syncingProviderId}
-              hasLiveGoogleToken={integrations.hasLiveGoogleToken}
-              onConnectGoogleSheets={integrations.connectGoogleSheets}
-              onDisconnectProvider={integrations.disconnectProvider}
-              onUpdateSettings={integrations.updateProviderSettings}
-              onUpdateMappings={integrations.updateProviderMappings}
-              onInspectResource={integrations.inspectProviderResource}
-              onExecuteSync={integrations.executeSync}
-            />
-          )}
-
-          {activeRoute === 'marketplace' && (
-            <MarketplacePage
-              companyId={companyId}
-              companyName={activeCompanyName}
-              currentUserRole={currentMember.role}
-              catalogExtensions={marketplace.catalogExtensions}
-              companyAuditLogs={marketplace.companyAuditLogs}
-              platformAuditLogs={marketplace.platformAuditLogs}
-              onInstallExtension={marketplace.installExtension}
-              onToggleExtensionEnabled={marketplace.toggleExtensionEnabled}
-              onSaveExtensionConfig={marketplace.saveExtensionConfig}
-              onSaveExtensionPermissions={marketplace.saveExtensionPermissions}
-              onUpgradeExtensionVersion={marketplace.upgradeExtensionVersion}
-              onUninstallExtension={marketplace.uninstallExtension}
-              onUpdatePlatformGovernance={marketplace.updatePlatformGovernance}
             />
           )}
 
@@ -1132,6 +1243,8 @@ export default function App() {
 
           {activeRoute === 'analytics' && (
             <AnalyticsPage
+              companyName={activeCompanyName}
+              currentUserRole={currentMember.role}
               leads={crm.leads}
               monthlyData={monthlyData}
               currency={crm.settings.currency}
@@ -1140,73 +1253,131 @@ export default function App() {
               )}
               buildExtensionSdkContext={marketplace.buildSdkContextForExtension}
               onReportExtensionError={marketplace.reportExtensionError}
-              onNavigate={setActiveRoute}
+              onNavigate={handleNavigate}
             />
           )}
 
           {activeRoute === 'ai-assistant' && (
-            <AiAssistantPage
-              companyId={companyId}
+            <AiWorkspacePage
+              currentUserRole={currentMember.role}
               companyName={activeCompanyName}
-              currentUserUid={currentMember.uid}
-              currentUserName={currentMember.fullName}
-              currentUserRole={currentMember.role}
-              leads={crm.leads}
-              activities={crm.activities}
-              followUps={crm.followUps}
-              teamMembers={crm.teamMembers}
-              currency={crm.settings.currency}
-              intelligenceMap={intelligenceMap}
-              performanceReport={performanceReport}
-              automationMetrics={automation.dashboardMetrics}
-              loading={crm.loading}
-              onAddLead={() => handleOpenAddLead('New')}
-              onNavigate={setActiveRoute}
-              onInspectLeadsFilter={handleInspectLeadsFilter}
-              onTriggerRecommendedAction={handleTriggerRecommendedAction}
+              onNavigate={handleNavigate}
+              onNotify={(msg) => {
+                showToast(msg);
+                void loadDailyBriefing();
+              }}
             />
           )}
 
-          {activeRoute === 'agents' && (
-            <AgentsPage
-              currentUserUid={currentMember.uid}
-              currentUserRole={currentMember.role}
-              leads={crm.leads}
-              store={agents.store}
-              metrics={agents.metrics}
-              visibleMemory={agents.visibleMemory}
-              geminiHealth={agents.geminiHealth}
-              healthReport={agents.healthReport}
-              serverAuditLogs={agents.serverAuditLogs}
-              policyHistory={agents.policyHistory}
-              mergedTasks={agents.mergedTasks}
-              taskFilters={agents.taskFilters}
-              taskLoading={agents.taskLoading}
-              taskNextCursor={agents.taskNextCursor}
-              taskTotalMatched={agents.taskTotalMatched}
-              onApplyTaskFilters={agents.applyTaskFilters}
-              onLoadMoreTasks={agents.loadMoreTasks}
-              running={agents.running}
-              error={agents.error}
-              onClearError={agents.clearError}
-              onLaunchTask={agents.launchTask}
-              onReviewApproval={agents.reviewApproval}
-              onRevokeApproval={agents.revokeApproval}
-              onCancelTask={agents.cancelTask}
-              onUpdateConfig={agents.updateConfig}
-              onToggleEmergencyStop={agents.toggleEmergencyStop}
-              onDeleteMemory={agents.deleteMemory}
-              onPurgeMemory={agents.purgeMemory}
-              onSelectLead={(lead) => handleOpenLeadDrawer(lead.id)}
-            />
-          )}
-
-          {activeRoute === 'settings' && (
+          {isSettingsWorkspaceRoute && (
             <SettingsPage
               companyId={companyId}
               settings={crm.settings}
               currentUserRole={currentMember.role}
+              initialTab={resolveSettingsInitialTab(activeRoute)}
               onSaveSettings={handleSaveSettings}
+              onNotify={showToast}
+              automationsSlot={
+                <AutomationsPage
+                  companyId={companyId}
+                  currentUserUid={currentMember.uid}
+                  currentUserName={currentMember.fullName}
+                  currentUserRole={currentMember.role}
+                  teamMembers={crm.teamMembers}
+                  leads={crm.leads}
+                  followUps={crm.followUps}
+                  workflows={automation.workflows}
+                  executions={automation.executions}
+                  dashboardMetrics={automation.dashboardMetrics}
+                  onSaveWorkflow={(rule) => {
+                    automation.saveWorkflow(rule);
+                    showToast(`Saved workflow "${rule.name}"`);
+                  }}
+                  onToggleWorkflow={(workflowId, enabled) => {
+                    automation.toggleWorkflow(workflowId, enabled);
+                    showToast(enabled ? 'Workflow enabled' : 'Workflow disabled');
+                  }}
+                  onDeleteWorkflow={(workflowId) => {
+                    automation.removeWorkflow(workflowId);
+                    showToast('Workflow deleted');
+                  }}
+                  onDryRunWorkflow={automation.runDryTest}
+                />
+              }
+              integrationsSlot={
+                <IntegrationsPage
+                  companyId={companyId}
+                  currentUserUid={currentMember.uid}
+                  currentUserRole={currentMember.role}
+                  currency={crm.settings.currency}
+                  leads={crm.leads}
+                  teamMembers={crm.teamMembers}
+                  definitions={integrations.definitions}
+                  connectionsMap={integrations.connectionsMap}
+                  syncHistory={integrations.syncHistory}
+                  activityLogs={integrations.activityLogs}
+                  provenanceMap={integrations.provenanceMap}
+                  healthSummary={integrations.healthSummary}
+                  syncingProviderId={integrations.syncingProviderId}
+                  hasLiveGoogleToken={integrations.hasLiveGoogleToken}
+                  onConnectGoogleSheets={integrations.connectGoogleSheets}
+                  onDisconnectProvider={integrations.disconnectProvider}
+                  onUpdateSettings={integrations.updateProviderSettings}
+                  onUpdateMappings={integrations.updateProviderMappings}
+                  onInspectResource={integrations.inspectProviderResource}
+                  onExecuteSync={integrations.executeSync}
+                />
+              }
+              marketplaceSlot={
+                <MarketplacePage
+                  companyId={companyId}
+                  companyName={activeCompanyName}
+                  currentUserRole={currentMember.role}
+                  catalogExtensions={marketplace.catalogExtensions}
+                  companyAuditLogs={marketplace.companyAuditLogs}
+                  platformAuditLogs={marketplace.platformAuditLogs}
+                  onInstallExtension={marketplace.installExtension}
+                  onToggleExtensionEnabled={marketplace.toggleExtensionEnabled}
+                  onSaveExtensionConfig={marketplace.saveExtensionConfig}
+                  onSaveExtensionPermissions={marketplace.saveExtensionPermissions}
+                  onUpgradeExtensionVersion={marketplace.upgradeExtensionVersion}
+                  onUninstallExtension={marketplace.uninstallExtension}
+                  onUpdatePlatformGovernance={marketplace.updatePlatformGovernance}
+                />
+              }
+              agentsSlot={
+                <AgentsPage
+                  currentUserUid={currentMember.uid}
+                  currentUserRole={currentMember.role}
+                  leads={crm.leads}
+                  store={agents.store}
+                  metrics={agents.metrics}
+                  visibleMemory={agents.visibleMemory}
+                  geminiHealth={agents.geminiHealth}
+                  healthReport={agents.healthReport}
+                  serverAuditLogs={agents.serverAuditLogs}
+                  policyHistory={agents.policyHistory}
+                  mergedTasks={agents.mergedTasks}
+                  taskFilters={agents.taskFilters}
+                  taskLoading={agents.taskLoading}
+                  taskNextCursor={agents.taskNextCursor}
+                  taskTotalMatched={agents.taskTotalMatched}
+                  onApplyTaskFilters={agents.applyTaskFilters}
+                  onLoadMoreTasks={agents.loadMoreTasks}
+                  running={agents.running}
+                  error={agents.error}
+                  onClearError={agents.clearError}
+                  onLaunchTask={agents.launchTask}
+                  onReviewApproval={agents.reviewApproval}
+                  onRevokeApproval={agents.revokeApproval}
+                  onCancelTask={agents.cancelTask}
+                  onUpdateConfig={agents.updateConfig}
+                  onToggleEmergencyStop={agents.toggleEmergencyStop}
+                  onDeleteMemory={agents.deleteMemory}
+                  onPurgeMemory={agents.purgeMemory}
+                  onSelectLead={(lead) => handleOpenLeadDrawer(lead.id)}
+                />
+              }
             />
           )}
         </main>
@@ -1269,5 +1440,6 @@ export default function App() {
         </div>
       )}
     </div>
+    </MotionConfig>
   );
 }

@@ -1,18 +1,13 @@
 import {
   BarChart3,
-  Blocks,
-  Bot,
   CalendarClock,
   ChevronLeft,
   ChevronRight,
-  Cpu,
-  Kanban,
   LayoutDashboard,
   Settings,
-  Store,
+  Sparkles,
   Users,
   UserSquare2,
-  Workflow,
   X,
 } from 'lucide-react';
 import { ROLE_LABELS } from '../../services/permissions';
@@ -22,20 +17,16 @@ export interface NavItemConfig {
   id: NavRoute;
   label: string;
   icon: typeof LayoutDashboard;
+  managerOnly?: boolean;
 }
 
 export const NAV_ITEMS: NavItemConfig[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'leads', label: 'Leads', icon: UserSquare2 },
-  { id: 'pipeline', label: 'Sales Pipeline', icon: Kanban },
-  { id: 'follow-ups', label: 'Follow-ups', icon: CalendarClock },
-  { id: 'automations', label: 'Automations', icon: Workflow },
-  { id: 'integrations', label: 'Integrations', icon: Blocks },
-  { id: 'marketplace', label: 'Marketplace', icon: Store },
-  { id: 'team', label: 'Team Members', icon: Users },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { id: 'ai-assistant', label: 'AI Assistant', icon: Bot },
-  { id: 'agents', label: 'AI Agents', icon: Cpu },
+  { id: 'team', label: 'Sales Team', icon: Users },
+  { id: 'meetings', label: 'Meetings', icon: CalendarClock, managerOnly: true },
+  { id: 'ai-assistant', label: 'AI Workspace', icon: Sparkles, managerOnly: true },
+  { id: 'analytics', label: 'Reports', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
 
@@ -48,8 +39,22 @@ interface SidebarProps {
   onCloseMobile: () => void;
   leadCount: number;
   pendingFollowUpCount: number;
+  upcomingMeetingsCount?: number;
   companyName: string;
   userRole: UserRole;
+}
+
+function resolveNavBucket(route: NavRoute): NavRoute {
+  if (route === 'pipeline' || route === 'follow-ups') return 'leads';
+  if (
+    route === 'automations' ||
+    route === 'integrations' ||
+    route === 'marketplace' ||
+    route === 'agents'
+  ) {
+    return 'settings';
+  }
+  return route;
 }
 
 function BrandLogo({ collapsed }: { collapsed: boolean }) {
@@ -91,21 +96,28 @@ export function Sidebar({
   onCloseMobile,
   leadCount,
   pendingFollowUpCount,
+  upcomingMeetingsCount = 0,
   companyName,
   userRole,
 }: SidebarProps) {
+  const isManagerOrAdmin = userRole === 'company_admin' || userRole === 'sales_manager';
+  const visibleItems = NAV_ITEMS.filter(
+    (item) => !item.managerOnly || isManagerOrAdmin
+  );
+  const activeBucket = resolveNavBucket(activeRoute);
+
   const renderNavList = (isMobile: boolean) => {
     const isCompact = !isMobile && collapsed;
     return (
       <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
-        {NAV_ITEMS.map((item) => {
+        {visibleItems.map((item) => {
           const Icon = item.icon;
-          const isActive = activeRoute === item.id;
+          const isActive = activeBucket === item.id;
           const count =
             item.id === 'leads'
-              ? leadCount
-              : item.id === 'follow-ups'
-                ? pendingFollowUpCount
+              ? leadCount + (pendingFollowUpCount > 0 ? 0 : 0)
+              : item.id === 'meetings'
+                ? upcomingMeetingsCount
                 : null;
 
           return (

@@ -15,8 +15,10 @@ import {
   MonthlyPerformancePoint,
   NavRoute,
   TeamMember,
+  UserRole,
   WorkspaceSettings,
 } from '../types/crm';
+import type { DailySalesBriefing } from '../types/enterprise';
 import {
   DashboardIntelligenceSummary,
   LeadIntelligence,
@@ -40,6 +42,7 @@ import {
   ExtensionSdkContext,
   ResolvedCatalogExtension,
 } from '../types/marketplace';
+import { DailyBriefingPanel } from '../components/dashboard/DailyBriefingPanel';
 import { PredictiveIntelligenceSection } from '../components/dashboard/PredictiveIntelligenceSection';
 import { SalesPerformanceDashboard } from '../components/dashboard/SalesPerformanceDashboard';
 import { ExtensionSlotHost } from '../components/marketplace/ExtensionSlotHost';
@@ -58,6 +61,10 @@ interface OverviewPageProps {
   performanceReport: PerformanceIntelligenceReport;
   predictiveReport: PredictiveIntelligenceReport;
   loading: boolean;
+  userRole?: UserRole;
+  dailyBriefing?: DailySalesBriefing | null;
+  briefingLoading?: boolean;
+  onRefreshBriefing?: () => void;
   onNavigate: (route: NavRoute) => void;
   onInspectLeadsFilter: (options: {
     temperature?: LeadTemperature | 'All';
@@ -88,6 +95,10 @@ export function OverviewPage({
   performanceReport,
   predictiveReport,
   loading,
+  userRole,
+  dailyBriefing = null,
+  briefingLoading = false,
+  onRefreshBriefing,
   onNavigate,
   onInspectLeadsFilter,
   onSelectLead,
@@ -192,6 +203,16 @@ export function OverviewPage({
           </button>
         </div>
       </div>
+
+      {/* Daily Sales Briefing (Company Admins & Sales Managers only) */}
+      {(userRole === 'company_admin' || userRole === 'sales_manager') && (
+        <DailyBriefingPanel
+          briefing={dailyBriefing}
+          loading={briefingLoading}
+          onRefresh={() => onRefreshBriefing?.()}
+          onNavigate={onNavigate}
+        />
+      )}
 
       {/* 5 KPI Cards */}
       <section

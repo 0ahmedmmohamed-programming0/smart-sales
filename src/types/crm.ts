@@ -5,6 +5,7 @@ export type NavRoute =
   | 'leads'
   | 'pipeline'
   | 'follow-ups'
+  | 'meetings'
   | 'automations'
   | 'integrations'
   | 'marketplace'
@@ -151,6 +152,7 @@ export interface NotificationItem {
   timeAgo: string;
   read: boolean;
   targetRoute: NavRoute;
+  severity?: 'info' | 'warning' | 'critical';
 }
 
 export interface MonthlyPerformancePoint {

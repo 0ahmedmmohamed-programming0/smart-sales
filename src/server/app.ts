@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import cookieParser from 'cookie-parser';
 import express from 'express';
 import type { Express, NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
@@ -14,6 +15,11 @@ import {
   type AdminFirestoreLike,
 } from './adminGovernancePersistence.ts';
 import { AdminSdkPlatformDelegationStore } from './adminPlatformDelegation.ts';
+import {
+  createEnterpriseApiRouter,
+  createGmailIntegrationRouter,
+  type EnterpriseRouterOptions,
+} from './enterpriseRouter.ts';
 import {
   InMemoryPlatformDelegationStore,
   type PlatformDelegationStore,
@@ -37,6 +43,7 @@ export interface ProductionAppOptions {
   firestoreClient?: AdminFirestoreLike;
   agentOptions?: AgentGovernanceOptions;
   platformOptions?: PlatformRouterOptions;
+  enterpriseOptions?: EnterpriseRouterOptions;
   mountFrontend?: boolean;
 }
 
@@ -81,6 +88,7 @@ export async function createProductionApp(
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use(cookieParser());
 
   let ready = false;
   let shuttingDown = false;
@@ -280,6 +288,23 @@ export async function createProductionApp(
       ...options.platformOptions,
     })
   );
+
+  const sharedEnterpriseOptions: EnterpriseRouterOptions = {
+    isProduction,
+    projectId: options.agentOptions?.projectId ?? options.platformOptions?.projectId,
+    clientProjectId: options.agentOptions?.clientProjectId ?? options.platformOptions?.clientProjectId,
+    enforceIntendedProject:
+      options.agentOptions?.enforceIntendedProject ?? options.platformOptions?.enforceIntendedProject,
+    appUrl: options.appUrl,
+    delegationStore,
+    rateLimiter,
+    firestoreClient: sharedFirestoreClient,
+    nowMs: sharedNowMs,
+    ...options.enterpriseOptions,
+  };
+
+  app.use('/api/integrations/gmail', createGmailIntegrationRouter(sharedEnterpriseOptions));
+  app.use('/api/enterprise', createEnterpriseApiRouter(sharedEnterpriseOptions));
 
   // Strict JSON 404 handler for unmatched /api/* routes (never fall through to HTML SPA fallback)
   app.use('/api', (_req: Request, res: Response) => {

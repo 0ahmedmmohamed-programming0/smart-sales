@@ -160,8 +160,8 @@ export function Topbar({
             <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden z-40">
               <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-900">Notifications</h2>
-                  <p className="text-xs text-slate-500">Live workspace activity</p>
+                  <h2 className="text-sm font-semibold text-slate-900">Smart Alerts</h2>
+                  <p className="text-xs text-slate-500">Real CRM &amp; schedule triggers</p>
                 </div>
                 {unreadCount > 0 && (
                   <button
@@ -177,32 +177,41 @@ export function Topbar({
               <div className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
                 {notifications.length === 0 ? (
                   <p className="px-4 py-8 text-center text-xs text-slate-500">
-                    No notifications right now.
+                    No active alerts right now.
                   </p>
                 ) : (
-                  notifications.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        onSelectNotification(item);
-                        setNotifOpen(false);
-                      }}
-                      className={`flex w-full flex-col items-start gap-1 px-4 py-3 text-left transition-colors hover:bg-slate-50 ${
-                        !item.read ? 'bg-blue-50/40' : ''
-                      }`}
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-slate-900">
-                          {item.title}
-                        </span>
-                        <span className="font-mono text-[11px] text-slate-400 shrink-0">
-                          {item.timeAgo}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 leading-relaxed">{item.detail}</p>
-                    </button>
-                  ))
+                  notifications.map((item) => {
+                    const dotClass =
+                      item.severity === 'critical'
+                        ? 'bg-rose-600'
+                        : item.severity === 'warning'
+                          ? 'bg-amber-500'
+                          : 'bg-blue-600';
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectNotification(item);
+                          setNotifOpen(false);
+                        }}
+                        className={`flex w-full flex-col items-start gap-1 px-4 py-3 text-left transition-colors hover:bg-slate-50 ${
+                          !item.read ? 'bg-blue-50/40' : ''
+                        }`}
+                      >
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-900 min-w-0">
+                            <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dotClass}`} />
+                            <span className="truncate">{item.title}</span>
+                          </span>
+                          <span className="font-mono text-[11px] text-slate-400 shrink-0">
+                            {item.timeAgo}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">{item.detail}</p>
+                      </button>
+                    );
+                  })
                 )}
               </div>
             </div>

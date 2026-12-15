@@ -11,14 +11,14 @@ import {
 import { formatFirebaseError } from '../services/firestoreError';
 import { subscribeToLeads } from '../services/leadsService';
 import { canManageTeam } from '../services/permissions';
-import {
-  type ActivityEvent,
-  type CompanyInvite,
-  type FollowUp,
-  type Lead,
-  type TeamMember,
-  type UserRole,
-  type WorkspaceSettings,
+import type {
+  ActivityEvent,
+  CompanyInvite,
+  FollowUp,
+  Lead,
+  TeamMember,
+  UserRole,
+  WorkspaceSettings,
 } from '../types/crm';
 
 export interface CompanyCrmData {

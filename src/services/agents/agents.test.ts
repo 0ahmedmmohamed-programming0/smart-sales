@@ -4,25 +4,24 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import test from 'node:test';
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type Lead,
-  type TeamMember,
-  type UserRole,
+import type {
+  ActivityEvent,
+  FollowUp,
+  Lead,
+  TeamMember,
+  UserRole,
 } from '../../types/crm.ts';
-import {
-  type AgentRuntimeDataBundle,
-  AgentSecurityError,
-  type AgentServerGovernanceClient,
-  type AgentToolCallLog,
-  type AutonomyLevel,
+import { AgentSecurityError } from '../../types/agents.ts';
+import type {
+  AgentRuntimeDataBundle,
+  AgentServerGovernanceClient,
+  AgentToolCallLog,
+  AutonomyLevel,
 } from '../../types/agents.ts';
 import { evaluateLeadsMap } from '../leadIntelligence.ts';
 import { evaluatePerformanceIntelligence } from '../salesPerformanceIntelligence.ts';
 import { evaluatePredictiveIntelligence } from '../predictiveIntelligence.ts';
 import {
-  type AgentGovernanceOptions,
   createAgentGovernanceApp,
   resolveFirebaseProjectId,
   resolveHmacKeyRing,
@@ -31,20 +30,23 @@ import {
   verifyExecutionGrant,
   verifyFirebaseBearerToken,
 } from '../../server/agentGovernance.ts';
+import type { AgentGovernanceOptions } from '../../server/agentGovernance.ts';
 import {
   FirestoreRestGovernancePersistenceAdapter,
-  type GovernancePersistenceAdapter,
 } from '../../server/governancePersistence.ts';
+import type { GovernancePersistenceAdapter } from '../../server/governancePersistence.ts';
 import {
-  type AdminBatchLike,
-  type AdminDocRefLike,
-  type AdminDocSnapshotLike,
-  type AdminFirestoreLike,
-  type AdminQueryLike,
-  type AdminTransactionLike,
   AdminSdkGovernancePersistenceAdapter,
   DEFAULT_FIRESTORE_DATABASE_ID,
   INTENDED_FIREBASE_PROJECT_ID,
+} from '../../server/adminGovernancePersistence.ts';
+import type {
+  AdminBatchLike,
+  AdminDocRefLike,
+  AdminDocSnapshotLike,
+  AdminFirestoreLike,
+  AdminQueryLike,
+  AdminTransactionLike,
 } from '../../server/adminGovernancePersistence.ts';
 import {
   clearMemoryAgentStoresForTest,

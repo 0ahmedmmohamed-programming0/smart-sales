@@ -11,7 +11,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { EmptyState, ErrorBanner } from '../components/ui/DataState';
 import { Modal } from '../components/ui/Modal';
 import {
@@ -23,8 +24,8 @@ import {
   retryGmailQueueItem,
   scheduleOrUpdateMeeting,
   submitMeetingOutcome,
-  type MeetingTeamMemberSummary,
 } from '../services/enterpriseApi';
+import type { MeetingTeamMemberSummary } from '../services/enterpriseApi';
 import type { Lead, NavRoute, UserRole } from '../types/crm';
 import type {
   EmailQueueRecord,

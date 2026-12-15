@@ -4,10 +4,8 @@ import type {
   GmailIntegrationStatus,
   MeetingRecord,
 } from '../types/enterprise.ts';
-import {
-  assertValidFirestoreId,
-  type AdminFirestoreLike,
-} from './adminGovernancePersistence.ts';
+import { assertValidFirestoreId } from './adminGovernancePersistence.ts';
+import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import {
   decryptOAuthToken,
   encryptOAuthToken,

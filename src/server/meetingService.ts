@@ -1,17 +1,16 @@
 import crypto from 'node:crypto';
 import { Type } from '@google/genai';
 import { Timestamp } from 'firebase-admin/firestore';
-import {
-  assertValidFirestoreId,
-  type AdminFirestoreLike,
-} from './adminGovernancePersistence.ts';
+import { assertValidFirestoreId } from './adminGovernancePersistence.ts';
+import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import {
   GeminiUnavailableError,
   generateGeminiStructuredJson,
   isServerGeminiConfigured,
   sanitizeForPrompt,
 } from './geminiClient.ts';
-import { enqueueAndSendMeetingEmail, type GmailOAuthConfig } from './gmailService.ts';
+import { enqueueAndSendMeetingEmail } from './gmailService.ts';
+import type { GmailOAuthConfig } from './gmailService.ts';
 import type {
   EmailQueueRecord,
   MeetingConflictInfo,

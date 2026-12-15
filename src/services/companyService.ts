@@ -10,13 +10,13 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import {
-  type Company,
-  type CompanyInvite,
-  type TeamMember,
-  type UserDirectoryEntry,
-  type UserRole,
-  type WorkspaceSettings,
+import type {
+  Company,
+  CompanyInvite,
+  TeamMember,
+  UserDirectoryEntry,
+  UserRole,
+  WorkspaceSettings,
 } from '../types/crm.ts';
 import { FIRESTORE_COLLECTIONS, db } from './firebaseConfig.ts';
 import { OperationType, handleFirestoreError } from './firestoreError.ts';

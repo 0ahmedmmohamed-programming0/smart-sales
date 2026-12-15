@@ -10,31 +10,29 @@ import {
   DEFAULT_FIRESTORE_DATABASE_ID,
   INTENDED_FIREBASE_PROJECT_ID,
   assertValidFirestoreId,
-  type AdminFirestoreLike,
 } from './adminGovernancePersistence.ts';
+import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import {
   InMemoryPlatformDelegationStore,
   PROPOSED_DELEGATION_SCHEMA_SPEC,
   isValidDelegationFirestoreId,
-  type DelegatedOperation,
-  type DelegatedResourceCategory,
-  type DelegationPermissionScope,
-  type PlatformCompanyMetadata,
-  type PlatformDelegationStore,
+} from './platformDelegation.ts';
+import type {
+  DelegatedOperation,
+  DelegatedResourceCategory,
+  DelegationPermissionScope,
+  PlatformCompanyMetadata,
+  PlatformDelegationStore,
 } from './platformDelegation.ts';
 import {
   resolveCallerMembershipFromFirestore,
   resolveFirebaseProjectId,
   validateFirebaseProjectAlignment,
   verifyFirebaseBearerToken,
-  type ServerCallerMembership,
-  type VerifiedCallerIdentity,
 } from './agentGovernance.ts';
-import {
-  FirestoreRateLimiter,
-  InMemoryRateLimiter,
-  type RateLimiter,
-} from './rateLimiter.ts';
+import type { ServerCallerMembership, VerifiedCallerIdentity } from './agentGovernance.ts';
+import { FirestoreRateLimiter, InMemoryRateLimiter } from './rateLimiter.ts';
+import type { RateLimiter } from './rateLimiter.ts';
 
 export interface PlatformRouterOptions {
   projectId?: string;

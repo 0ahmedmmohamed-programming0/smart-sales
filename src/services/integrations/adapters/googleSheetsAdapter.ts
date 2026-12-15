@@ -1,16 +1,15 @@
-import {
-  type ExternalRawRecord,
-  type FieldMappingRule,
-  INTEGRATION_API_VERSION,
-  IntegrationError,
-  type IntegrationProviderDefinition,
-  type IntegrationSyncSettings,
+import { INTEGRATION_API_VERSION, IntegrationError } from '../../../types/integrations.ts';
+import type {
+  ExternalRawRecord,
+  FieldMappingRule,
+  IntegrationProviderDefinition,
+  IntegrationSyncSettings,
 } from '../../../types/integrations.ts';
-import {
-  type AdapterFetchContext,
-  type AdapterFetchResult,
-  type IntegrationProviderAdapter,
-  type ProviderResourceSummary,
+import type {
+  AdapterFetchContext,
+  AdapterFetchResult,
+  IntegrationProviderAdapter,
+  ProviderResourceSummary,
 } from '../adapterInterface.ts';
 import {
   inferSourceFieldType,

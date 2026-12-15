@@ -1,17 +1,19 @@
-import { type UserRole } from '../../types/crm.ts';
+import type { UserRole } from '../../types/crm.ts';
 import {
-  type CompanyMarketplaceStore,
-  type ExtensionManifest,
-  type ExtensionPermission,
   ExtensionSecurityError,
-  type ExtensionVersionRelease,
-  type InstalledExtensionRecord,
-  type MarketplaceAuditEntry,
-  type PlatformApprovalStatus,
-  type PlatformExtensionGovernance,
-  type PlatformMarketplaceStore,
-  type ResolvedCatalogExtension,
   SMART_SALES_PLATFORM_VERSION,
+} from '../../types/marketplace.ts';
+import type {
+  CompanyMarketplaceStore,
+  ExtensionManifest,
+  ExtensionPermission,
+  ExtensionVersionRelease,
+  InstalledExtensionRecord,
+  MarketplaceAuditEntry,
+  PlatformApprovalStatus,
+  PlatformExtensionGovernance,
+  PlatformMarketplaceStore,
+  ResolvedCatalogExtension,
 } from '../../types/marketplace.ts';
 import { canManageCompanyExtensions, canManagePlatformMarketplace } from '../permissions.ts';
 import {

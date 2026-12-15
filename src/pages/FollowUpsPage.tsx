@@ -8,15 +8,16 @@ import {
   Plus,
   Presentation,
 } from 'lucide-react';
-import { type FormEvent, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 import { canToggleFollowUp } from '../services/permissions';
-import {
-  type FollowUp,
-  type FollowUpPriority,
-  type FollowUpType,
-  type Lead,
-  type TeamMember,
-  type UserRole,
+import type {
+  FollowUp,
+  FollowUpPriority,
+  FollowUpType,
+  Lead,
+  TeamMember,
+  UserRole,
 } from '../types/crm';
 import { formatShortDate } from '../utils/formatters';
 import { Avatar } from '../components/ui/Avatar';

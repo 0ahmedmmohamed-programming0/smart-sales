@@ -11,10 +11,12 @@ import {
   INTENDED_FIREBASE_PROJECT_ID,
   assertValidFirestoreId,
   probeAdminFirestoreAccess,
-  type AdminDocRefLike,
-  type AdminDocSnapshotLike,
-  type AdminFirestoreLike,
-  type AdminQueryLike,
+} from './adminGovernancePersistence.ts';
+import type {
+  AdminDocRefLike,
+  AdminDocSnapshotLike,
+  AdminFirestoreLike,
+  AdminQueryLike,
 } from './adminGovernancePersistence.ts';
 import {
   AdminSdkPlatformDelegationStore,
@@ -25,15 +27,12 @@ import {
   validateFirebaseProjectAlignment,
   verifyFirebaseBearerToken,
   verifyLeadAccessFromFirestore,
-  type ServerCallerMembership,
-  type VerifiedCallerIdentity,
 } from './agentGovernance.ts';
+import type { ServerCallerMembership, VerifiedCallerIdentity } from './agentGovernance.ts';
 import { createProductionApp } from './app.ts';
 import { InMemoryGovernancePersistenceAdapter } from './governancePersistence.ts';
-import {
-  InMemoryPlatformDelegationStore,
-  type PlatformCompanyMetadata,
-} from './platformDelegation.ts';
+import { InMemoryPlatformDelegationStore } from './platformDelegation.ts';
+import type { PlatformCompanyMetadata } from './platformDelegation.ts';
 import {
   FirestoreRateLimiter,
   RATE_LIMIT_BUCKETS_PATH,

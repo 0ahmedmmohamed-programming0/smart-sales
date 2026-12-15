@@ -1,12 +1,12 @@
-import { type ActivityEvent, type FollowUp, type Lead } from '../../types/crm.ts';
-import {
-  type AgentConfigRecord,
-  type AgentExecutionOutput,
-  type AgentFinding,
-  type AgentId,
-  type AgentProposedActionPayload,
-  type AgentRuntimeDataBundle,
-  type AgentToolCallLog,
+import type { ActivityEvent, FollowUp, Lead } from '../../types/crm.ts';
+import type {
+  AgentConfigRecord,
+  AgentExecutionOutput,
+  AgentFinding,
+  AgentId,
+  AgentProposedActionPayload,
+  AgentRuntimeDataBundle,
+  AgentToolCallLog,
 } from '../../types/agents.ts';
 import { formatCurrency } from '../../utils/formatters.ts';
 import { canAssignLead } from '../permissions.ts';
@@ -15,10 +15,8 @@ import {
   inspectAndSanitizeUntrustedText,
   scanLeadRecordsForPromptInjection,
 } from './promptGuard.ts';
-import {
-  createAuthorizedToolRunner,
-  type ScopedAgentContext,
-} from './toolRegistry.ts';
+import { createAuthorizedToolRunner } from './toolRegistry.ts';
+import type { ScopedAgentContext } from './toolRegistry.ts';
 
 function tomorrowIsoDate(refDate = new Date()): string {
   const next = new Date(refDate.getTime() + 86_400_000);

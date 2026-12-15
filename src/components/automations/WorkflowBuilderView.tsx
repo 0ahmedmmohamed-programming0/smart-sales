@@ -8,27 +8,28 @@ import {
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
-import {
-  type FollowUp,
-  type FollowUpPriority,
-  type FollowUpType,
-  type Lead,
-  type LeadPriority,
-  type TeamMember,
-  type UserRole,
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import type {
+  FollowUp,
+  FollowUpPriority,
+  FollowUpType,
+  Lead,
+  LeadPriority,
+  TeamMember,
+  UserRole,
 } from '../../types/crm';
-import {
-  type NotificationRecipientScope,
-  type WorkflowActionConfig,
-  type WorkflowActionType,
-  type WorkflowCondition,
-  type WorkflowConditionField,
-  type WorkflowConditionLogic,
-  type WorkflowConditionOperator,
-  type WorkflowDryRunResult,
-  type WorkflowRule,
-  type WorkflowTriggerType,
+import type {
+  NotificationRecipientScope,
+  WorkflowActionConfig,
+  WorkflowActionType,
+  WorkflowCondition,
+  WorkflowConditionField,
+  WorkflowConditionLogic,
+  WorkflowConditionOperator,
+  WorkflowDryRunResult,
+  WorkflowRule,
+  WorkflowTriggerType,
 } from '../../types/automation';
 import { canAssignLead, canManageWorkflows } from '../../services/permissions';
 import {

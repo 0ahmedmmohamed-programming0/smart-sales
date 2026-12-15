@@ -18,21 +18,21 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import {
-  type AgentApprovalItem,
-  type AgentAuditEntry,
-  type AgentEngineMode,
-  type AgentId,
-  type AgentMemoryEntry,
-  type AgentPolicyChangeEntry,
-  type AgentStoreState,
-  type AgentSystemHealthReport,
-  type AgentTaskRecord,
-  type AgentTaskStatus,
-  type AgentToolId,
-  type AutonomyLevel,
+import type {
+  AgentApprovalItem,
+  AgentAuditEntry,
+  AgentEngineMode,
+  AgentId,
+  AgentMemoryEntry,
+  AgentPolicyChangeEntry,
+  AgentStoreState,
+  AgentSystemHealthReport,
+  AgentTaskRecord,
+  AgentTaskStatus,
+  AgentToolId,
+  AutonomyLevel,
 } from '../types/agents';
-import { type Lead, type UserRole } from '../types/crm';
+import type { Lead, UserRole } from '../types/crm';
 import {
   AGENT_DEFINITIONS,
   AGENT_LIST,
@@ -44,9 +44,9 @@ import {
   canConfigureAgents,
 } from '../services/permissions';
 import { formatRelativeTime } from '../utils/formatters';
-import {
-  type AgentTaskFilterState,
-  type GeminiHealthStatus,
+import type {
+  AgentTaskFilterState,
+  GeminiHealthStatus,
 } from '../hooks/useAgentOrchestration';
 
 interface AgentsPageProps {

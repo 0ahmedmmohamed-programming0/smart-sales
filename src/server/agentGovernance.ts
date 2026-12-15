@@ -30,10 +30,12 @@ import {
 import {
   APPROVAL_TTL_MS,
   InMemoryGovernancePersistenceAdapter,
-  type GovernanceCallerContext,
-  type GovernancePersistenceAdapter,
-  type ServerApprovalRecord,
-  type ServerEmergencyStopState,
+} from './governancePersistence.ts';
+import type {
+  GovernanceCallerContext,
+  GovernancePersistenceAdapter,
+  ServerApprovalRecord,
+  ServerEmergencyStopState,
 } from './governancePersistence.ts';
 import {
   AdminSdkGovernancePersistenceAdapter,
@@ -41,23 +43,20 @@ import {
   INTENDED_FIREBASE_PROJECT_ID,
   initializeAdminSdkAppAndFirestore,
   isMissingAdcError,
-  type AdminFirestoreLike,
 } from './adminGovernancePersistence.ts';
+import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import {
   AdminSdkPlatformDelegationStore,
   checkCompanyExistsViaAdminSdk,
 } from './adminPlatformDelegation.ts';
-import {
-  InMemoryPlatformDelegationStore,
-  type DelegatedOperation,
-  type DelegatedResourceCategory,
-  type PlatformDelegationStore,
+import { InMemoryPlatformDelegationStore } from './platformDelegation.ts';
+import type {
+  DelegatedOperation,
+  DelegatedResourceCategory,
+  PlatformDelegationStore,
 } from './platformDelegation.ts';
-import {
-  FirestoreRateLimiter,
-  InMemoryRateLimiter,
-  type RateLimiter,
-} from './rateLimiter.ts';
+import { FirestoreRateLimiter, InMemoryRateLimiter } from './rateLimiter.ts';
+import type { RateLimiter } from './rateLimiter.ts';
 
 const GEMINI_MODEL = 'gemini-4-hydrogen';
 const FIREBASE_CERTS_URL =

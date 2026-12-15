@@ -1,10 +1,10 @@
-import {
-  type ExternalLeadProvenance,
-  type IntegrationActivityLogEntry,
-  type IntegrationConnectionState,
-  type IntegrationProviderId,
-  type IntegrationStoreState,
-  type SyncOperationSummary,
+import type {
+  ExternalLeadProvenance,
+  IntegrationActivityLogEntry,
+  IntegrationConnectionState,
+  IntegrationProviderId,
+  IntegrationStoreState,
+  SyncOperationSummary,
 } from '../../types/integrations.ts';
 
 const STORAGE_PREFIX = 'smartsales_integrations_v1_';

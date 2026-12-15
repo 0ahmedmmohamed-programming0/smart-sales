@@ -5,8 +5,8 @@ import {
   assertValidFirestoreId,
   initializeAdminSdkAppAndFirestore,
   isMissingAdcError,
-  type AdminFirestoreLike,
 } from './adminGovernancePersistence.ts';
+import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 
 export const RATE_LIMIT_ROOT_COLLECTION = 'platformSecurity';
 export const RATE_LIMIT_CONTAINER_DOC = 'rateLimits';

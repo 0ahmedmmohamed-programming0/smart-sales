@@ -1,4 +1,4 @@
-import { type AssistantMessage } from '../types/assistant.ts';
+import type { AssistantMessage } from '../types/assistant.ts';
 
 const STORAGE_PREFIX = 'smartsales_assistant_v1_';
 const MAX_MESSAGES = 40;

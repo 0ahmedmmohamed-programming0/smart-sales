@@ -1,13 +1,13 @@
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type Lead,
-  type LeadSource,
-  type LeadStatus,
-  type TeamMember,
-  type UserRole,
+import type {
+  ActivityEvent,
+  FollowUp,
+  Lead,
+  LeadSource,
+  LeadStatus,
+  TeamMember,
+  UserRole,
 } from './crm.ts';
-import { type LeadIntelligence } from './intelligence.ts';
+import type { LeadIntelligence } from './intelligence.ts';
 
 export type AnalyticsScope = 'company' | 'personal';
 

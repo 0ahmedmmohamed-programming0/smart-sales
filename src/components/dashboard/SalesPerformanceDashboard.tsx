@@ -7,11 +7,11 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import { type NavRoute, type WorkspaceSettings } from '../../types/crm';
-import {
-  type InsightSeverity,
-  type PerformanceIntelligenceReport,
-  type TrendDirection,
+import type { NavRoute, WorkspaceSettings } from '../../types/crm';
+import type {
+  InsightSeverity,
+  PerformanceIntelligenceReport,
+  TrendDirection,
 } from '../../types/performanceIntelligence';
 import { formatCurrency, LEAD_STATUS_META } from '../../utils/formatters';
 import { Avatar } from '../ui/Avatar';

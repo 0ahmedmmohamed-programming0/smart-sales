@@ -1,17 +1,21 @@
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type FollowUpPriority,
-  type FollowUpType,
-  type Lead,
-  type TeamMember,
-  type UserRole,
-  type WorkspaceSettings,
+import type {
+  ActivityEvent,
+  FollowUp,
+  FollowUpPriority,
+  FollowUpType,
+  Lead,
+  TeamMember,
+  UserRole,
+  WorkspaceSettings,
 } from './crm.ts';
-import { type LeadIntelligence } from './intelligence.ts';
-import { type ExternalLeadProvenance, type IntegrationConnectionState, type IntegrationProviderId } from './integrations.ts';
-import { type PerformanceIntelligenceReport } from './performanceIntelligence.ts';
-import { type PredictiveIntelligenceReport } from './predictive.ts';
+import type { LeadIntelligence } from './intelligence.ts';
+import type {
+  ExternalLeadProvenance,
+  IntegrationConnectionState,
+  IntegrationProviderId,
+} from './integrations.ts';
+import type { PerformanceIntelligenceReport } from './performanceIntelligence.ts';
+import type { PredictiveIntelligenceReport } from './predictive.ts';
 
 export const SMART_SALES_PLATFORM_VERSION = '2.7.0' as const;
 export const EXTENSION_SDK_VERSION = '1.0.0' as const;

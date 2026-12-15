@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { type ActivityEvent, type FollowUp, type Lead, type TeamMember } from '../../types/crm.ts';
+import type { ActivityEvent, FollowUp, Lead, TeamMember } from '../../types/crm.ts';
 import {
   ExtensionSecurityError,
   SMART_SALES_PLATFORM_VERSION,

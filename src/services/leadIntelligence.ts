@@ -1,13 +1,13 @@
-import { type ActivityEvent, type FollowUp, type Lead } from '../types/crm.ts';
-import {
-  type DashboardIntelligenceSummary,
-  type FollowUpHealth,
-  type LeadEvaluationInput,
-  type LeadIntelligence,
-  type LeadScoringConfig,
-  type LeadTemperature,
-  type NextBestAction,
-  type ScoreFactor,
+import type { ActivityEvent, FollowUp, Lead } from '../types/crm.ts';
+import type {
+  DashboardIntelligenceSummary,
+  FollowUpHealth,
+  LeadEvaluationInput,
+  LeadIntelligence,
+  LeadScoringConfig,
+  LeadTemperature,
+  NextBestAction,
+  ScoreFactor,
 } from '../types/intelligence.ts';
 
 export const SCORING_DISCLAIMER =

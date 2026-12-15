@@ -12,18 +12,13 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import {
-  type FollowUp,
-  type Lead,
-  type TeamMember,
-  type UserRole,
-} from '../types/crm';
-import {
-  type AutomationDashboardMetrics,
-  type WorkflowDryRunResult,
-  type WorkflowExecutionRecord,
-  type WorkflowRule,
-  type WorkflowTemplate,
+import type { FollowUp, Lead, TeamMember, UserRole } from '../types/crm';
+import type {
+  AutomationDashboardMetrics,
+  WorkflowDryRunResult,
+  WorkflowExecutionRecord,
+  WorkflowRule,
+  WorkflowTemplate,
 } from '../types/automation';
 import { canManageWorkflows } from '../services/permissions';
 import {

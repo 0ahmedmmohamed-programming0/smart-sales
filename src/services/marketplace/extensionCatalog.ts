@@ -1,13 +1,13 @@
-import { type Lead } from '../../types/crm.ts';
-import {
-  type ControlledExtensionModule,
-  EXTENSION_SDK_VERSION,
-  type ExtensionCategory,
-  type ExtensionManifest,
-  type ExtensionPanelSection,
-  type ExtensionPermission,
-  type ExtensionPointType,
-  type ExtensionSdkContext,
+import type { Lead } from '../../types/crm.ts';
+import { EXTENSION_SDK_VERSION } from '../../types/marketplace.ts';
+import type {
+  ControlledExtensionModule,
+  ExtensionCategory,
+  ExtensionManifest,
+  ExtensionPanelSection,
+  ExtensionPermission,
+  ExtensionPointType,
+  ExtensionSdkContext,
 } from '../../types/marketplace.ts';
 import { formatCurrency } from '../../utils/formatters.ts';
 

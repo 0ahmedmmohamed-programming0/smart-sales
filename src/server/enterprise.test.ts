@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
 import { Timestamp } from 'firebase-admin/firestore';
-import {
-  INTENDED_FIREBASE_PROJECT_ID,
-  type AdminDocRefLike,
-  type AdminDocSnapshotLike,
-  type AdminFirestoreLike,
-  type AdminQueryLike,
-  type AdminTransactionLike,
+import { INTENDED_FIREBASE_PROJECT_ID } from './adminGovernancePersistence.ts';
+import type {
+  AdminDocRefLike,
+  AdminDocSnapshotLike,
+  AdminFirestoreLike,
+  AdminQueryLike,
+  AdminTransactionLike,
 } from './adminGovernancePersistence.ts';
 import type {
   ServerCallerMembership,

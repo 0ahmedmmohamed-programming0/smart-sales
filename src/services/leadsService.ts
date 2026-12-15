@@ -11,12 +11,12 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import {
-  type Lead,
-  type LeadPriority,
-  type LeadSource,
-  type LeadStatus,
-  type UserRole,
+import type {
+  Lead,
+  LeadPriority,
+  LeadSource,
+  LeadStatus,
+  UserRole,
 } from '../types/crm.ts';
 import { FIRESTORE_COLLECTIONS, db } from './firebaseConfig.ts';
 import { OperationType, handleFirestoreError } from './firestoreError.ts';

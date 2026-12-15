@@ -1,23 +1,23 @@
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type FollowUpPriority,
-  type FollowUpType,
-  type Lead,
-  type LeadPriority,
-  type LeadStatus,
-  type TeamMember,
-  type UserRole,
-  type WorkspaceSettings,
+import type {
+  ActivityEvent,
+  FollowUp,
+  FollowUpPriority,
+  FollowUpType,
+  Lead,
+  LeadPriority,
+  LeadStatus,
+  TeamMember,
+  UserRole,
+  WorkspaceSettings,
 } from './crm.ts';
-import { type LeadIntelligence } from './intelligence.ts';
-import {
-  type ExternalLeadProvenance,
-  type IntegrationConnectionState,
-  type IntegrationProviderId,
+import type { LeadIntelligence } from './intelligence.ts';
+import type {
+  ExternalLeadProvenance,
+  IntegrationConnectionState,
+  IntegrationProviderId,
 } from './integrations.ts';
-import { type PerformanceIntelligenceReport } from './performanceIntelligence.ts';
-import { type PredictiveIntelligenceReport } from './predictive.ts';
+import type { PerformanceIntelligenceReport } from './performanceIntelligence.ts';
+import type { PredictiveIntelligenceReport } from './predictive.ts';
 
 export type AgentId =
   | 'lead_research'

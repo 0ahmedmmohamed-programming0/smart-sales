@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { type Lead } from '../../types/crm.ts';
-import {
-  type FieldMappingRule,
-  IntegrationError,
-} from '../../types/integrations.ts';
+import type { Lead } from '../../types/crm.ts';
+import { IntegrationError } from '../../types/integrations.ts';
+import type { FieldMappingRule } from '../../types/integrations.ts';
 import {
   normalizeBudget,
   normalizeExternalIsoDate,

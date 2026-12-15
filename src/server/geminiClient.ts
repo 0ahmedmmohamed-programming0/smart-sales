@@ -1,10 +1,5 @@
-import {
-  type FunctionDeclaration,
-  GoogleGenAI,
-  ThinkingLevel,
-  type Content,
-  type Part,
-} from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import type { FunctionDeclaration, Content, Part } from '@google/genai';
 import {
   inspectAndSanitizeUntrustedText,
   sanitizeModelOutputText,

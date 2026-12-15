@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type MonthlyPerformancePoint, type WorkspaceSettings } from '../../types/crm';
+import type { MonthlyPerformancePoint, WorkspaceSettings } from '../../types/crm';
 import { formatCurrency } from '../../utils/formatters';
 
 interface LeadsGrowthChartProps {

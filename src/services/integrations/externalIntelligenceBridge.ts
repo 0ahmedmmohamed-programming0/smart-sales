@@ -1,8 +1,8 @@
-import { type Lead } from '../../types/crm.ts';
-import { type LeadIntelligence } from '../../types/intelligence.ts';
-import {
-  type ExternalLeadProvenance,
-  type ExternalNormalizedLead,
+import type { Lead } from '../../types/crm.ts';
+import type { LeadIntelligence } from '../../types/intelligence.ts';
+import type {
+  ExternalLeadProvenance,
+  ExternalNormalizedLead,
 } from '../../types/integrations.ts';
 import { evaluateLeadIntelligence } from '../leadIntelligence.ts';
 

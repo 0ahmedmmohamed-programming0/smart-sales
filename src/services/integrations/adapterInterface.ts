@@ -1,9 +1,9 @@
-import {
-  type ExternalRawRecord,
-  type FieldMappingRule,
-  type IntegrationProviderDefinition,
-  type IntegrationSyncSettings,
-  type WebhookEventEnvelope,
+import type {
+  ExternalRawRecord,
+  FieldMappingRule,
+  IntegrationProviderDefinition,
+  IntegrationSyncSettings,
+  WebhookEventEnvelope,
 } from '../../types/integrations.ts';
 
 export interface ProviderResourceSummary {

@@ -6,8 +6,8 @@ import {
   assertValidFirestoreId,
   initializeAdminSdkAppAndFirestore,
   isMissingAdcError,
-  type AdminFirestoreLike,
 } from './adminGovernancePersistence.ts';
+import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import {
   ALL_DELEGATED_RESOURCE_CATEGORIES,
   evaluateGrantAuthorization,
@@ -15,16 +15,18 @@ import {
   normalizeOperationsForScope,
   sanitizeDelegationText,
   validateAndBuildGrantData,
-  type CreateDelegationInput,
-  type DelegatedOperation,
-  type DelegatedResourceCategory,
-  type DelegationAccessAuditEntry,
-  type DelegationAuthorizationResult,
-  type DelegationPermissionScope,
-  type DelegationStatus,
-  type PlatformCompanyMetadata,
-  type PlatformDelegationStore,
-  type TenantDelegationGrant,
+} from './platformDelegation.ts';
+import type {
+  CreateDelegationInput,
+  DelegatedOperation,
+  DelegatedResourceCategory,
+  DelegationAccessAuditEntry,
+  DelegationAuthorizationResult,
+  DelegationPermissionScope,
+  DelegationStatus,
+  PlatformCompanyMetadata,
+  PlatformDelegationStore,
+  TenantDelegationGrant,
 } from './platformDelegation.ts';
 
 export const DELEGATION_SUBCOLLECTIONS = {

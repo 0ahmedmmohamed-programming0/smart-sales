@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { type ActivityEvent, type FollowUp, type Lead, type TeamMember } from '../types/crm.ts';
-import { type SalesAssistantQueryInput } from '../types/assistant.ts';
+import type { ActivityEvent, FollowUp, Lead, TeamMember } from '../types/crm.ts';
+import type { SalesAssistantQueryInput } from '../types/assistant.ts';
 import {
   clearAssistantHistory,
   clearMemoryAssistantStoresForTest,

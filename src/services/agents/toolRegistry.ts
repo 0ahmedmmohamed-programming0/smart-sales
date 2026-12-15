@@ -1,19 +1,19 @@
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type Lead,
-  type TeamMember,
-  type UserRole,
+import type {
+  ActivityEvent,
+  FollowUp,
+  Lead,
+  TeamMember,
+  UserRole,
 } from '../../types/crm.ts';
-import {
-  type AgentConfigRecord,
-  type AgentId,
-  type AgentProposedActionPayload,
-  type AgentRuntimeDataBundle,
-  AgentSecurityError,
-  type AgentToolCallLog,
-  type AgentToolDefinition,
-  type AgentToolId,
+import { AgentSecurityError } from '../../types/agents.ts';
+import type {
+  AgentConfigRecord,
+  AgentId,
+  AgentProposedActionPayload,
+  AgentRuntimeDataBundle,
+  AgentToolCallLog,
+  AgentToolDefinition,
+  AgentToolId,
 } from '../../types/agents.ts';
 import { canAssignLead, canEditLead, canViewAllCompanyLeads } from '../permissions.ts';
 import { AGENT_DEFINITIONS } from './agentCatalog.ts';

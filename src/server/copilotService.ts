@@ -1,10 +1,9 @@
 import crypto from 'node:crypto';
-import { Type, type FunctionDeclaration } from '@google/genai';
+import { Type } from '@google/genai';
+import type { FunctionDeclaration } from '@google/genai';
 import { Timestamp } from 'firebase-admin/firestore';
-import {
-  assertValidFirestoreId,
-  type AdminFirestoreLike,
-} from './adminGovernancePersistence.ts';
+import { assertValidFirestoreId } from './adminGovernancePersistence.ts';
+import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import {
   GeminiUnavailableError,
   isServerGeminiConfigured,

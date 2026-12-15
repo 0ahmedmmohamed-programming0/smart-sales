@@ -8,10 +8,8 @@ import {
 } from './components/auth/AuthScreens';
 import { Sidebar } from './components/layout/Sidebar';
 import { Topbar } from './components/layout/Topbar';
-import {
-  type DrawerActionIntent,
-  LeadDetailDrawer,
-} from './components/leads/LeadDetailDrawer';
+import { LeadDetailDrawer } from './components/leads/LeadDetailDrawer';
+import type { DrawerActionIntent } from './components/leads/LeadDetailDrawer';
 import { LeadFormModal } from './components/leads/LeadFormModal';
 import { PlatformOwnerConsole } from './components/platform/PlatformOwnerConsole';
 import { ErrorBanner } from './components/ui/DataState';
@@ -32,7 +30,8 @@ import { MarketplacePage } from './pages/MarketplacePage';
 import { MeetingsPage } from './pages/MeetingsPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { PipelinePage } from './pages/PipelinePage';
-import { SettingsPage, type SettingsTabId } from './pages/SettingsPage';
+import { SettingsPage } from './pages/SettingsPage';
+import type { SettingsTabId } from './pages/SettingsPage';
 import { TeamPage } from './pages/TeamPage';
 import {
   recordActivity,
@@ -54,25 +53,25 @@ import {
 } from './services/enterpriseApi';
 import { formatFirebaseError } from './services/firestoreError';
 import {
-  type CreateLeadInput,
   assignLead,
   changeLeadStatus,
   createLead,
   deleteLead,
   updateLead,
 } from './services/leadsService';
-import {
-  type ActivityEvent,
-  type ActivityType,
-  type FollowUp,
-  type FollowUpPriority,
-  type FollowUpType,
-  type Lead,
-  type LeadStatus,
-  type NavRoute,
-  type NotificationItem,
-  type TeamMember,
-  type WorkspaceSettings,
+import type { CreateLeadInput } from './services/leadsService';
+import type {
+  ActivityEvent,
+  ActivityType,
+  FollowUp,
+  FollowUpPriority,
+  FollowUpType,
+  Lead,
+  LeadStatus,
+  NavRoute,
+  NotificationItem,
+  TeamMember,
+  WorkspaceSettings,
 } from './types/crm';
 import type { DailySalesBriefing, SmartAlert } from './types/enterprise';
 import {
@@ -81,10 +80,7 @@ import {
 } from './services/leadIntelligence';
 import { evaluatePerformanceIntelligence } from './services/salesPerformanceIntelligence';
 import { evaluatePredictiveIntelligence } from './services/predictiveIntelligence';
-import {
-  type LeadTemperature,
-  type RecommendedActionType,
-} from './types/intelligence';
+import type { LeadTemperature, RecommendedActionType } from './types/intelligence';
 import { computeMonthlyPerformance } from './utils/analytics';
 import { formatRelativeTime } from './utils/formatters';
 

@@ -1,8 +1,8 @@
-import {
-  type CompatibilityCheckResult,
-  type ExtensionConfigField,
-  type ExtensionManifest,
-  SMART_SALES_PLATFORM_VERSION,
+import { SMART_SALES_PLATFORM_VERSION } from '../../types/marketplace.ts';
+import type {
+  CompatibilityCheckResult,
+  ExtensionConfigField,
+  ExtensionManifest,
 } from '../../types/marketplace.ts';
 
 export interface ParsedSemver {

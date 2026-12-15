@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type Lead, type TeamMember, type UserRole } from '../types/crm';
-import {
-  type ExternalLeadProvenance,
-  type FieldMappingRule,
-  type IntegrationConnectionState,
-  type IntegrationHealthSummary,
-  type IntegrationProviderId,
-  type IntegrationStoreState,
-  type IntegrationSyncSettings,
-  type SyncOperationSummary,
+import type { Lead, TeamMember, UserRole } from '../types/crm';
+import type {
+  ExternalLeadProvenance,
+  FieldMappingRule,
+  IntegrationConnectionState,
+  IntegrationHealthSummary,
+  IntegrationProviderId,
+  IntegrationStoreState,
+  IntegrationSyncSettings,
+  SyncOperationSummary,
 } from '../types/integrations';
-import { type CreateLeadInput } from '../services/leadsService';
+import type { CreateLeadInput } from '../services/leadsService';
 import { canManageIntegrations } from '../services/permissions';
-import { type ProviderResourceSummary } from '../services/integrations/adapterInterface';
+import type { ProviderResourceSummary } from '../services/integrations/adapterInterface';
 import {
   clearInMemoryGoogleSheetsToken,
   connectGoogleSheetsOAuth,
@@ -31,11 +31,11 @@ import {
   listIntegrationDefinitions,
 } from '../services/integrations/providerRegistry';
 import {
-  type RunSynchronizationResult,
   computeIntegrationHealthSummary,
   mapMappingsFromDetectedHeaders,
   runProviderSynchronization,
 } from '../services/integrations/syncEngine';
+import type { RunSynchronizationResult } from '../services/integrations/syncEngine';
 import { buildProvenanceMap } from '../services/integrations/externalIntelligenceBridge';
 
 interface UseIntegrationsParams {

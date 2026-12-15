@@ -1,9 +1,9 @@
-import {
-  type IntegrationConnectionState,
-  type IntegrationProviderDefinition,
-  type IntegrationProviderId,
+import type {
+  IntegrationConnectionState,
+  IntegrationProviderDefinition,
+  IntegrationProviderId,
 } from '../../types/integrations.ts';
-import { type IntegrationProviderAdapter } from './adapterInterface.ts';
+import type { IntegrationProviderAdapter } from './adapterInterface.ts';
 import { PREPARED_ENTERPRISE_ADAPTERS } from './adapters/enterpriseAdapters.ts';
 import { GoogleSheetsAdapter } from './adapters/googleSheetsAdapter.ts';
 

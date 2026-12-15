@@ -13,7 +13,8 @@ import {
   Send,
   ShieldCheck,
 } from 'lucide-react';
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import { EmptyState, ErrorBanner } from '../components/ui/DataState';
 import { Modal } from '../components/ui/Modal';
 import {
@@ -26,28 +27,28 @@ import {
   getSuggestedPromptsForRole,
   querySalesAssistant,
 } from '../services/salesAssistantEngine';
-import {
-  type AssistantConversationTurn,
-  type AssistantExecutableAction,
-  type AssistantMessage,
-  type AssistantMetricTone,
+import type {
+  AssistantConversationTurn,
+  AssistantExecutableAction,
+  AssistantMessage,
+  AssistantMetricTone,
 } from '../types/assistant';
-import { type AutomationDashboardMetrics } from '../types/automation';
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type Lead,
-  type NavRoute,
-  type TeamMember,
-  type UserRole,
-  type WorkspaceSettings,
+import type { AutomationDashboardMetrics } from '../types/automation';
+import type {
+  ActivityEvent,
+  FollowUp,
+  Lead,
+  NavRoute,
+  TeamMember,
+  UserRole,
+  WorkspaceSettings,
 } from '../types/crm';
-import {
-  type LeadIntelligence,
-  type LeadTemperature,
-  type RecommendedActionType,
+import type {
+  LeadIntelligence,
+  LeadTemperature,
+  RecommendedActionType,
 } from '../types/intelligence';
-import { type PerformanceIntelligenceReport } from '../types/performanceIntelligence';
+import type { PerformanceIntelligenceReport } from '../types/performanceIntelligence';
 import { formatCurrency, formatRelativeTime, formatShortDate } from '../utils/formatters';
 
 interface AiAssistantPageProps {

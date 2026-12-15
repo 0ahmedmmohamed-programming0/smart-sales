@@ -5,27 +5,21 @@ import {
   assertValidFirestoreId,
   initializeAdminSdkAppAndFirestore,
   isMissingAdcError,
-  type AdminFirestoreLike,
 } from './adminGovernancePersistence.ts';
+import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import {
   resolveCallerMembershipFromFirestore,
   resolveFirebaseProjectId,
   validateFirebaseProjectAlignment,
   verifyFirebaseBearerToken,
-  type ServerCallerMembership,
-  type VerifiedCallerIdentity,
 } from './agentGovernance.ts';
+import type { ServerCallerMembership, VerifiedCallerIdentity } from './agentGovernance.ts';
 import { AdminSdkPlatformDelegationStore } from './adminPlatformDelegation.ts';
 import { checkCompanyExistsViaAdminSdk } from './adminPlatformDelegation.ts';
-import {
-  InMemoryPlatformDelegationStore,
-  type PlatformDelegationStore,
-} from './platformDelegation.ts';
-import {
-  FirestoreRateLimiter,
-  InMemoryRateLimiter,
-  type RateLimiter,
-} from './rateLimiter.ts';
+import { InMemoryPlatformDelegationStore } from './platformDelegation.ts';
+import type { PlatformDelegationStore } from './platformDelegation.ts';
+import { FirestoreRateLimiter, InMemoryRateLimiter } from './rateLimiter.ts';
+import type { RateLimiter } from './rateLimiter.ts';
 import { GeminiUnavailableError } from './geminiClient.ts';
 import {
   buildGmailAuthorizationUrl,
@@ -35,8 +29,8 @@ import {
   getCompanyGmailStatus,
   listCompanyEmailQueue,
   resolveGmailOAuthConfig,
-  type GmailOAuthConfig,
 } from './gmailService.ts';
+import type { GmailOAuthConfig } from './gmailService.ts';
 import {
   GMAIL_OAUTH_STATE_COOKIE,
   consumeGmailOAuthState,

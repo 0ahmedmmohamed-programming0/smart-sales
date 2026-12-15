@@ -1,10 +1,10 @@
 import {
   GoogleAuthProvider,
-  type User,
   linkWithPopup,
   onAuthStateChanged,
   reauthenticateWithPopup,
 } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { IntegrationError } from '../../types/integrations.ts';
 import { auth } from '../firebaseConfig.ts';
 

@@ -8,31 +8,22 @@ import {
   createAgentApiRouter,
   resolveHmacKeyRing,
   validateFirebaseProjectAlignment,
-  type AgentGovernanceOptions,
 } from './agentGovernance.ts';
-import {
-  DEFAULT_FIRESTORE_DATABASE_ID,
-  type AdminFirestoreLike,
-} from './adminGovernancePersistence.ts';
+import type { AgentGovernanceOptions } from './agentGovernance.ts';
+import { DEFAULT_FIRESTORE_DATABASE_ID } from './adminGovernancePersistence.ts';
+import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import { AdminSdkPlatformDelegationStore } from './adminPlatformDelegation.ts';
 import {
   createEnterpriseApiRouter,
   createGmailIntegrationRouter,
-  type EnterpriseRouterOptions,
 } from './enterpriseRouter.ts';
-import {
-  InMemoryPlatformDelegationStore,
-  type PlatformDelegationStore,
-} from './platformDelegation.ts';
-import {
-  createPlatformApiRouter,
-  type PlatformRouterOptions,
-} from './platformRouter.ts';
-import {
-  FirestoreRateLimiter,
-  InMemoryRateLimiter,
-  type RateLimiter,
-} from './rateLimiter.ts';
+import type { EnterpriseRouterOptions } from './enterpriseRouter.ts';
+import { InMemoryPlatformDelegationStore } from './platformDelegation.ts';
+import type { PlatformDelegationStore } from './platformDelegation.ts';
+import { createPlatformApiRouter } from './platformRouter.ts';
+import type { PlatformRouterOptions } from './platformRouter.ts';
+import { FirestoreRateLimiter, InMemoryRateLimiter } from './rateLimiter.ts';
+import type { RateLimiter } from './rateLimiter.ts';
 
 export interface ProductionAppOptions {
   isProduction?: boolean;

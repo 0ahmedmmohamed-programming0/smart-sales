@@ -1,13 +1,14 @@
-import { type FormEvent, useEffect, useState } from 'react';
-import { type CreateLeadInput } from '../../services/leadsService';
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import type { CreateLeadInput } from '../../services/leadsService';
 import { canAssignLead } from '../../services/permissions';
-import {
-  type Lead,
-  type LeadPriority,
-  type LeadSource,
-  type LeadStatus,
-  type TeamMember,
-  type UserRole,
+import type {
+  Lead,
+  LeadPriority,
+  LeadSource,
+  LeadStatus,
+  TeamMember,
+  UserRole,
 } from '../../types/crm';
 import { PIPELINE_STAGES } from '../../utils/formatters';
 import { Modal } from '../ui/Modal';

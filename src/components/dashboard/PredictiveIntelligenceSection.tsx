@@ -9,13 +9,13 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { Fragment, useState } from 'react';
-import { type Lead, type NavRoute, type WorkspaceSettings } from '../../types/crm';
-import {
-  type DataSufficiencyLevel,
-  type LeadConversionPrediction,
-  type LeadRiskPrediction,
-  type PredictiveIntelligenceReport,
-  type SalesRiskCategory,
+import type { Lead, NavRoute, WorkspaceSettings } from '../../types/crm';
+import type {
+  DataSufficiencyLevel,
+  LeadConversionPrediction,
+  LeadRiskPrediction,
+  PredictiveIntelligenceReport,
+  SalesRiskCategory,
 } from '../../types/predictive';
 import { formatCurrency } from '../../utils/formatters';
 

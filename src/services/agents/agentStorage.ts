@@ -1,15 +1,15 @@
-import {
-  type AgentApprovalItem,
-  type AgentAuditEntry,
-  type AgentConfigRecord,
-  type AgentId,
-  type AgentMemoryEntry,
-  AgentSecurityError,
-  type AgentStorageDiagnostics,
-  type AgentStoreState,
-  type AutonomyLevel,
+import { AgentSecurityError } from '../../types/agents.ts';
+import type {
+  AgentApprovalItem,
+  AgentAuditEntry,
+  AgentConfigRecord,
+  AgentId,
+  AgentMemoryEntry,
+  AgentStorageDiagnostics,
+  AgentStoreState,
+  AutonomyLevel,
 } from '../../types/agents.ts';
-import { type UserRole } from '../../types/crm.ts';
+import type { UserRole } from '../../types/crm.ts';
 import { canConfigureAgents, canViewAllCompanyLeads } from '../permissions.ts';
 import { AGENT_DEFINITIONS } from './agentCatalog.ts';
 import { computeApprovalPayloadHash } from './toolRegistry.ts';

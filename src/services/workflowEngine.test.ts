@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { type ActivityEvent, type FollowUp, type Lead, type TeamMember } from '../types/crm.ts';
-import {
-  type WorkflowEventContext,
-  type WorkflowRule,
-  type WorkflowTriggerType,
+import type { ActivityEvent, FollowUp, Lead, TeamMember } from '../types/crm.ts';
+import type {
+  WorkflowEventContext,
+  WorkflowRule,
+  WorkflowTriggerType,
 } from '../types/automation.ts';
 import {
   canManageWorkflows,
@@ -17,8 +17,8 @@ import {
   evaluateSingleCondition,
   evaluateWorkflowConditions,
   executeWorkflowsForEvent,
-  type WorkflowExecutionDependencies,
 } from './workflowEngine.ts';
+import type { WorkflowExecutionDependencies } from './workflowEngine.ts';
 import {
   clearMemoryWorkflowStoresForTest,
   loadWorkflowStore,

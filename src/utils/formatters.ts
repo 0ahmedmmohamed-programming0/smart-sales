@@ -1,4 +1,4 @@
-import { type LeadStatus, type WorkspaceSettings } from '../types/crm.ts';
+import type { LeadStatus, WorkspaceSettings } from '../types/crm.ts';
 import type {
   FollowUpHealthStatus,
   LeadTemperature,

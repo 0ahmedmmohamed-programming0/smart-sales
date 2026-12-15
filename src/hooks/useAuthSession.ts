@@ -1,20 +1,20 @@
-import { type User } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { useCallback, useEffect, useState } from 'react';
 import {
   reloadCurrentUser,
   subscribeToAuthChanges,
 } from '../services/authService';
 import {
-  type ResolvedMembership,
   listAllCompaniesForSuperAdmin,
   resolveUserMembership,
 } from '../services/companyService';
+import type { ResolvedMembership } from '../services/companyService';
 import {
   isFirebaseConfigured,
   testFirestoreConnection,
 } from '../services/firebaseConfig';
 import { formatFirebaseError } from '../services/firestoreError';
-import { type Company } from '../types/crm';
+import type { Company } from '../types/crm';
 
 export interface AuthSessionState {
   configured: boolean;

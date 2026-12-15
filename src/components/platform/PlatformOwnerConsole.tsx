@@ -6,17 +6,19 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import { type User } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  type DelegatedResourceCategory,
-  type DelegationAuditEntryDto,
-  type PlatformCompanyMetadataDto,
-  type TenantDelegationGrantDto,
   fetchDelegatedTenantResource,
   fetchPlatformCompanies,
   fetchPlatformDelegationAudit,
   fetchPlatformDelegations,
+} from '../../services/platformApi';
+import type {
+  DelegatedResourceCategory,
+  DelegationAuditEntryDto,
+  PlatformCompanyMetadataDto,
+  TenantDelegationGrantDto,
 } from '../../services/platformApi';
 
 interface PlatformOwnerConsoleProps {

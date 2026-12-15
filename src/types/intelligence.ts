@@ -1,11 +1,11 @@
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type Lead,
-  type LeadPriority,
-  type LeadSource,
-  type LeadStatus,
-  type UserRole,
+import type {
+  ActivityEvent,
+  FollowUp,
+  Lead,
+  LeadPriority,
+  LeadSource,
+  LeadStatus,
+  UserRole,
 } from './crm.ts';
 
 export type LeadTemperature = 'Hot Lead' | 'Warm Lead' | 'Cold Lead' | 'At Risk';

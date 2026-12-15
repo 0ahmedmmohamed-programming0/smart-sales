@@ -1,15 +1,14 @@
-import {
-  type FieldMappingRule,
-  INTEGRATION_API_VERSION,
-  IntegrationError,
-  type IntegrationProviderDefinition,
-  type IntegrationSyncSettings,
-  type WebhookEventEnvelope,
+import { INTEGRATION_API_VERSION, IntegrationError } from '../../../types/integrations.ts';
+import type {
+  FieldMappingRule,
+  IntegrationProviderDefinition,
+  IntegrationSyncSettings,
+  WebhookEventEnvelope,
 } from '../../../types/integrations.ts';
-import {
-  type AdapterFetchContext,
-  type AdapterFetchResult,
-  type IntegrationProviderAdapter,
+import type {
+  AdapterFetchContext,
+  AdapterFetchResult,
+  IntegrationProviderAdapter,
 } from '../adapterInterface.ts';
 import { inferTargetFieldFromHeader } from '../dataMappingEngine.ts';
 

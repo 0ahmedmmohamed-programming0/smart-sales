@@ -1,37 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  type AgentApprovalItem,
-  type AgentAuditEntry,
-  type AgentConfigRecord,
-  type AgentEngineMode,
-  type AgentId,
-  type AgentPolicyChangeEntry,
-  type AgentRuntimeDataBundle,
-  AgentSecurityError,
-  type AgentServerGovernanceClient,
-  type AgentSystemHealthReport,
-  type AgentTaskHistoryPage,
-  type AgentTaskRecord,
-  type AgentTaskStatus,
-  type AgentToolId,
-  type AgentWriteActionHandlers,
-  type AutonomyLevel,
+import { AgentSecurityError } from '../types/agents';
+import type {
+  AgentApprovalItem,
+  AgentAuditEntry,
+  AgentConfigRecord,
+  AgentEngineMode,
+  AgentId,
+  AgentPolicyChangeEntry,
+  AgentRuntimeDataBundle,
+  AgentServerGovernanceClient,
+  AgentSystemHealthReport,
+  AgentTaskHistoryPage,
+  AgentTaskRecord,
+  AgentTaskStatus,
+  AgentToolId,
+  AgentWriteActionHandlers,
+  AutonomyLevel,
 } from '../types/agents';
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type Lead,
-  type TeamMember,
-  type WorkspaceSettings,
+import type {
+  ActivityEvent,
+  FollowUp,
+  Lead,
+  TeamMember,
+  WorkspaceSettings,
 } from '../types/crm';
-import { type LeadIntelligence } from '../types/intelligence';
-import {
-  type ExternalLeadProvenance,
-  type IntegrationConnectionState,
-  type IntegrationProviderId,
+import type { LeadIntelligence } from '../types/intelligence';
+import type {
+  ExternalLeadProvenance,
+  IntegrationConnectionState,
+  IntegrationProviderId,
 } from '../types/integrations';
-import { type PerformanceIntelligenceReport } from '../types/performanceIntelligence';
-import { type PredictiveIntelligenceReport } from '../types/predictive';
+import type { PerformanceIntelligenceReport } from '../types/performanceIntelligence';
+import type { PredictiveIntelligenceReport } from '../types/predictive';
 import {
   auth,
   getFirebaseIntegrationStatus,
@@ -40,13 +40,13 @@ import {
 import {
   cancelAgentTask,
   computeAgentMetrics,
-  type GeminiSynthesizerFn,
   reviewAgentApproval,
   revokeAgentApproval,
   runAgentOrchestrationTask,
   setWorkspaceEmergencyStop,
   updateAgentConfiguration,
 } from '../services/agents/agentOrchestrator';
+import type { GeminiSynthesizerFn } from '../services/agents/agentOrchestrator';
 import {
   deleteAgentMemoryEntry,
   emptyAgentStore,

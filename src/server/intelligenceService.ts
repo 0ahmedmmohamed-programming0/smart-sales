@@ -1,9 +1,7 @@
 import crypto from 'node:crypto';
 import { Type } from '@google/genai';
-import {
-  assertValidFirestoreId,
-  type AdminFirestoreLike,
-} from './adminGovernancePersistence.ts';
+import { assertValidFirestoreId } from './adminGovernancePersistence.ts';
+import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import {
   GeminiUnavailableError,
   generateGeminiStructuredJson,

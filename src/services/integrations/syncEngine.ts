@@ -1,19 +1,19 @@
-import { type CreateLeadInput } from '../leadsService.ts';
+import type { CreateLeadInput } from '../leadsService.ts';
 import { canManageIntegrations } from '../permissions.ts';
-import { type Lead, type UserRole } from '../../types/crm.ts';
-import {
-  type ExternalLeadProvenance,
-  type ExternalNormalizedLead,
-  type FieldMappingRule,
-  type IntegrationConnectionState,
-  IntegrationError,
-  type IntegrationHealthSummary,
-  type IntegrationProviderId,
-  type IntegrationStoreState,
-  type IntegrationSyncSettings,
-  type SyncConflictItem,
-  type SyncErrorItem,
-  type SyncOperationSummary,
+import type { Lead, UserRole } from '../../types/crm.ts';
+import { IntegrationError } from '../../types/integrations.ts';
+import type {
+  ExternalLeadProvenance,
+  ExternalNormalizedLead,
+  FieldMappingRule,
+  IntegrationConnectionState,
+  IntegrationHealthSummary,
+  IntegrationProviderId,
+  IntegrationStoreState,
+  IntegrationSyncSettings,
+  SyncConflictItem,
+  SyncErrorItem,
+  SyncOperationSummary,
 } from '../../types/integrations.ts';
 import {
   normalizeExternalRecord,

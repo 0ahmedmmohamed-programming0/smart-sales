@@ -1,17 +1,13 @@
-import {
-  type LeadPriority,
-  type LeadSource,
-  type LeadStatus,
-} from '../../types/crm.ts';
-import {
-  type ExternalNormalizedLead,
-  type ExternalRawRecord,
-  type FieldMappingRule,
-  type FieldMappingValidationResult,
-  type IntegrationProviderId,
-  type MappingFieldValueType,
-  type MappingValidationIssue,
-  type SmartSalesTargetField,
+import type { LeadPriority, LeadSource, LeadStatus } from '../../types/crm.ts';
+import type {
+  ExternalNormalizedLead,
+  ExternalRawRecord,
+  FieldMappingRule,
+  FieldMappingValidationResult,
+  IntegrationProviderId,
+  MappingFieldValueType,
+  MappingValidationIssue,
+  SmartSalesTargetField,
 } from '../../types/integrations.ts';
 
 export const SMART_SALES_TARGET_FIELDS: Array<{

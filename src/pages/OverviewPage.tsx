@@ -8,24 +8,24 @@ import {
   Plus,
 } from 'lucide-react';
 import { useState } from 'react';
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type Lead,
-  type MonthlyPerformancePoint,
-  type NavRoute,
-  type TeamMember,
-  type UserRole,
-  type WorkspaceSettings,
+import type {
+  ActivityEvent,
+  FollowUp,
+  Lead,
+  MonthlyPerformancePoint,
+  NavRoute,
+  TeamMember,
+  UserRole,
+  WorkspaceSettings,
 } from '../types/crm';
 import type { DailySalesBriefing } from '../types/enterprise';
-import {
-  type DashboardIntelligenceSummary,
-  type LeadIntelligence,
-  type LeadTemperature,
+import type {
+  DashboardIntelligenceSummary,
+  LeadIntelligence,
+  LeadTemperature,
 } from '../types/intelligence';
-import { type PerformanceIntelligenceReport } from '../types/performanceIntelligence';
-import { type PredictiveIntelligenceReport } from '../types/predictive';
+import type { PerformanceIntelligenceReport } from '../types/performanceIntelligence';
+import type { PredictiveIntelligenceReport } from '../types/predictive';
 import {
   formatCurrency,
   formatRelativeTime,
@@ -37,10 +37,10 @@ import {
   LeadsGrowthChart,
   SalesPerformanceChart,
 } from '../components/charts/DashboardCharts';
-import {
-  type ControlledExtensionModule,
-  type ExtensionSdkContext,
-  type ResolvedCatalogExtension,
+import type {
+  ControlledExtensionModule,
+  ExtensionSdkContext,
+  ResolvedCatalogExtension,
 } from '../types/marketplace';
 import { DailyBriefingPanel } from '../components/dashboard/DailyBriefingPanel';
 import { PredictiveIntelligenceSection } from '../components/dashboard/PredictiveIntelligenceSection';

@@ -1,4 +1,4 @@
-import { type LeadSource, type LeadStatus } from './crm.ts';
+import type { LeadSource, LeadStatus } from './crm.ts';
 
 export type DataSufficiencyLevel =
   | 'High Data Support'

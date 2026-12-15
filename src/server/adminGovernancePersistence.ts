@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
-import { getApps, initializeApp, type App } from 'firebase-admin/app';
-import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import { getApps, initializeApp } from 'firebase-admin/app';
+import type { App } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import type { Firestore } from 'firebase-admin/firestore';
 import type {
   AgentAuditEntry,
   AgentConfigRecord,
@@ -20,12 +22,14 @@ import {
   filterAndPaginateTasks,
   markTasksInterruptedForRecovery,
   PROPOSED_FIRESTORE_SUBCOLLECTIONS,
-  type CompanyGovernanceSnapshot,
-  type GovernanceCallerContext,
-  type GovernancePersistenceAdapter,
-  type GovernancePersistenceDiagnostics,
-  type ServerApprovalRecord,
-  type ServerEmergencyStopState,
+} from './governancePersistence.ts';
+import type {
+  CompanyGovernanceSnapshot,
+  GovernanceCallerContext,
+  GovernancePersistenceAdapter,
+  GovernancePersistenceDiagnostics,
+  ServerApprovalRecord,
+  ServerEmergencyStopState,
 } from './governancePersistence.ts';
 
 export const INTENDED_FIREBASE_PROJECT_ID = 'smart-6caa7';

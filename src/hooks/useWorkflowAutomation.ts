@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type Lead,
-  type LeadPriority,
-  type LeadStatus,
-  type TeamMember,
-  type UserRole,
+import type {
+  ActivityEvent,
+  FollowUp,
+  Lead,
+  LeadPriority,
+  LeadStatus,
+  TeamMember,
+  UserRole,
 } from '../types/crm';
-import { type LeadIntelligence } from '../types/intelligence';
-import {
-  type AutomationDashboardMetrics,
-  type AutomationNotification,
-  type WorkflowEventContext,
-  type WorkflowRule,
-  type WorkflowStoreState,
-  type WorkflowTriggerType,
+import type { LeadIntelligence } from '../types/intelligence';
+import type {
+  AutomationDashboardMetrics,
+  AutomationNotification,
+  WorkflowEventContext,
+  WorkflowRule,
+  WorkflowStoreState,
+  WorkflowTriggerType,
 } from '../types/automation';
 import {
   recordInternalNote,

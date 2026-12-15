@@ -1,24 +1,24 @@
-import {
-  type ActivityEvent,
-  type FollowUp,
-  type Lead,
-  type LeadStatus,
-  type TeamMember,
-  type WorkspaceSettings,
+import type {
+  ActivityEvent,
+  FollowUp,
+  Lead,
+  LeadStatus,
+  TeamMember,
+  WorkspaceSettings,
 } from '../types/crm.ts';
-import {
-  type AssistantChartData,
-  type AssistantConversationTurn,
-  type AssistantIntentCategory,
-  type AssistantMetricCard,
-  type AssistantRecommendation,
-  type AssistantTableData,
-  type SalesAssistantProvider,
-  type SalesAssistantQueryInput,
-  type SalesAssistantResponse,
+import type {
+  AssistantChartData,
+  AssistantConversationTurn,
+  AssistantIntentCategory,
+  AssistantMetricCard,
+  AssistantRecommendation,
+  AssistantTableData,
+  SalesAssistantProvider,
+  SalesAssistantQueryInput,
+  SalesAssistantResponse,
 } from '../types/assistant.ts';
-import { type LeadIntelligence } from '../types/intelligence.ts';
-import { type PerformanceIntelligenceReport } from '../types/performanceIntelligence.ts';
+import type { LeadIntelligence } from '../types/intelligence.ts';
+import type { PerformanceIntelligenceReport } from '../types/performanceIntelligence.ts';
 import { formatCurrency, formatShortDate } from '../utils/formatters.ts';
 import { evaluateLeadsMap } from './leadIntelligence.ts';
 import { canAssignLead, canViewAllCompanyLeads } from './permissions.ts';

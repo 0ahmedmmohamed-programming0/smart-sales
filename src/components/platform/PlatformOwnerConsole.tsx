@@ -6,13 +6,13 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import { User } from 'firebase/auth';
+import { type User } from 'firebase/auth';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  DelegatedResourceCategory,
-  DelegationAuditEntryDto,
-  PlatformCompanyMetadataDto,
-  TenantDelegationGrantDto,
+  type DelegatedResourceCategory,
+  type DelegationAuditEntryDto,
+  type PlatformCompanyMetadataDto,
+  type TenantDelegationGrantDto,
   fetchDelegatedTenantResource,
   fetchPlatformCompanies,
   fetchPlatformDelegationAudit,

@@ -1,29 +1,29 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { ActivityEvent, FollowUp, Lead, TeamMember } from '../types/crm';
+import { type ActivityEvent, type FollowUp, type Lead, type TeamMember } from '../types/crm.ts';
 import {
-  WorkflowEventContext,
-  WorkflowRule,
-  WorkflowTriggerType,
-} from '../types/automation';
+  type WorkflowEventContext,
+  type WorkflowRule,
+  type WorkflowTriggerType,
+} from '../types/automation.ts';
 import {
   canManageWorkflows,
   canViewWorkflows,
-} from './permissions';
-import { WORKFLOW_TEMPLATES } from './workflowCatalog';
+} from './permissions.ts';
+import { WORKFLOW_TEMPLATES } from './workflowCatalog.ts';
 import {
   computeAutomationDashboardMetrics,
   dryRunWorkflow,
   evaluateSingleCondition,
   evaluateWorkflowConditions,
   executeWorkflowsForEvent,
-  WorkflowExecutionDependencies,
-} from './workflowEngine';
+  type WorkflowExecutionDependencies,
+} from './workflowEngine.ts';
 import {
   clearMemoryWorkflowStoresForTest,
   loadWorkflowStore,
   upsertWorkflowRule,
-} from './workflowStorage';
+} from './workflowStorage.ts';
 
 const REF_DATE = new Date('2026-12-07T12:00:00.000Z');
 

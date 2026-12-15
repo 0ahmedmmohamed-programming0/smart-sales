@@ -1,11 +1,11 @@
 import {
-  IntegrationConnectionState,
-  IntegrationProviderDefinition,
-  IntegrationProviderId,
-} from '../../types/integrations';
-import { IntegrationProviderAdapter } from './adapterInterface';
-import { PREPARED_ENTERPRISE_ADAPTERS } from './adapters/enterpriseAdapters';
-import { GoogleSheetsAdapter } from './adapters/googleSheetsAdapter';
+  type IntegrationConnectionState,
+  type IntegrationProviderDefinition,
+  type IntegrationProviderId,
+} from '../../types/integrations.ts';
+import { type IntegrationProviderAdapter } from './adapterInterface.ts';
+import { PREPARED_ENTERPRISE_ADAPTERS } from './adapters/enterpriseAdapters.ts';
+import { GoogleSheetsAdapter } from './adapters/googleSheetsAdapter.ts';
 
 const googleSheetsAdapter = new GoogleSheetsAdapter();
 

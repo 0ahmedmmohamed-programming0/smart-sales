@@ -13,17 +13,17 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
-  FollowUp,
-  Lead,
-  TeamMember,
-  UserRole,
+  type FollowUp,
+  type Lead,
+  type TeamMember,
+  type UserRole,
 } from '../types/crm';
 import {
-  AutomationDashboardMetrics,
-  WorkflowDryRunResult,
-  WorkflowExecutionRecord,
-  WorkflowRule,
-  WorkflowTemplate,
+  type AutomationDashboardMetrics,
+  type WorkflowDryRunResult,
+  type WorkflowExecutionRecord,
+  type WorkflowRule,
+  type WorkflowTemplate,
 } from '../types/automation';
 import { canManageWorkflows } from '../services/permissions';
 import {

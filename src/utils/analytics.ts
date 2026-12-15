@@ -1,4 +1,4 @@
-import { Lead, MonthlyPerformancePoint } from '../types/crm';
+import { type Lead, type MonthlyPerformancePoint } from '../types/crm.ts';
 
 const MONTH_NAMES = [
   'Jan',

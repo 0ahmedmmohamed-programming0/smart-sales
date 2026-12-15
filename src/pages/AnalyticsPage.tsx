@@ -6,14 +6,14 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react';
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Lead,
-  LeadSource,
-  MonthlyPerformancePoint,
-  NavRoute,
-  UserRole,
-  WorkspaceSettings,
+  type Lead,
+  type LeadSource,
+  type MonthlyPerformancePoint,
+  type NavRoute,
+  type UserRole,
+  type WorkspaceSettings,
 } from '../types/crm';
 import type {
   EnterpriseIntelligenceReport,
@@ -21,9 +21,9 @@ import type {
   ReportingPeriodPreset,
 } from '../types/enterprise';
 import {
-  ControlledExtensionModule,
-  ExtensionSdkContext,
-  ResolvedCatalogExtension,
+  type ControlledExtensionModule,
+  type ExtensionSdkContext,
+  type ResolvedCatalogExtension,
 } from '../types/marketplace';
 import {
   fetchIntelligenceReport,

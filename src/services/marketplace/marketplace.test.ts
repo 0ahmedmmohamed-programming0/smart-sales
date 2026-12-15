@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ActivityEvent, FollowUp, Lead, TeamMember } from '../../types/crm';
+import { type ActivityEvent, type FollowUp, type Lead, type TeamMember } from '../../types/crm.ts';
 import {
   ExtensionSecurityError,
   SMART_SALES_PLATFORM_VERSION,
-} from '../../types/marketplace';
-import { evaluateLeadsMap } from '../leadIntelligence';
-import { evaluatePredictiveIntelligence } from '../predictiveIntelligence';
-import { evaluatePerformanceIntelligence } from '../salesPerformanceIntelligence';
-import { checkPlatformCompatibility } from './compatibility';
+} from '../../types/marketplace.ts';
+import { evaluateLeadsMap } from '../leadIntelligence.ts';
+import { evaluatePredictiveIntelligence } from '../predictiveIntelligence.ts';
+import { evaluatePerformanceIntelligence } from '../salesPerformanceIntelligence.ts';
+import { checkPlatformCompatibility } from './compatibility.ts';
 import {
   getControlledExtensionModule,
   listRegisteredExtensionManifests,
-} from './extensionCatalog';
+} from './extensionCatalog.ts';
 import {
   configureCompanyExtension,
   getEffectiveGovernance,
@@ -24,12 +24,12 @@ import {
   updateCompanyExtensionPermissions,
   updateCompanyExtensionVersion,
   updatePlatformExtensionGovernance,
-} from './marketplaceEngine';
+} from './marketplaceEngine.ts';
 import {
   loadCompanyMarketplaceStore,
   loadPlatformMarketplaceStore,
-} from './marketplaceStorage';
-import { createScopedExtensionSdkContext } from './permissionGuard';
+} from './marketplaceStorage.ts';
+import { createScopedExtensionSdkContext } from './permissionGuard.ts';
 
 function makeLead(overrides: Partial<Lead> & { id: string }): Lead {
   return {

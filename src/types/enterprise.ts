@@ -1,4 +1,4 @@
-import type { LeadPriority, LeadSource, LeadStatus, UserRole } from './crm';
+import type { LeadPriority, LeadSource, LeadStatus, UserRole } from './crm.ts';
 
 export type EnterpriseAgentId =
   | 'meeting_coordinator'

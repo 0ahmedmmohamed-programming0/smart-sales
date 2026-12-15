@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ActivityEvent, FollowUp, Lead, TeamMember } from '../types/crm';
-import { evaluatePredictiveIntelligence } from './predictiveIntelligence';
+import { type ActivityEvent, type FollowUp, type Lead, type TeamMember } from '../types/crm.ts';
+import { evaluatePredictiveIntelligence } from './predictiveIntelligence.ts';
 
 const REF_DATE = new Date('2026-06-15T12:00:00.000Z');
 const COMPANY_A = 'comp_alpha';

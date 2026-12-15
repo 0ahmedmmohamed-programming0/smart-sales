@@ -1,38 +1,38 @@
 import {
-  ActivityEvent,
-  FollowUp,
-  FollowUpPriority,
-  FollowUpType,
-  Lead,
-  LeadPriority,
-  TeamMember,
-  UserRole,
-} from '../types/crm';
+  type ActivityEvent,
+  type FollowUp,
+  type FollowUpPriority,
+  type FollowUpType,
+  type Lead,
+  type LeadPriority,
+  type TeamMember,
+  type UserRole,
+} from '../types/crm.ts';
 import {
-  AutomationDashboardMetrics,
-  AutomationNotification,
-  ConditionEvaluationDetail,
-  WorkflowActionConfig,
-  WorkflowActionExecutionResult,
-  WorkflowCondition,
-  WorkflowDryRunActionPreview,
-  WorkflowDryRunResult,
-  WorkflowEventContext,
-  WorkflowExecutionRecord,
-  WorkflowExecutionStatus,
-  WorkflowRule,
-  WorkflowTriggerType,
-} from '../types/automation';
+  type AutomationDashboardMetrics,
+  type AutomationNotification,
+  type ConditionEvaluationDetail,
+  type WorkflowActionConfig,
+  type WorkflowActionExecutionResult,
+  type WorkflowCondition,
+  type WorkflowDryRunActionPreview,
+  type WorkflowDryRunResult,
+  type WorkflowEventContext,
+  type WorkflowExecutionRecord,
+  type WorkflowExecutionStatus,
+  type WorkflowRule,
+  type WorkflowTriggerType,
+} from '../types/automation.ts';
 import {
   computeFollowUpHealth,
   evaluateLeadIntelligence,
-} from './leadIntelligence';
+} from './leadIntelligence.ts';
 import {
   canAssignLead,
   canEditLead,
   canManageWorkflows,
   canViewAllCompanyLeads,
-} from './permissions';
+} from './permissions.ts';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 

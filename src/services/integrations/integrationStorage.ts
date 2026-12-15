@@ -1,11 +1,11 @@
 import {
-  ExternalLeadProvenance,
-  IntegrationActivityLogEntry,
-  IntegrationConnectionState,
-  IntegrationProviderId,
-  IntegrationStoreState,
-  SyncOperationSummary,
-} from '../../types/integrations';
+  type ExternalLeadProvenance,
+  type IntegrationActivityLogEntry,
+  type IntegrationConnectionState,
+  type IntegrationProviderId,
+  type IntegrationStoreState,
+  type SyncOperationSummary,
+} from '../../types/integrations.ts';
 
 const STORAGE_PREFIX = 'smartsales_integrations_v1_';
 const MAX_SYNC_HISTORY = 100;

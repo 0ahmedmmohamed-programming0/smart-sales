@@ -1,30 +1,30 @@
 import {
-  ActivityEvent,
-  FollowUp,
-  Lead,
-  LeadSource,
-  LeadStatus,
-  TeamMember,
-  UserRole,
-} from '../types/crm';
-import { LeadIntelligence } from '../types/intelligence';
+  type ActivityEvent,
+  type FollowUp,
+  type Lead,
+  type LeadSource,
+  type LeadStatus,
+  type TeamMember,
+  type UserRole,
+} from '../types/crm.ts';
+import { type LeadIntelligence } from '../types/intelligence.ts';
 import {
-  AnalyticsScope,
-  LeadSourceIntelligence,
-  LeadSourceMetric,
-  ManagementInsight,
-  MonthlyRevenueBudgetPoint,
-  PerformanceEvaluationInput,
-  PerformanceIntelligenceReport,
-  PerformanceSummaryMetrics,
-  PipelineBottleneck,
-  PipelineIntelligence,
-  PipelineStageMetric,
-  RepPerformanceMetric,
-  RevenueIntelligence,
-  TrendDirection,
-} from '../types/performanceIntelligence';
-import { canViewAllCompanyLeads } from './permissions';
+  type AnalyticsScope,
+  type LeadSourceIntelligence,
+  type LeadSourceMetric,
+  type ManagementInsight,
+  type MonthlyRevenueBudgetPoint,
+  type PerformanceEvaluationInput,
+  type PerformanceIntelligenceReport,
+  type PerformanceSummaryMetrics,
+  type PipelineBottleneck,
+  type PipelineIntelligence,
+  type PipelineStageMetric,
+  type RepPerformanceMetric,
+  type RevenueIntelligence,
+  type TrendDirection,
+} from '../types/performanceIntelligence.ts';
+import { canViewAllCompanyLeads } from './permissions.ts';
 
 const MS_PER_HOUR = 60 * 60 * 1000;
 const MS_PER_DAY = 24 * MS_PER_HOUR;

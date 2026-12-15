@@ -20,26 +20,26 @@ import {
   canEditLead,
 } from '../services/permissions';
 import {
-  Lead,
-  LeadFilterState,
-  LeadSortField,
-  LeadSource,
-  LeadStatus,
-  SortDirection,
-  TeamMember,
-  UserRole,
-  WorkspaceSettings,
+  type Lead,
+  type LeadFilterState,
+  type LeadSortField,
+  type LeadSource,
+  type LeadStatus,
+  type SortDirection,
+  type TeamMember,
+  type UserRole,
+  type WorkspaceSettings,
 } from '../types/crm';
 import {
-  LeadIntelligence,
-  LeadTemperature,
-  RecommendedActionType,
+  type LeadIntelligence,
+  type LeadTemperature,
+  type RecommendedActionType,
 } from '../types/intelligence';
 import {
-  LeadConversionPrediction,
-  LeadRiskPrediction,
+  type LeadConversionPrediction,
+  type LeadRiskPrediction,
 } from '../types/predictive';
-import { ExternalLeadProvenance } from '../types/integrations';
+import { type ExternalLeadProvenance } from '../types/integrations';
 import {
   FOLLOW_UP_HEALTH_META,
   formatCurrency,

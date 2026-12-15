@@ -1,4 +1,4 @@
-import { User } from 'firebase/auth';
+import { type User } from 'firebase/auth';
 import {
   AlertCircle,
   ArrowRight,
@@ -11,7 +11,7 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import {
   registerWithEmail,
   sendPasswordReset,

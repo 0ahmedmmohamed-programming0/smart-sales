@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { EmptyState, ErrorBanner } from '../components/ui/DataState';
 import {
   confirmCopilotAction,

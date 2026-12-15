@@ -1,10 +1,10 @@
 import { KeyRound, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import {
-  DelegatedResourceCategory,
-  DelegationAuditEntryDto,
-  DelegationPermissionScope,
-  TenantDelegationGrantDto,
+  type DelegatedResourceCategory,
+  type DelegationAuditEntryDto,
+  type DelegationPermissionScope,
+  type TenantDelegationGrantDto,
   fetchPlatformDelegationAudit,
   fetchPlatformDelegations,
   grantPlatformDelegation,

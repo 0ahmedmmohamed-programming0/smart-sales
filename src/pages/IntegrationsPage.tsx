@@ -20,32 +20,32 @@ import { useMemo, useState } from 'react';
 import { FieldMappingStudio } from '../components/integrations/FieldMappingStudio';
 import { EmptyState, ErrorBanner } from '../components/ui/DataState';
 import { Modal } from '../components/ui/Modal';
-import { ProviderResourceSummary } from '../services/integrations/adapterInterface';
+import { type ProviderResourceSummary } from '../services/integrations/adapterInterface';
 import {
   evaluateExternalPreviewWithLeadIntelligence,
   computeProvenanceBreakdown,
 } from '../services/integrations/externalIntelligenceBridge';
-import { RunSynchronizationResult } from '../services/integrations/syncEngine';
+import { type RunSynchronizationResult } from '../services/integrations/syncEngine';
 import {
   ROLE_LABELS,
   canApproveBidirectionalSync,
   canManageIntegrations,
 } from '../services/permissions';
-import { Lead, TeamMember, UserRole, WorkspaceSettings } from '../types/crm';
+import { type Lead, type TeamMember, type UserRole, type WorkspaceSettings } from '../types/crm';
 import {
-  ExternalLeadProvenance,
-  FieldMappingRule,
+  type ExternalLeadProvenance,
+  type FieldMappingRule,
   INTEGRATION_API_VERSION,
-  IntegrationActivityLogEntry,
-  IntegrationCategory,
-  IntegrationConnectionState,
-  IntegrationConnectionStatus,
-  IntegrationHealthSummary,
-  IntegrationProviderDefinition,
-  IntegrationProviderId,
-  IntegrationSyncSettings,
-  SyncConflictPolicy,
-  SyncOperationSummary,
+  type IntegrationActivityLogEntry,
+  type IntegrationCategory,
+  type IntegrationConnectionState,
+  type IntegrationConnectionStatus,
+  type IntegrationHealthSummary,
+  type IntegrationProviderDefinition,
+  type IntegrationProviderId,
+  type IntegrationSyncSettings,
+  type SyncConflictPolicy,
+  type SyncOperationSummary,
 } from '../types/integrations';
 import { formatCurrency, formatRelativeTime, formatShortDate } from '../utils/formatters';
 

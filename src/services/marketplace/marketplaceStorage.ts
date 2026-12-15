@@ -1,10 +1,10 @@
 import {
-  CompanyMarketplaceStore,
-  InstalledExtensionRecord,
-  MarketplaceAuditEntry,
-  PlatformExtensionGovernance,
-  PlatformMarketplaceStore,
-} from '../../types/marketplace';
+  type CompanyMarketplaceStore,
+  type InstalledExtensionRecord,
+  type MarketplaceAuditEntry,
+  type PlatformExtensionGovernance,
+  type PlatformMarketplaceStore,
+} from '../../types/marketplace.ts';
 
 const COMPANY_STORAGE_PREFIX = 'smartsales_marketplace_v1_';
 const PLATFORM_STORAGE_KEY = 'smartsales_marketplace_platform_v1';

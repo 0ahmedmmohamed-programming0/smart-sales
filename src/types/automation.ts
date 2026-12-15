@@ -1,17 +1,17 @@
 import {
-  ActivityEvent,
-  FollowUp,
-  FollowUpPriority,
-  FollowUpType,
-  Lead,
-  LeadPriority,
-  LeadSource,
-  LeadStatus,
-  NavRoute,
-  TeamMember,
-  UserRole,
-} from './crm';
-import { LeadIntelligence } from './intelligence';
+  type ActivityEvent,
+  type FollowUp,
+  type FollowUpPriority,
+  type FollowUpType,
+  type Lead,
+  type LeadPriority,
+  type LeadSource,
+  type LeadStatus,
+  type NavRoute,
+  type TeamMember,
+  type UserRole,
+} from './crm.ts';
+import { type LeadIntelligence } from './intelligence.ts';
 
 export type WorkflowTriggerType =
   | 'lead_created'

@@ -1,9 +1,9 @@
-import { LeadStatus, WorkspaceSettings } from '../types/crm';
+import { type LeadStatus, type WorkspaceSettings } from '../types/crm.ts';
 import type {
   FollowUpHealthStatus,
   LeadTemperature,
   RecommendationPriority,
-} from '../types/intelligence';
+} from '../types/intelligence.ts';
 
 export function formatCurrency(
   amount: number,

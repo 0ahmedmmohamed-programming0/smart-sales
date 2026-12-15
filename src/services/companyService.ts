@@ -11,16 +11,16 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
-  Company,
-  CompanyInvite,
-  TeamMember,
-  UserDirectoryEntry,
-  UserRole,
-  WorkspaceSettings,
-} from '../types/crm';
-import { FIRESTORE_COLLECTIONS, db } from './firebaseConfig';
-import { OperationType, handleFirestoreError } from './firestoreError';
-import { fetchPlatformCompanies } from './platformApi';
+  type Company,
+  type CompanyInvite,
+  type TeamMember,
+  type UserDirectoryEntry,
+  type UserRole,
+  type WorkspaceSettings,
+} from '../types/crm.ts';
+import { FIRESTORE_COLLECTIONS, db } from './firebaseConfig.ts';
+import { OperationType, handleFirestoreError } from './firestoreError.ts';
+import { fetchPlatformCompanies } from './platformApi.ts';
 
 function requireDb() {
   if (!db) {

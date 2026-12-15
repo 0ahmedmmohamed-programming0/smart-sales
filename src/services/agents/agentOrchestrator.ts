@@ -1,41 +1,41 @@
-import { Lead } from '../../types/crm';
+import { type Lead } from '../../types/crm.ts';
 import {
-  AgentApprovalItem,
-  AgentAuditEntry,
-  AgentConfigRecord,
-  AgentEngineMode,
-  AgentExecutionOutput,
-  AgentFinding,
-  AgentHandoffRecord,
-  AgentId,
-  AgentMemoryEntry,
-  AgentProposedActionPayload,
-  AgentRuntimeDataBundle,
+  type AgentApprovalItem,
+  type AgentAuditEntry,
+  type AgentConfigRecord,
+  type AgentEngineMode,
+  type AgentExecutionOutput,
+  type AgentFinding,
+  type AgentHandoffRecord,
+  type AgentId,
+  type AgentMemoryEntry,
+  type AgentProposedActionPayload,
+  type AgentRuntimeDataBundle,
   AgentSecurityError,
-  AgentServerGovernanceClient,
-  AgentStoreState,
-  AgentTaskRecord,
-  AgentToolCallLog,
-  AgentToolId,
-  AgentWriteActionHandlers,
-  AutonomyLevel,
-} from '../../types/agents';
+  type AgentServerGovernanceClient,
+  type AgentStoreState,
+  type AgentTaskRecord,
+  type AgentToolCallLog,
+  type AgentToolId,
+  type AgentWriteActionHandlers,
+  type AutonomyLevel,
+} from '../../types/agents.ts';
 import {
   canApproveAgentAction,
   canAssignLead,
   canConfigureAgents,
   canEditLead,
   canRunAgents,
-} from '../permissions';
-import { AGENT_DEFINITIONS } from './agentCatalog';
-import { inspectAndSanitizeUntrustedText } from './promptGuard';
-import { loadAgentStore, saveAgentStore } from './agentStorage';
-import { runSpecializedAgent } from './specializedAgents';
+} from '../permissions.ts';
+import { AGENT_DEFINITIONS } from './agentCatalog.ts';
+import { inspectAndSanitizeUntrustedText } from './promptGuard.ts';
+import { loadAgentStore, saveAgentStore } from './agentStorage.ts';
+import { runSpecializedAgent } from './specializedAgents.ts';
 import {
   buildScopedAgentContext,
   computeApprovalPayloadHash,
   validateProposedActionPayload,
-} from './toolRegistry';
+} from './toolRegistry.ts';
 
 const MAX_ORCHESTRATION_DEPTH = 6;
 const DUPLICATE_COOLDOWN_MS = 4000;

@@ -1,4 +1,4 @@
-import { FollowUp, Lead, TeamMember, UserRole } from '../types/crm';
+import { type FollowUp, type Lead, type TeamMember, type UserRole } from '../types/crm.ts';
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   super_admin: 'Super Admin',

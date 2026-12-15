@@ -1,6 +1,6 @@
-import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
+import { type FirebaseApp, getApps, initializeApp } from 'firebase/app';
 import {
-  Auth,
+  type Auth,
   browserLocalPersistence,
   getAuth,
   setPersistence,

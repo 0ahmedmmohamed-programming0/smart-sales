@@ -5,22 +5,22 @@ import http from 'node:http';
 import path from 'node:path';
 import test from 'node:test';
 import {
-  ActivityEvent,
-  FollowUp,
-  Lead,
-  TeamMember,
-  UserRole,
-} from '../../types/crm';
+  type ActivityEvent,
+  type FollowUp,
+  type Lead,
+  type TeamMember,
+  type UserRole,
+} from '../../types/crm.ts';
 import {
-  AgentRuntimeDataBundle,
+  type AgentRuntimeDataBundle,
   AgentSecurityError,
-  AgentServerGovernanceClient,
-  AgentToolCallLog,
-  AutonomyLevel,
-} from '../../types/agents';
-import { evaluateLeadsMap } from '../leadIntelligence';
-import { evaluatePerformanceIntelligence } from '../salesPerformanceIntelligence';
-import { evaluatePredictiveIntelligence } from '../predictiveIntelligence';
+  type AgentServerGovernanceClient,
+  type AgentToolCallLog,
+  type AutonomyLevel,
+} from '../../types/agents.ts';
+import { evaluateLeadsMap } from '../leadIntelligence.ts';
+import { evaluatePerformanceIntelligence } from '../salesPerformanceIntelligence.ts';
+import { evaluatePredictiveIntelligence } from '../predictiveIntelligence.ts';
 import {
   type AgentGovernanceOptions,
   createAgentGovernanceApp,
@@ -30,11 +30,11 @@ import {
   validateFirebaseProjectAlignment,
   verifyExecutionGrant,
   verifyFirebaseBearerToken,
-} from '../../server/agentGovernance';
+} from '../../server/agentGovernance.ts';
 import {
   FirestoreRestGovernancePersistenceAdapter,
   type GovernancePersistenceAdapter,
-} from '../../server/governancePersistence';
+} from '../../server/governancePersistence.ts';
 import {
   type AdminBatchLike,
   type AdminDocRefLike,
@@ -45,7 +45,7 @@ import {
   AdminSdkGovernancePersistenceAdapter,
   DEFAULT_FIRESTORE_DATABASE_ID,
   INTENDED_FIREBASE_PROJECT_ID,
-} from '../../server/adminGovernancePersistence';
+} from '../../server/adminGovernancePersistence.ts';
 import {
   clearMemoryAgentStoresForTest,
   CURRENT_AGENT_STORAGE_SCHEMA_VERSION,
@@ -53,21 +53,21 @@ import {
   getVisibleMemoryEntries,
   loadAgentStore,
   saveAgentStore,
-} from './agentStorage';
+} from './agentStorage.ts';
 import {
   reviewAgentApproval,
   revokeAgentApproval,
   runAgentOrchestrationTask,
   setWorkspaceEmergencyStop,
   updateAgentConfiguration,
-} from './agentOrchestrator';
-import { inspectAndSanitizeUntrustedText } from './promptGuard';
-import { runSpecializedAgent } from './specializedAgents';
+} from './agentOrchestrator.ts';
+import { inspectAndSanitizeUntrustedText } from './promptGuard.ts';
+import { runSpecializedAgent } from './specializedAgents.ts';
 import {
   buildScopedAgentContext,
   computeApprovalPayloadHash,
   createAuthorizedToolRunner,
-} from './toolRegistry';
+} from './toolRegistry.ts';
 
 const COMPANY_A = 'comp_alpha';
 const COMPANY_B = 'comp_beta';

@@ -1,29 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ActivityEvent,
-  FollowUp,
-  Lead,
-  TeamMember,
-  WorkspaceSettings,
+  type ActivityEvent,
+  type FollowUp,
+  type Lead,
+  type TeamMember,
+  type WorkspaceSettings,
 } from '../types/crm';
-import { LeadIntelligence } from '../types/intelligence';
+import { type LeadIntelligence } from '../types/intelligence';
 import {
-  ExternalLeadProvenance,
-  IntegrationConnectionState,
-  IntegrationProviderId,
+  type ExternalLeadProvenance,
+  type IntegrationConnectionState,
+  type IntegrationProviderId,
 } from '../types/integrations';
 import {
-  CompanyMarketplaceStore,
-  ExtensionPermission,
-  ExtensionPointType,
-  ExtensionSdkContext,
-  ExtensionSdkCreateFollowUpInput,
-  PlatformApprovalStatus,
-  PlatformMarketplaceStore,
-  ResolvedCatalogExtension,
+  type CompanyMarketplaceStore,
+  type ExtensionPermission,
+  type ExtensionPointType,
+  type ExtensionSdkContext,
+  type ExtensionSdkCreateFollowUpInput,
+  type PlatformApprovalStatus,
+  type PlatformMarketplaceStore,
+  type ResolvedCatalogExtension,
 } from '../types/marketplace';
-import { PerformanceIntelligenceReport } from '../types/performanceIntelligence';
-import { PredictiveIntelligenceReport } from '../types/predictive';
+import { type PerformanceIntelligenceReport } from '../types/performanceIntelligence';
+import { type PredictiveIntelligenceReport } from '../types/predictive';
 import { getControlledExtensionModule } from '../services/marketplace/extensionCatalog';
 import {
   configureCompanyExtension,

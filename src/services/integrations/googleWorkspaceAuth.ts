@@ -1,12 +1,12 @@
 import {
   GoogleAuthProvider,
-  User,
+  type User,
   linkWithPopup,
   onAuthStateChanged,
   reauthenticateWithPopup,
 } from 'firebase/auth';
-import { IntegrationError } from '../../types/integrations';
-import { auth } from '../firebaseConfig';
+import { IntegrationError } from '../../types/integrations.ts';
+import { auth } from '../firebaseConfig.ts';
 
 export const GOOGLE_SHEETS_SCOPES = [
   'https://www.googleapis.com/auth/spreadsheets.readonly',

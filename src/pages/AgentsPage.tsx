@@ -19,20 +19,20 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
-  AgentApprovalItem,
-  AgentAuditEntry,
-  AgentEngineMode,
-  AgentId,
-  AgentMemoryEntry,
-  AgentPolicyChangeEntry,
-  AgentStoreState,
-  AgentSystemHealthReport,
-  AgentTaskRecord,
-  AgentTaskStatus,
-  AgentToolId,
-  AutonomyLevel,
+  type AgentApprovalItem,
+  type AgentAuditEntry,
+  type AgentEngineMode,
+  type AgentId,
+  type AgentMemoryEntry,
+  type AgentPolicyChangeEntry,
+  type AgentStoreState,
+  type AgentSystemHealthReport,
+  type AgentTaskRecord,
+  type AgentTaskStatus,
+  type AgentToolId,
+  type AutonomyLevel,
 } from '../types/agents';
-import { Lead, UserRole } from '../types/crm';
+import { type Lead, type UserRole } from '../types/crm';
 import {
   AGENT_DEFINITIONS,
   AGENT_LIST,
@@ -45,8 +45,8 @@ import {
 } from '../services/permissions';
 import { formatRelativeTime } from '../utils/formatters';
 import {
-  AgentTaskFilterState,
-  GeminiHealthStatus,
+  type AgentTaskFilterState,
+  type GeminiHealthStatus,
 } from '../hooks/useAgentOrchestration';
 
 interface AgentsPageProps {

@@ -1,28 +1,28 @@
 import {
-  ActivityEvent,
-  FollowUp,
-  Lead,
-  LeadStatus,
-  UserRole,
-  WorkspaceSettings,
-} from '../../types/crm';
-import { LeadIntelligence } from '../../types/intelligence';
+  type ActivityEvent,
+  type FollowUp,
+  type Lead,
+  type LeadStatus,
+  type UserRole,
+  type WorkspaceSettings,
+} from '../../types/crm.ts';
+import { type LeadIntelligence } from '../../types/intelligence.ts';
 import {
-  ExternalLeadProvenance,
-  IntegrationConnectionState,
-  IntegrationProviderId,
-} from '../../types/integrations';
+  type ExternalLeadProvenance,
+  type IntegrationConnectionState,
+  type IntegrationProviderId,
+} from '../../types/integrations.ts';
 import {
-  ExtensionPermission,
-  ExtensionSdkContext,
-  ExtensionSdkCreateFollowUpInput,
+  type ExtensionPermission,
+  type ExtensionSdkContext,
+  type ExtensionSdkCreateFollowUpInput,
   ExtensionSecurityError,
-  InstalledExtensionRecord,
-  PlatformExtensionGovernance,
-} from '../../types/marketplace';
-import { PerformanceIntelligenceReport } from '../../types/performanceIntelligence';
-import { PredictiveIntelligenceReport } from '../../types/predictive';
-import { canEditLead, canViewAllCompanyLeads } from '../permissions';
+  type InstalledExtensionRecord,
+  type PlatformExtensionGovernance,
+} from '../../types/marketplace.ts';
+import { type PerformanceIntelligenceReport } from '../../types/performanceIntelligence.ts';
+import { type PredictiveIntelligenceReport } from '../../types/predictive.ts';
+import { canEditLead, canViewAllCompanyLeads } from '../permissions.ts';
 
 export interface PermissionDescriptor {
   id: ExtensionPermission;

@@ -1,22 +1,22 @@
 import {
-  ExternalRawRecord,
-  FieldMappingRule,
+  type ExternalRawRecord,
+  type FieldMappingRule,
   INTEGRATION_API_VERSION,
   IntegrationError,
-  IntegrationProviderDefinition,
-  IntegrationSyncSettings,
-} from '../../../types/integrations';
+  type IntegrationProviderDefinition,
+  type IntegrationSyncSettings,
+} from '../../../types/integrations.ts';
 import {
-  AdapterFetchContext,
-  AdapterFetchResult,
-  IntegrationProviderAdapter,
-  ProviderResourceSummary,
-} from '../adapterInterface';
+  type AdapterFetchContext,
+  type AdapterFetchResult,
+  type IntegrationProviderAdapter,
+  type ProviderResourceSummary,
+} from '../adapterInterface.ts';
 import {
   inferSourceFieldType,
   inferTargetFieldFromHeader,
-} from '../dataMappingEngine';
-import { GOOGLE_SHEETS_SCOPES } from '../googleWorkspaceAuth';
+} from '../dataMappingEngine.ts';
+import { GOOGLE_SHEETS_SCOPES } from '../googleWorkspaceAuth.ts';
 
 const SHEETS_API_BASE = 'https://sheets.googleapis.com/v4/spreadsheets';
 const SPREADSHEET_ID_REGEX = /^[a-zA-Z0-9_-]{10,128}$/;

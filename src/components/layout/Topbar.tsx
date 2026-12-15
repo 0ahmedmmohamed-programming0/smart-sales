@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ROLE_LABELS } from '../../services/permissions';
-import { NavRoute, NotificationItem, TeamMember } from '../../types/crm';
+import { type NavRoute, type NotificationItem, type TeamMember } from '../../types/crm';
 import { Avatar } from '../ui/Avatar';
 
 interface TopbarProps {

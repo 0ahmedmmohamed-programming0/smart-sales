@@ -1,9 +1,9 @@
 import {
-  CompatibilityCheckResult,
-  ExtensionConfigField,
-  ExtensionManifest,
+  type CompatibilityCheckResult,
+  type ExtensionConfigField,
+  type ExtensionManifest,
   SMART_SALES_PLATFORM_VERSION,
-} from '../../types/marketplace';
+} from '../../types/marketplace.ts';
 
 export interface ParsedSemver {
   major: number;

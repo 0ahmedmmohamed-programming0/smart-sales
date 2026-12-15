@@ -10,17 +10,17 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
-  ActivityEvent,
-  ActivityType,
-  FollowUp,
-  FollowUpPriority,
-  FollowUpType,
-  Lead,
-  UserRole,
-} from '../types/crm';
-import { FIRESTORE_COLLECTIONS, db } from './firebaseConfig';
-import { OperationType, handleFirestoreError } from './firestoreError';
-import { canViewAllCompanyLeads } from './permissions';
+  type ActivityEvent,
+  type ActivityType,
+  type FollowUp,
+  type FollowUpPriority,
+  type FollowUpType,
+  type Lead,
+  type UserRole,
+} from '../types/crm.ts';
+import { FIRESTORE_COLLECTIONS, db } from './firebaseConfig.ts';
+import { OperationType, handleFirestoreError } from './firestoreError.ts';
+import { canViewAllCompanyLeads } from './permissions.ts';
 
 function requireDb() {
   if (!db) {

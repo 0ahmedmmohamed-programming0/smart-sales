@@ -1,18 +1,18 @@
 import {
-  AgentApprovalItem,
-  AgentAuditEntry,
-  AgentConfigRecord,
-  AgentId,
-  AgentMemoryEntry,
+  type AgentApprovalItem,
+  type AgentAuditEntry,
+  type AgentConfigRecord,
+  type AgentId,
+  type AgentMemoryEntry,
   AgentSecurityError,
-  AgentStorageDiagnostics,
-  AgentStoreState,
-  AutonomyLevel,
-} from '../../types/agents';
-import { UserRole } from '../../types/crm';
-import { canConfigureAgents, canViewAllCompanyLeads } from '../permissions';
-import { AGENT_DEFINITIONS } from './agentCatalog';
-import { computeApprovalPayloadHash } from './toolRegistry';
+  type AgentStorageDiagnostics,
+  type AgentStoreState,
+  type AutonomyLevel,
+} from '../../types/agents.ts';
+import { type UserRole } from '../../types/crm.ts';
+import { canConfigureAgents, canViewAllCompanyLeads } from '../permissions.ts';
+import { AGENT_DEFINITIONS } from './agentCatalog.ts';
+import { computeApprovalPayloadHash } from './toolRegistry.ts';
 
 export const CURRENT_AGENT_STORAGE_SCHEMA_VERSION = 2;
 const STORAGE_PREFIX = 'smartsales_agents_v1_';

@@ -8,7 +8,7 @@ import {
   Save,
   ShieldCheck,
 } from 'lucide-react';
-import { FormEvent, ReactNode, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react';
 import { CompanyDelegationManager } from '../components/platform/CompanyDelegationManager';
 import {
   createGmailOAuthAuthorizeUrl,
@@ -22,7 +22,7 @@ import {
   getFirebaseIntegrationStatus,
 } from '../services/firebaseConfig';
 import { canManageSettings } from '../services/permissions';
-import { UserRole, WorkspaceSettings } from '../types/crm';
+import { type UserRole, type WorkspaceSettings } from '../types/crm';
 import type {
   AlertPreferences,
   GmailIntegrationStatus,

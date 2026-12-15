@@ -1,24 +1,24 @@
 import {
-  ActivityEvent,
-  FollowUp,
-  Lead,
-  TeamMember,
-  UserRole,
-} from '../../types/crm';
+  type ActivityEvent,
+  type FollowUp,
+  type Lead,
+  type TeamMember,
+  type UserRole,
+} from '../../types/crm.ts';
 import {
-  AgentConfigRecord,
-  AgentId,
-  AgentProposedActionPayload,
-  AgentRuntimeDataBundle,
+  type AgentConfigRecord,
+  type AgentId,
+  type AgentProposedActionPayload,
+  type AgentRuntimeDataBundle,
   AgentSecurityError,
-  AgentToolCallLog,
-  AgentToolDefinition,
-  AgentToolId,
-} from '../../types/agents';
-import { canAssignLead, canEditLead, canViewAllCompanyLeads } from '../permissions';
-import { AGENT_DEFINITIONS } from './agentCatalog';
-import { canonicalJsonStringify, sha256Hex } from './hash';
-import { inspectAndSanitizeUntrustedText } from './promptGuard';
+  type AgentToolCallLog,
+  type AgentToolDefinition,
+  type AgentToolId,
+} from '../../types/agents.ts';
+import { canAssignLead, canEditLead, canViewAllCompanyLeads } from '../permissions.ts';
+import { AGENT_DEFINITIONS } from './agentCatalog.ts';
+import { canonicalJsonStringify, sha256Hex } from './hash.ts';
+import { inspectAndSanitizeUntrustedText } from './promptGuard.ts';
 
 export const AGENT_TOOL_REGISTRY: Record<AgentToolId, AgentToolDefinition> = {
   get_lead_details: {

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ActivityEvent, FollowUp, Lead } from '../types/crm';
+import { type ActivityEvent, type FollowUp, type Lead } from '../types/crm.ts';
 import {
   computeDashboardIntelligenceSummary,
   computeFollowUpHealth,
   DEFAULT_LEAD_SCORING_CONFIG,
   evaluateLeadIntelligence,
   evaluateLeadsMap,
-} from './leadIntelligence';
+} from './leadIntelligence.ts';
 
 const REF_DATE = new Date('2026-12-07T12:00:00.000Z');
 

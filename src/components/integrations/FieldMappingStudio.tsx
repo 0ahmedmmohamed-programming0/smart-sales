@@ -1,9 +1,9 @@
 import { AlertTriangle, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
-  FieldMappingRule,
-  MappingFieldValueType,
-  SmartSalesTargetField,
+  type FieldMappingRule,
+  type MappingFieldValueType,
+  type SmartSalesTargetField,
 } from '../../types/integrations';
 import {
   SMART_SALES_TARGET_FIELDS,

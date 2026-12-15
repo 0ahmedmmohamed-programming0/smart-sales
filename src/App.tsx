@@ -9,7 +9,7 @@ import {
 import { Sidebar } from './components/layout/Sidebar';
 import { Topbar } from './components/layout/Topbar';
 import {
-  DrawerActionIntent,
+  type DrawerActionIntent,
   LeadDetailDrawer,
 } from './components/leads/LeadDetailDrawer';
 import { LeadFormModal } from './components/leads/LeadFormModal';
@@ -54,7 +54,7 @@ import {
 } from './services/enterpriseApi';
 import { formatFirebaseError } from './services/firestoreError';
 import {
-  CreateLeadInput,
+  type CreateLeadInput,
   assignLead,
   changeLeadStatus,
   createLead,
@@ -62,17 +62,17 @@ import {
   updateLead,
 } from './services/leadsService';
 import {
-  ActivityEvent,
-  ActivityType,
-  FollowUp,
-  FollowUpPriority,
-  FollowUpType,
-  Lead,
-  LeadStatus,
-  NavRoute,
-  NotificationItem,
-  TeamMember,
-  WorkspaceSettings,
+  type ActivityEvent,
+  type ActivityType,
+  type FollowUp,
+  type FollowUpPriority,
+  type FollowUpType,
+  type Lead,
+  type LeadStatus,
+  type NavRoute,
+  type NotificationItem,
+  type TeamMember,
+  type WorkspaceSettings,
 } from './types/crm';
 import type { DailySalesBriefing, SmartAlert } from './types/enterprise';
 import {
@@ -82,8 +82,8 @@ import {
 import { evaluatePerformanceIntelligence } from './services/salesPerformanceIntelligence';
 import { evaluatePredictiveIntelligence } from './services/predictiveIntelligence';
 import {
-  LeadTemperature,
-  RecommendedActionType,
+  type LeadTemperature,
+  type RecommendedActionType,
 } from './types/intelligence';
 import { computeMonthlyPerformance } from './utils/analytics';
 import { formatRelativeTime } from './utils/formatters';

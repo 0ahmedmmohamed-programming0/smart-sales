@@ -1,5 +1,5 @@
-import type { ActivityEvent, FollowUp, Lead } from '../../types/crm';
-import type { ExternalLeadProvenance } from '../../types/integrations';
+import type { ActivityEvent, FollowUp, Lead } from '../../types/crm.ts';
+import type { ExternalLeadProvenance } from '../../types/integrations.ts';
 
 export interface PromptGuardResult {
   sanitizedText: string;

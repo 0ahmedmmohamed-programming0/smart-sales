@@ -52,6 +52,10 @@ COPY --from=builder /app/server.ts ./server.ts
 COPY --from=builder /app/src/server ./src/server
 COPY --from=builder /app/src/types ./src/types
 COPY --from=builder /app/src/services/agents ./src/services/agents
+COPY --from=builder /app/src/services/leadIntelligence.ts ./src/services/leadIntelligence.ts
+COPY --from=builder /app/src/services/permissions.ts ./src/services/permissions.ts
+COPY --from=builder /app/src/services/salesPerformanceIntelligence.ts ./src/services/salesPerformanceIntelligence.ts
+COPY --from=builder /app/src/utils ./src/utils
 COPY --from=builder /app/dist ./dist
 
 USER node

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { Lead } from '../../types/crm';
+import { type Lead } from '../../types/crm.ts';
 import {
-  FieldMappingRule,
+  type FieldMappingRule,
   IntegrationError,
-} from '../../types/integrations';
+} from '../../types/integrations.ts';
 import {
   normalizeBudget,
   normalizeExternalIsoDate,
@@ -13,36 +13,36 @@ import {
   normalizeLeadSource,
   normalizeLeadStatus,
   validateFieldMappings,
-} from './dataMappingEngine';
+} from './dataMappingEngine.ts';
 import {
   GoogleSheetsAdapter,
   parseSpreadsheetId,
   sheetRowsToRawRecords,
-} from './adapters/googleSheetsAdapter';
+} from './adapters/googleSheetsAdapter.ts';
 import {
   clearInMemoryGoogleSheetsToken,
   getInMemoryGoogleSheetsAccessToken,
   setInMemoryGoogleSheetsTokenForTest,
-} from './googleWorkspaceAuth';
+} from './googleWorkspaceAuth.ts';
 import {
   clearMemoryIntegrationStoresForTest,
   loadIntegrationStore,
   upsertProviderConnectionState,
-} from './integrationStorage';
+} from './integrationStorage.ts';
 import {
   createDefaultConnectionState,
   getIntegrationAdapter,
   listIntegrationDefinitions,
-} from './providerRegistry';
+} from './providerRegistry.ts';
 import {
   computeIntegrationHealthSummary,
   runProviderSynchronization,
-} from './syncEngine';
+} from './syncEngine.ts';
 import {
   buildProvenanceMap,
   computeProvenanceBreakdown,
   evaluateExternalPreviewWithLeadIntelligence,
-} from './externalIntelligenceBridge';
+} from './externalIntelligenceBridge.ts';
 
 function makeLead(overrides: Partial<Lead> = {}): Lead {
   return {

@@ -1,7 +1,7 @@
 import { jsPDF } from 'jspdf';
-import type { WorkspaceSettings } from '../types/crm';
-import type { EnterpriseIntelligenceReport } from '../types/enterprise';
-import { formatCurrency } from './formatters';
+import type { WorkspaceSettings } from '../types/crm.ts';
+import type { EnterpriseIntelligenceReport } from '../types/enterprise.ts';
+import { formatCurrency } from './formatters.ts';
 
 function escapeXml(value: string): string {
   return value

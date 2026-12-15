@@ -1,10 +1,10 @@
-import { Lead } from '../../types/crm';
-import { LeadIntelligence } from '../../types/intelligence';
+import { type Lead } from '../../types/crm.ts';
+import { type LeadIntelligence } from '../../types/intelligence.ts';
 import {
-  ExternalLeadProvenance,
-  ExternalNormalizedLead,
-} from '../../types/integrations';
-import { evaluateLeadIntelligence } from '../leadIntelligence';
+  type ExternalLeadProvenance,
+  type ExternalNormalizedLead,
+} from '../../types/integrations.ts';
+import { evaluateLeadIntelligence } from '../leadIntelligence.ts';
 
 export interface ExternalIntelligenceEvaluation {
   externalId: string;

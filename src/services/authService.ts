@@ -1,6 +1,6 @@
 import {
   GoogleAuthProvider,
-  User,
+  type User,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendEmailVerification,
@@ -10,7 +10,7 @@ import {
   signOut,
   updateProfile,
 } from 'firebase/auth';
-import { auth } from './firebaseConfig';
+import { auth } from './firebaseConfig.ts';
 
 function requireAuth() {
   if (!auth) {

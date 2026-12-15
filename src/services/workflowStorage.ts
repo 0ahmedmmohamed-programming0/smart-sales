@@ -1,9 +1,9 @@
 import {
-  AutomationNotification,
-  WorkflowExecutionRecord,
-  WorkflowRule,
-  WorkflowStoreState,
-} from '../types/automation';
+  type AutomationNotification,
+  type WorkflowExecutionRecord,
+  type WorkflowRule,
+  type WorkflowStoreState,
+} from '../types/automation.ts';
 
 const STORAGE_PREFIX = 'smartsales_automation_v1_';
 const MAX_EXECUTIONS = 200;

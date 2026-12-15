@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Lead, TeamMember, UserRole } from '../types/crm';
+import { type Lead, type TeamMember, type UserRole } from '../types/crm';
 import {
-  ExternalLeadProvenance,
-  FieldMappingRule,
-  IntegrationConnectionState,
-  IntegrationHealthSummary,
-  IntegrationProviderId,
-  IntegrationStoreState,
-  IntegrationSyncSettings,
-  SyncOperationSummary,
+  type ExternalLeadProvenance,
+  type FieldMappingRule,
+  type IntegrationConnectionState,
+  type IntegrationHealthSummary,
+  type IntegrationProviderId,
+  type IntegrationStoreState,
+  type IntegrationSyncSettings,
+  type SyncOperationSummary,
 } from '../types/integrations';
-import { CreateLeadInput } from '../services/leadsService';
+import { type CreateLeadInput } from '../services/leadsService';
 import { canManageIntegrations } from '../services/permissions';
-import { ProviderResourceSummary } from '../services/integrations/adapterInterface';
+import { type ProviderResourceSummary } from '../services/integrations/adapterInterface';
 import {
   clearInMemoryGoogleSheetsToken,
   connectGoogleSheetsOAuth,
@@ -31,7 +31,7 @@ import {
   listIntegrationDefinitions,
 } from '../services/integrations/providerRegistry';
 import {
-  RunSynchronizationResult,
+  type RunSynchronizationResult,
   computeIntegrationHealthSummary,
   mapMappingsFromDetectedHeaders,
   runProviderSynchronization,

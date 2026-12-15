@@ -1,16 +1,16 @@
 import { Check, Copy, Mail, MapPin, Plus, Search, UserPlus } from 'lucide-react';
-import { FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 import {
   ROLE_LABELS,
   canEditMemberRole,
   canManageTeam,
 } from '../services/permissions';
 import {
-  CompanyInvite,
-  Lead,
-  TeamMember,
-  UserRole,
-  WorkspaceSettings,
+  type CompanyInvite,
+  type Lead,
+  type TeamMember,
+  type UserRole,
+  type WorkspaceSettings,
 } from '../types/crm';
 import { formatCurrency } from '../utils/formatters';
 import { Avatar } from '../components/ui/Avatar';

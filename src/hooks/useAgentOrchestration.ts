@@ -1,37 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AgentApprovalItem,
-  AgentAuditEntry,
-  AgentConfigRecord,
-  AgentEngineMode,
-  AgentId,
-  AgentPolicyChangeEntry,
-  AgentRuntimeDataBundle,
+  type AgentApprovalItem,
+  type AgentAuditEntry,
+  type AgentConfigRecord,
+  type AgentEngineMode,
+  type AgentId,
+  type AgentPolicyChangeEntry,
+  type AgentRuntimeDataBundle,
   AgentSecurityError,
-  AgentServerGovernanceClient,
-  AgentSystemHealthReport,
-  AgentTaskHistoryPage,
-  AgentTaskRecord,
-  AgentTaskStatus,
-  AgentToolId,
-  AgentWriteActionHandlers,
-  AutonomyLevel,
+  type AgentServerGovernanceClient,
+  type AgentSystemHealthReport,
+  type AgentTaskHistoryPage,
+  type AgentTaskRecord,
+  type AgentTaskStatus,
+  type AgentToolId,
+  type AgentWriteActionHandlers,
+  type AutonomyLevel,
 } from '../types/agents';
 import {
-  ActivityEvent,
-  FollowUp,
-  Lead,
-  TeamMember,
-  WorkspaceSettings,
+  type ActivityEvent,
+  type FollowUp,
+  type Lead,
+  type TeamMember,
+  type WorkspaceSettings,
 } from '../types/crm';
-import { LeadIntelligence } from '../types/intelligence';
+import { type LeadIntelligence } from '../types/intelligence';
 import {
-  ExternalLeadProvenance,
-  IntegrationConnectionState,
-  IntegrationProviderId,
+  type ExternalLeadProvenance,
+  type IntegrationConnectionState,
+  type IntegrationProviderId,
 } from '../types/integrations';
-import { PerformanceIntelligenceReport } from '../types/performanceIntelligence';
-import { PredictiveIntelligenceReport } from '../types/predictive';
+import { type PerformanceIntelligenceReport } from '../types/performanceIntelligence';
+import { type PredictiveIntelligenceReport } from '../types/predictive';
 import {
   auth,
   getFirebaseIntegrationStatus,
@@ -40,7 +40,7 @@ import {
 import {
   cancelAgentTask,
   computeAgentMetrics,
-  GeminiSynthesizerFn,
+  type GeminiSynthesizerFn,
   reviewAgentApproval,
   revokeAgentApproval,
   runAgentOrchestrationTask,

@@ -1,4 +1,4 @@
-import type { LeadTemperature } from './intelligence';
+import type { LeadTemperature } from './intelligence.ts';
 
 export type NavRoute =
   | 'overview'

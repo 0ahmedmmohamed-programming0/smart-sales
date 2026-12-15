@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { ActivityEvent, FollowUp, Lead, TeamMember } from '../types/crm';
-import { SalesAssistantQueryInput } from '../types/assistant';
+import { type ActivityEvent, type FollowUp, type Lead, type TeamMember } from '../types/crm.ts';
+import { type SalesAssistantQueryInput } from '../types/assistant.ts';
 import {
   clearAssistantHistory,
   clearMemoryAssistantStoresForTest,
   loadAssistantHistory,
   saveAssistantHistory,
-} from './assistantStorage';
-import { evaluateLeadsMap } from './leadIntelligence';
+} from './assistantStorage.ts';
+import { evaluateLeadsMap } from './leadIntelligence.ts';
 import {
   getSuggestedPromptsForRole,
   querySalesAssistant,
   runDeterministicSalesAssistant,
-} from './salesAssistantEngine';
-import { evaluatePerformanceIntelligence } from './salesPerformanceIntelligence';
+} from './salesAssistantEngine.ts';
+import { evaluatePerformanceIntelligence } from './salesPerformanceIntelligence.ts';
 
 const REF_DATE = new Date('2026-12-08T12:00:00.000Z');
 

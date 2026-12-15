@@ -14,33 +14,33 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   canAssignLead,
   canDeleteLead,
   canEditLead,
 } from '../../services/permissions';
 import {
-  ActivityEvent,
-  ActivityType,
-  FollowUpPriority,
-  FollowUpType,
-  Lead,
-  LeadStatus,
-  TeamMember,
-  UserRole,
-  WorkspaceSettings,
+  type ActivityEvent,
+  type ActivityType,
+  type FollowUpPriority,
+  type FollowUpType,
+  type Lead,
+  type LeadStatus,
+  type TeamMember,
+  type UserRole,
+  type WorkspaceSettings,
 } from '../../types/crm';
-import { LeadIntelligence, RecommendedActionType } from '../../types/intelligence';
+import { type LeadIntelligence, type RecommendedActionType } from '../../types/intelligence';
 import {
-  LeadConversionPrediction,
-  LeadRiskPrediction,
+  type LeadConversionPrediction,
+  type LeadRiskPrediction,
 } from '../../types/predictive';
-import { ExternalLeadProvenance } from '../../types/integrations';
+import { type ExternalLeadProvenance } from '../../types/integrations';
 import {
-  ControlledExtensionModule,
-  ExtensionSdkContext,
-  ResolvedCatalogExtension,
+  type ControlledExtensionModule,
+  type ExtensionSdkContext,
+  type ResolvedCatalogExtension,
 } from '../../types/marketplace';
 import {
   FOLLOW_UP_HEALTH_META,

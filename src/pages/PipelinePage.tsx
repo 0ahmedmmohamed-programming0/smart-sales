@@ -1,12 +1,12 @@
 import { GripVertical, Plus } from 'lucide-react';
-import { DragEvent, useMemo, useState } from 'react';
+import { type DragEvent, useMemo, useState } from 'react';
 import { canEditLead } from '../services/permissions';
 import {
-  Lead,
-  LeadStatus,
-  TeamMember,
-  UserRole,
-  WorkspaceSettings,
+  type Lead,
+  type LeadStatus,
+  type TeamMember,
+  type UserRole,
+  type WorkspaceSettings,
 } from '../types/crm';
 import {
   formatCurrency,

@@ -1,17 +1,17 @@
 import {
-  FieldMappingRule,
+  type FieldMappingRule,
   INTEGRATION_API_VERSION,
   IntegrationError,
-  IntegrationProviderDefinition,
-  IntegrationSyncSettings,
-  WebhookEventEnvelope,
-} from '../../../types/integrations';
+  type IntegrationProviderDefinition,
+  type IntegrationSyncSettings,
+  type WebhookEventEnvelope,
+} from '../../../types/integrations.ts';
 import {
-  AdapterFetchContext,
-  AdapterFetchResult,
-  IntegrationProviderAdapter,
-} from '../adapterInterface';
-import { inferTargetFieldFromHeader } from '../dataMappingEngine';
+  type AdapterFetchContext,
+  type AdapterFetchResult,
+  type IntegrationProviderAdapter,
+} from '../adapterInterface.ts';
+import { inferTargetFieldFromHeader } from '../dataMappingEngine.ts';
 
 function buildStandardMappings(
   definition: IntegrationProviderDefinition

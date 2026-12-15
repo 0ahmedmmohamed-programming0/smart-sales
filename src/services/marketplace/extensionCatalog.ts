@@ -1,15 +1,15 @@
-import { Lead } from '../../types/crm';
+import { type Lead } from '../../types/crm.ts';
 import {
-  ControlledExtensionModule,
+  type ControlledExtensionModule,
   EXTENSION_SDK_VERSION,
-  ExtensionCategory,
-  ExtensionManifest,
-  ExtensionPanelSection,
-  ExtensionPermission,
-  ExtensionPointType,
-  ExtensionSdkContext,
-} from '../../types/marketplace';
-import { formatCurrency } from '../../utils/formatters';
+  type ExtensionCategory,
+  type ExtensionManifest,
+  type ExtensionPanelSection,
+  type ExtensionPermission,
+  type ExtensionPointType,
+  type ExtensionSdkContext,
+} from '../../types/marketplace.ts';
+import { formatCurrency } from '../../utils/formatters.ts';
 
 export const EXTENSION_CATEGORY_LABELS: Record<ExtensionCategory, string> = {
   crm_extensions: 'CRM Extensions',

@@ -1,36 +1,36 @@
-import { UserRole } from '../../types/crm';
+import { type UserRole } from '../../types/crm.ts';
 import {
-  CompanyMarketplaceStore,
-  ExtensionManifest,
-  ExtensionPermission,
+  type CompanyMarketplaceStore,
+  type ExtensionManifest,
+  type ExtensionPermission,
   ExtensionSecurityError,
-  ExtensionVersionRelease,
-  InstalledExtensionRecord,
-  MarketplaceAuditEntry,
-  PlatformApprovalStatus,
-  PlatformExtensionGovernance,
-  PlatformMarketplaceStore,
-  ResolvedCatalogExtension,
+  type ExtensionVersionRelease,
+  type InstalledExtensionRecord,
+  type MarketplaceAuditEntry,
+  type PlatformApprovalStatus,
+  type PlatformExtensionGovernance,
+  type PlatformMarketplaceStore,
+  type ResolvedCatalogExtension,
   SMART_SALES_PLATFORM_VERSION,
-} from '../../types/marketplace';
-import { canManageCompanyExtensions, canManagePlatformMarketplace } from '../permissions';
+} from '../../types/marketplace.ts';
+import { canManageCompanyExtensions, canManagePlatformMarketplace } from '../permissions.ts';
 import {
   buildDefaultExtensionConfig,
   checkPlatformCompatibility,
   compareSemver,
   validateAndSanitizeExtensionConfig,
-} from './compatibility';
+} from './compatibility.ts';
 import {
   getControlledExtensionModule,
   getExtensionManifestById,
   listRegisteredExtensionManifests,
-} from './extensionCatalog';
+} from './extensionCatalog.ts';
 import {
   loadCompanyMarketplaceStore,
   loadPlatformMarketplaceStore,
   saveCompanyMarketplaceStore,
   savePlatformMarketplaceStore,
-} from './marketplaceStorage';
+} from './marketplaceStorage.ts';
 
 function buildAuditEntry(params: {
   companyId: string;

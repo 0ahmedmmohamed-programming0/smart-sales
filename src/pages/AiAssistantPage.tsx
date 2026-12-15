@@ -13,7 +13,7 @@ import {
   Send,
   ShieldCheck,
 } from 'lucide-react';
-import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { EmptyState, ErrorBanner } from '../components/ui/DataState';
 import { Modal } from '../components/ui/Modal';
 import {
@@ -27,27 +27,27 @@ import {
   querySalesAssistant,
 } from '../services/salesAssistantEngine';
 import {
-  AssistantConversationTurn,
-  AssistantExecutableAction,
-  AssistantMessage,
-  AssistantMetricTone,
+  type AssistantConversationTurn,
+  type AssistantExecutableAction,
+  type AssistantMessage,
+  type AssistantMetricTone,
 } from '../types/assistant';
-import { AutomationDashboardMetrics } from '../types/automation';
+import { type AutomationDashboardMetrics } from '../types/automation';
 import {
-  ActivityEvent,
-  FollowUp,
-  Lead,
-  NavRoute,
-  TeamMember,
-  UserRole,
-  WorkspaceSettings,
+  type ActivityEvent,
+  type FollowUp,
+  type Lead,
+  type NavRoute,
+  type TeamMember,
+  type UserRole,
+  type WorkspaceSettings,
 } from '../types/crm';
 import {
-  LeadIntelligence,
-  LeadTemperature,
-  RecommendedActionType,
+  type LeadIntelligence,
+  type LeadTemperature,
+  type RecommendedActionType,
 } from '../types/intelligence';
-import { PerformanceIntelligenceReport } from '../types/performanceIntelligence';
+import { type PerformanceIntelligenceReport } from '../types/performanceIntelligence';
 import { formatCurrency, formatRelativeTime, formatShortDate } from '../utils/formatters';
 
 interface AiAssistantPageProps {

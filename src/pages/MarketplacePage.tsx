@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { FormEvent, useMemo, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 import {
   canManageCompanyExtensions,
   canManagePlatformMarketplace,
@@ -31,15 +31,15 @@ import {
   EXTENSION_POINT_LABELS,
 } from '../services/marketplace/extensionCatalog';
 import { PERMISSION_DESCRIPTORS } from '../services/marketplace/permissionGuard';
-import { UserRole } from '../types/crm';
+import { type UserRole } from '../types/crm';
 import {
   EXTENSION_SANDBOX_MODE,
   EXTENSION_SDK_VERSION,
-  ExtensionCategory,
-  ExtensionPermission,
-  MarketplaceAuditEntry,
-  PlatformApprovalStatus,
-  ResolvedCatalogExtension,
+  type ExtensionCategory,
+  type ExtensionPermission,
+  type MarketplaceAuditEntry,
+  type PlatformApprovalStatus,
+  type ResolvedCatalogExtension,
   SMART_SALES_PLATFORM_VERSION,
 } from '../types/marketplace';
 import { formatShortDate } from '../utils/formatters';

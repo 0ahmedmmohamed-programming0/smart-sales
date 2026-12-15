@@ -1,13 +1,13 @@
 import { AlertTriangle, Blocks, CheckCircle2 } from 'lucide-react';
-import React, { Component, ReactNode, useState } from 'react';
-import { Lead, NavRoute } from '../../types/crm';
+import React, { Component, type ReactNode, useState } from 'react';
+import { type Lead, type NavRoute } from '../../types/crm';
 import {
-  ControlledExtensionModule,
-  ExtensionPanelSection,
-  ExtensionPointType,
-  ExtensionSdkContext,
-  ExtensionSdkCreateFollowUpInput,
-  ResolvedCatalogExtension,
+  type ControlledExtensionModule,
+  type ExtensionPanelSection,
+  type ExtensionPointType,
+  type ExtensionSdkContext,
+  type ExtensionSdkCreateFollowUpInput,
+  type ResolvedCatalogExtension,
 } from '../../types/marketplace';
 
 interface ExtensionErrorBoundaryProps {

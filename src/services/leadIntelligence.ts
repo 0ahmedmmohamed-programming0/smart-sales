@@ -1,14 +1,14 @@
-import { ActivityEvent, FollowUp, Lead } from '../types/crm';
+import { type ActivityEvent, type FollowUp, type Lead } from '../types/crm.ts';
 import {
-  DashboardIntelligenceSummary,
-  FollowUpHealth,
-  LeadEvaluationInput,
-  LeadIntelligence,
-  LeadScoringConfig,
-  LeadTemperature,
-  NextBestAction,
-  ScoreFactor,
-} from '../types/intelligence';
+  type DashboardIntelligenceSummary,
+  type FollowUpHealth,
+  type LeadEvaluationInput,
+  type LeadIntelligence,
+  type LeadScoringConfig,
+  type LeadTemperature,
+  type NextBestAction,
+  type ScoreFactor,
+} from '../types/intelligence.ts';
 
 export const SCORING_DISCLAIMER =
   'Rule-based prioritization score (0–100) derived from recorded CRM attributes and activity logs. Not a statistically validated conversion probability.';

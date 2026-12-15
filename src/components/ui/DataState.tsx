@@ -1,5 +1,5 @@
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react';
-import { ReactNode } from 'react';
+import { type ReactNode } from 'react';
 
 export function TableLoadingSkeleton({ rows = 5 }: { rows?: number }) {
   return (

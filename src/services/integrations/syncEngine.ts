@@ -1,25 +1,25 @@
-import { CreateLeadInput } from '../leadsService';
-import { canManageIntegrations } from '../permissions';
-import { Lead, UserRole } from '../../types/crm';
+import { type CreateLeadInput } from '../leadsService.ts';
+import { canManageIntegrations } from '../permissions.ts';
+import { type Lead, type UserRole } from '../../types/crm.ts';
 import {
-  ExternalLeadProvenance,
-  ExternalNormalizedLead,
-  FieldMappingRule,
-  IntegrationConnectionState,
+  type ExternalLeadProvenance,
+  type ExternalNormalizedLead,
+  type FieldMappingRule,
+  type IntegrationConnectionState,
   IntegrationError,
-  IntegrationHealthSummary,
-  IntegrationProviderId,
-  IntegrationStoreState,
-  IntegrationSyncSettings,
-  SyncConflictItem,
-  SyncErrorItem,
-  SyncOperationSummary,
-} from '../../types/integrations';
+  type IntegrationHealthSummary,
+  type IntegrationProviderId,
+  type IntegrationStoreState,
+  type IntegrationSyncSettings,
+  type SyncConflictItem,
+  type SyncErrorItem,
+  type SyncOperationSummary,
+} from '../../types/integrations.ts';
 import {
   normalizeExternalRecord,
   validateFieldMappings,
-} from './dataMappingEngine';
-import { getIntegrationAdapter } from './providerRegistry';
+} from './dataMappingEngine.ts';
+import { getIntegrationAdapter } from './providerRegistry.ts';
 
 export interface SyncLeadMutationCallbacks {
   createImportedLead: (input: CreateLeadInput) => Promise<string>;

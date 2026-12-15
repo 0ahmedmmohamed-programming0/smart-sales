@@ -1,10 +1,10 @@
 import {
-  WorkflowActionType,
-  WorkflowConditionField,
-  WorkflowConditionOperator,
-  WorkflowTemplate,
-  WorkflowTriggerType,
-} from '../types/automation';
+  type WorkflowActionType,
+  type WorkflowConditionField,
+  type WorkflowConditionOperator,
+  type WorkflowTemplate,
+  type WorkflowTriggerType,
+} from '../types/automation.ts';
 
 export interface TriggerMeta {
   id: WorkflowTriggerType;

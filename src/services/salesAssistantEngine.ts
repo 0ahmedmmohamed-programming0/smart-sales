@@ -1,31 +1,31 @@
 import {
-  ActivityEvent,
-  FollowUp,
-  Lead,
-  LeadStatus,
-  TeamMember,
-  WorkspaceSettings,
-} from '../types/crm';
+  type ActivityEvent,
+  type FollowUp,
+  type Lead,
+  type LeadStatus,
+  type TeamMember,
+  type WorkspaceSettings,
+} from '../types/crm.ts';
 import {
-  AssistantChartData,
-  AssistantConversationTurn,
-  AssistantIntentCategory,
-  AssistantMetricCard,
-  AssistantRecommendation,
-  AssistantTableData,
-  SalesAssistantProvider,
-  SalesAssistantQueryInput,
-  SalesAssistantResponse,
-} from '../types/assistant';
-import { LeadIntelligence } from '../types/intelligence';
-import { PerformanceIntelligenceReport } from '../types/performanceIntelligence';
-import { formatCurrency, formatShortDate } from '../utils/formatters';
-import { evaluateLeadsMap } from './leadIntelligence';
-import { canAssignLead, canViewAllCompanyLeads } from './permissions';
+  type AssistantChartData,
+  type AssistantConversationTurn,
+  type AssistantIntentCategory,
+  type AssistantMetricCard,
+  type AssistantRecommendation,
+  type AssistantTableData,
+  type SalesAssistantProvider,
+  type SalesAssistantQueryInput,
+  type SalesAssistantResponse,
+} from '../types/assistant.ts';
+import { type LeadIntelligence } from '../types/intelligence.ts';
+import { type PerformanceIntelligenceReport } from '../types/performanceIntelligence.ts';
+import { formatCurrency, formatShortDate } from '../utils/formatters.ts';
+import { evaluateLeadsMap } from './leadIntelligence.ts';
+import { canAssignLead, canViewAllCompanyLeads } from './permissions.ts';
 import {
   REVENUE_LIMITATION_SUMMARY,
   evaluatePerformanceIntelligence,
-} from './salesPerformanceIntelligence';
+} from './salesPerformanceIntelligence.ts';
 
 const COMPANY_WIDE_REP_KEYWORDS = [
   'other rep',

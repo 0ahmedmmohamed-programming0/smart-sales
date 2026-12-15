@@ -1,19 +1,19 @@
 import {
-  ActivityEvent,
-  FollowUp,
-  Lead,
-  NavRoute,
-  TeamMember,
-  UserRole,
-  WorkspaceSettings,
-} from './crm';
-import { AutomationDashboardMetrics } from './automation';
+  type ActivityEvent,
+  type FollowUp,
+  type Lead,
+  type NavRoute,
+  type TeamMember,
+  type UserRole,
+  type WorkspaceSettings,
+} from './crm.ts';
+import { type AutomationDashboardMetrics } from './automation.ts';
 import {
-  LeadIntelligence,
-  LeadTemperature,
-  RecommendedActionType,
-} from './intelligence';
-import { PerformanceIntelligenceReport } from './performanceIntelligence';
+  type LeadIntelligence,
+  type LeadTemperature,
+  type RecommendedActionType,
+} from './intelligence.ts';
+import { type PerformanceIntelligenceReport } from './performanceIntelligence.ts';
 
 export type AssistantAnalysisOrigin = 'rule_based_engine' | 'llm_augmented';
 

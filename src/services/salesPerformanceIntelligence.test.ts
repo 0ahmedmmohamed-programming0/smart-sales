@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ActivityEvent, FollowUp, Lead, TeamMember } from '../types/crm';
-import { evaluateLeadsMap } from './leadIntelligence';
-import { evaluatePerformanceIntelligence } from './salesPerformanceIntelligence';
+import { type ActivityEvent, type FollowUp, type Lead, type TeamMember } from '../types/crm.ts';
+import { evaluateLeadsMap } from './leadIntelligence.ts';
+import { evaluatePerformanceIntelligence } from './salesPerformanceIntelligence.ts';
 
 const REF_DATE = new Date('2026-12-07T12:00:00.000Z');
 

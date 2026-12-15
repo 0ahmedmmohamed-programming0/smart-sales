@@ -1,4 +1,4 @@
-import { LeadPriority, LeadSource, LeadStatus } from './crm';
+import { type LeadPriority, type LeadSource, type LeadStatus } from './crm.ts';
 
 export const INTEGRATION_API_VERSION = '2026-12-01.v1' as const;
 

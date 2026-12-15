@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { ROLE_LABELS } from '../../services/permissions';
-import { NavRoute, UserRole } from '../../types/crm';
+import { type NavRoute, type UserRole } from '../../types/crm';
 
 export interface NavItemConfig {
   id: NavRoute;

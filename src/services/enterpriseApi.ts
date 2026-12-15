@@ -1,4 +1,4 @@
-import { auth } from './firebaseConfig';
+import { auth } from './firebaseConfig.ts';
 import type {
   CopilotConversation,
   CopilotMessage,
@@ -18,8 +18,8 @@ import type {
   ParsedMeetingDraft,
   ReportingPeriodPreset,
   SmartAlert,
-} from '../types/enterprise';
-import type { UserRole } from '../types/crm';
+} from '../types/enterprise.ts';
+import type { UserRole } from '../types/crm.ts';
 
 export class EnterpriseApiError extends Error {
   readonly status: number;

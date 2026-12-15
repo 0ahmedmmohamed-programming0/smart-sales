@@ -11,7 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { EmptyState, ErrorBanner } from '../components/ui/DataState';
 import { Modal } from '../components/ui/Modal';
 import {

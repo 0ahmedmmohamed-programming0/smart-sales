@@ -14,6 +14,11 @@ import type {
   AutonomyLevel,
 } from '../types/agents.ts';
 import type { UserRole } from '../types/crm.ts';
+import type { CompanyAgentPermissionPolicy } from '../services/agents/agentAuthorization.ts';
+import {
+  buildDefaultCompanyAgentPermissionPolicy,
+  normalizeCompanyAgentPermissionPolicy,
+} from '../services/agents/agentAuthorization.ts';
 import { AGENT_DEFINITIONS } from '../services/agents/agentCatalog.ts';
 
 export const APPROVAL_TTL_MS = 24 * 60 * 60 * 1000;
@@ -73,6 +78,7 @@ export interface CompanyGovernanceSnapshot {
   companyId: string;
   configs: Record<AgentId, AgentConfigRecord>;
   policyHistory: AgentPolicyChangeEntry[];
+  agentPermissions?: CompanyAgentPermissionPolicy;
   emergencyStopState: ServerEmergencyStopState;
   approvals: Map<string, ServerApprovalRecord>;
   taskWriteCounts: Map<string, number>;
@@ -119,6 +125,14 @@ export interface GovernancePersistenceAdapter {
     ctx: GovernanceCallerContext,
     config: AgentConfigRecord,
     changeEntry: AgentPolicyChangeEntry,
+    auditEntry: AgentAuditEntry
+  ): Promise<void>;
+  getAgentPermissionPolicy(
+    ctx: GovernanceCallerContext
+  ): Promise<CompanyAgentPermissionPolicy>;
+  saveAgentPermissionPolicy(
+    ctx: GovernanceCallerContext,
+    policy: CompanyAgentPermissionPolicy,
     auditEntry: AgentAuditEntry
   ): Promise<void>;
   saveEmergencyStopState(
@@ -358,13 +372,15 @@ export class InMemoryGovernancePersistenceAdapter
   private getOrCreate(companyId: string): CompanyGovernanceSnapshot {
     let snap = this.buckets.get(companyId);
     if (!snap) {
+      const nowIso = new Date(this.nowMs()).toISOString();
       snap = {
         companyId,
-        configs: buildDefaultServerConfigs(
-          companyId,
-          new Date(this.nowMs()).toISOString()
-        ),
+        configs: buildDefaultServerConfigs(companyId, nowIso),
         policyHistory: [],
+        agentPermissions: buildDefaultCompanyAgentPermissionPolicy(
+          companyId,
+          nowIso
+        ),
         emergencyStopState: { emergencyStop: false, stateVersion: 0 },
         approvals: new Map(),
         taskWriteCounts: new Map(),
@@ -382,6 +398,9 @@ export class InMemoryGovernancePersistenceAdapter
       companyId: s.companyId,
       configs: structuredClone(s.configs),
       policyHistory: structuredClone(s.policyHistory),
+      agentPermissions: structuredClone(
+        s.agentPermissions ?? buildDefaultCompanyAgentPermissionPolicy(companyId)
+      ),
       emergencyStopState: structuredClone(s.emergencyStopState),
       approvals: new Map(
         Array.from(s.approvals.entries()).map(([k, v]) => [k, structuredClone(v)])
@@ -450,6 +469,32 @@ export class InMemoryGovernancePersistenceAdapter
       0,
       MAX_POLICY_HISTORY
     );
+    snap.auditLogs = [auditEntry, ...snap.auditLogs].slice(0, MAX_SERVER_AUDIT);
+    if (this.durableVerified) {
+      this.lastSuccessAt = new Date(this.nowMs()).toISOString();
+    }
+  }
+
+  async getAgentPermissionPolicy(
+    ctx: GovernanceCallerContext
+  ): Promise<CompanyAgentPermissionPolicy> {
+    const snap = this.getOrCreate(ctx.companyId);
+    if (!snap.agentPermissions) {
+      snap.agentPermissions = buildDefaultCompanyAgentPermissionPolicy(
+        ctx.companyId,
+        new Date(this.nowMs()).toISOString()
+      );
+    }
+    return structuredClone(snap.agentPermissions);
+  }
+
+  async saveAgentPermissionPolicy(
+    ctx: GovernanceCallerContext,
+    policy: CompanyAgentPermissionPolicy,
+    auditEntry: AgentAuditEntry
+  ): Promise<void> {
+    const snap = this.getOrCreate(ctx.companyId);
+    snap.agentPermissions = structuredClone(policy);
     snap.auditLogs = [auditEntry, ...snap.auditLogs].slice(0, MAX_SERVER_AUDIT);
     if (this.durableVerified) {
       this.lastSuccessAt = new Date(this.nowMs()).toISOString();
@@ -1075,55 +1120,63 @@ export class FirestoreRestGovernancePersistenceAdapter
     const configs = buildDefaultServerConfigs(ctx.companyId, nowIso);
     const parent = `companies/${ctx.companyId}`;
 
-    const [stopRes, policyDocs, policyHistoryDocs, approvalDocs, auditDocs, taskDocs] =
-      await Promise.all([
-        this.getEmergencyStopState(ctx),
-        this.runCollectionQuery({
-          parentPath: parent,
-          collectionId: PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentPolicies,
-          bearerToken: ctx.bearerToken,
-          limit: 20,
-        }),
-        this.runCollectionQuery({
-          parentPath: parent,
-          collectionId: PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentPolicyHistory,
-          bearerToken: ctx.bearerToken,
-          orderBy: { fieldPath: 'changedAt', direction: 'DESCENDING' },
-          limit: 30,
-        }),
-        this.runCollectionQuery({
-          parentPath: parent,
-          collectionId: PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentApprovals,
-          bearerToken: ctx.bearerToken,
-          whereFilters:
-            ctx.role === 'sales_rep'
-              ? [{ fieldPath: 'requestedByUid', op: 'EQUAL', value: ctx.uid }]
-              : undefined,
-          limit: 100,
-        }),
-        this.runCollectionQuery({
-          parentPath: parent,
-          collectionId: PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentSecurityAudit,
-          bearerToken: ctx.bearerToken,
-          whereFilters:
-            ctx.role === 'sales_rep'
-              ? [{ fieldPath: 'actorUid', op: 'EQUAL', value: ctx.uid }]
-              : undefined,
-          orderBy: { fieldPath: 'createdAt', direction: 'DESCENDING' },
-          limit: 80,
-        }),
-        this.runCollectionQuery({
-          parentPath: parent,
-          collectionId: PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentTasks,
-          bearerToken: ctx.bearerToken,
-          whereFilters:
-            ctx.role === 'sales_rep'
-              ? [{ fieldPath: 'createdByUid', op: 'EQUAL', value: ctx.uid }]
-              : undefined,
-          orderBy: { fieldPath: 'createdAt', direction: 'DESCENDING' },
-          limit: 60,
-        }),
-      ]);
+    const [
+      stopRes,
+      agentPermissions,
+      policyDocs,
+      policyHistoryDocs,
+      approvalDocs,
+      auditDocs,
+      taskDocs,
+    ] = await Promise.all([
+      this.getEmergencyStopState(ctx),
+      this.getAgentPermissionPolicy(ctx),
+      this.runCollectionQuery({
+        parentPath: parent,
+        collectionId: PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentPolicies,
+        bearerToken: ctx.bearerToken,
+        limit: 20,
+      }),
+      this.runCollectionQuery({
+        parentPath: parent,
+        collectionId: PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentPolicyHistory,
+        bearerToken: ctx.bearerToken,
+        orderBy: { fieldPath: 'changedAt', direction: 'DESCENDING' },
+        limit: 30,
+      }),
+      this.runCollectionQuery({
+        parentPath: parent,
+        collectionId: PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentApprovals,
+        bearerToken: ctx.bearerToken,
+        whereFilters:
+          ctx.role === 'sales_rep'
+            ? [{ fieldPath: 'requestedByUid', op: 'EQUAL', value: ctx.uid }]
+            : undefined,
+        limit: 100,
+      }),
+      this.runCollectionQuery({
+        parentPath: parent,
+        collectionId: PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentSecurityAudit,
+        bearerToken: ctx.bearerToken,
+        whereFilters:
+          ctx.role === 'sales_rep'
+            ? [{ fieldPath: 'actorUid', op: 'EQUAL', value: ctx.uid }]
+            : undefined,
+        orderBy: { fieldPath: 'createdAt', direction: 'DESCENDING' },
+        limit: 80,
+      }),
+      this.runCollectionQuery({
+        parentPath: parent,
+        collectionId: PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentTasks,
+        bearerToken: ctx.bearerToken,
+        whereFilters:
+          ctx.role === 'sales_rep'
+            ? [{ fieldPath: 'createdByUid', op: 'EQUAL', value: ctx.uid }]
+            : undefined,
+        orderBy: { fieldPath: 'createdAt', direction: 'DESCENDING' },
+        limit: 60,
+      }),
+    ]);
 
     for (const d of policyDocs) {
       const obj = decodeFirestoreDoc(d);
@@ -1182,6 +1235,7 @@ export class FirestoreRestGovernancePersistenceAdapter
       companyId: ctx.companyId,
       configs,
       policyHistory,
+      agentPermissions,
       emergencyStopState: stopRes.state,
       approvals,
       taskWriteCounts,
@@ -1298,6 +1352,63 @@ export class FirestoreRestGovernancePersistenceAdapter
 
     if (!commitRes.ok) {
       throw new Error(commitRes.error || 'Failed to persist agent policy to Firestore.');
+    }
+  }
+
+  async getAgentPermissionPolicy(
+    ctx: GovernanceCallerContext
+  ): Promise<CompanyAgentPermissionPolicy> {
+    const res = await this.getDoc(
+      `companies/${ctx.companyId}/${PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentGovernance}/agentPermissions`,
+      ctx.bearerToken
+    );
+    if (!res.exists) {
+      return buildDefaultCompanyAgentPermissionPolicy(
+        ctx.companyId,
+        new Date(this.nowMs()).toISOString()
+      );
+    }
+    return normalizeCompanyAgentPermissionPolicy(
+      ctx.companyId,
+      decodeFirestoreDoc(res.doc)
+    );
+  }
+
+  async saveAgentPermissionPolicy(
+    ctx: GovernanceCallerContext,
+    policy: CompanyAgentPermissionPolicy,
+    auditEntry: AgentAuditEntry
+  ): Promise<void> {
+    const permName = this.docResourceName(
+      `companies/${ctx.companyId}/${PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentGovernance}/agentPermissions`
+    );
+    const auditName = this.docResourceName(
+      `companies/${ctx.companyId}/${PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentSecurityAudit}/${auditEntry.id}`
+    );
+
+    const commitRes = await this.commitWrites(
+      [
+        {
+          update: {
+            name: permName,
+            fields: encodeFirestoreFields({ ...policy }),
+          },
+        },
+        {
+          update: {
+            name: auditName,
+            fields: encodeFirestoreFields({ ...auditEntry }),
+          },
+          currentDocument: { exists: false },
+        },
+      ],
+      ctx.bearerToken
+    );
+
+    if (!commitRes.ok) {
+      throw new Error(
+        commitRes.error || 'Failed to persist agent permission policy to Firestore.'
+      );
     }
   }
 

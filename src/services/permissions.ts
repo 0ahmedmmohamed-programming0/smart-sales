@@ -86,16 +86,57 @@ export function canManagePlatformMarketplace(role: UserRole): boolean {
   return role === 'super_admin';
 }
 
-export function canViewAgents(_role: UserRole): boolean {
-  return true;
+import type {
+  CompanyAgentPermissionPolicy,
+  EffectiveAgentPermissions,
+  UnifiedAgentId,
+} from './agents/agentAuthorization.ts';
+import { authorizeAgentAccess } from './agents/agentAuthorization.ts';
+
+export function canRunAgents(
+  role: UserRole,
+  options?: {
+    uid?: string;
+    companyId?: string;
+    agentId?: UnifiedAgentId;
+    policy?: CompanyAgentPermissionPolicy | null;
+    effectivePermissions?: EffectiveAgentPermissions | null;
+    delegated?: boolean;
+  }
+): boolean {
+  if (role === 'super_admin' && !options?.delegated) {
+    return false;
+  }
+  if (options?.agentId) {
+    if (options.effectivePermissions) {
+      return Boolean(options.effectivePermissions.allowedAgents[options.agentId]);
+    }
+    if (options.uid && options.companyId) {
+      return authorizeAgentAccess({
+        uid: options.uid,
+        role,
+        companyId: options.companyId,
+        isSuperAdmin: role === 'super_admin',
+        delegated: options.delegated,
+        agentId: options.agentId,
+        policy: options.policy,
+      }).allowed;
+    }
+    return false;
+  }
+  return (
+    role === 'company_admin' ||
+    role === 'sales_manager' ||
+    role === 'sales_rep' ||
+    (role === 'super_admin' && Boolean(options?.delegated))
+  );
 }
 
-export function canRunAgents(_role: UserRole): boolean {
-  return true;
-}
-
-export function canConfigureAgents(role: UserRole): boolean {
-  return role === 'super_admin' || role === 'company_admin' || role === 'sales_manager';
+export function canConfigureAgents(role: UserRole, delegated = false): boolean {
+  if (role === 'super_admin') {
+    return delegated === true;
+  }
+  return role === 'company_admin' || role === 'sales_manager';
 }
 
 export function canApproveAgentAction(params: {

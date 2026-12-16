@@ -16,6 +16,8 @@ import type {
   AgentToolId,
 } from '../../types/agents.ts';
 import { canAssignLead, canEditLead, canViewAllCompanyLeads } from '../permissions.ts';
+import { authorizeAgentAccess } from './agentAuthorization.ts';
+import type { CompanyAgentPermissionPolicy } from './agentAuthorization.ts';
 import { AGENT_DEFINITIONS } from './agentCatalog.ts';
 import { canonicalJsonStringify, sha256Hex } from './hash.ts';
 import { inspectAndSanitizeUntrustedText } from './promptGuard.ts';
@@ -377,12 +379,35 @@ export function createAuthorizedToolRunner(params: {
   runtime: AgentRuntimeDataBundle;
   scoped: ScopedAgentContext;
   toolLogs: AgentToolCallLog[];
+  permissionPolicy?: CompanyAgentPermissionPolicy | null;
+  delegated?: boolean;
 }) {
-  const { agentId, config, runtime, scoped, toolLogs } = params;
+  const { agentId, config, runtime, scoped, toolLogs, permissionPolicy, delegated } = params;
   const def = AGENT_DEFINITIONS[agentId];
 
   const assertAuthorized = (toolId: AgentToolId): AgentToolDefinition => {
     const started = Date.now();
+    const agentAuth = authorizeAgentAccess({
+      uid: runtime.viewerUid,
+      role: runtime.viewerRole,
+      companyId: runtime.companyId,
+      targetCompanyId: scoped.companyId,
+      isSuperAdmin: runtime.viewerRole === 'super_admin',
+      delegated,
+      agentId,
+      policy: permissionPolicy,
+    });
+    if (!agentAuth.allowed) {
+      throw new AgentSecurityError({
+        code:
+          agentAuth.code === 'TENANT_ISOLATION_VIOLATION'
+            ? 'TENANT_ISOLATION_VIOLATION'
+            : 'PERMISSION_DENIED',
+        agentId,
+        message: agentAuth.reason,
+      });
+    }
+
     const tool = AGENT_TOOL_REGISTRY[toolId];
     if (!tool) {
       throw new AgentSecurityError({

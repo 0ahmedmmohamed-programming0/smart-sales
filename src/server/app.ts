@@ -6,6 +6,7 @@ import type { Express, NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import {
   createAgentApiRouter,
+  isWrongBackendFirebaseProject,
   resolveHmacKeyRing,
   validateFirebaseProjectAlignment,
 } from './agentGovernance.ts';
@@ -199,12 +200,24 @@ export async function createProductionApp(
     backendProjectId: options.agentOptions?.projectId,
     clientProjectId: options.agentOptions?.clientProjectId,
     enforceIntendedProject: options.agentOptions?.enforceIntendedProject,
+    distDir: options.distDir,
   });
   if (!alignment.aligned && alignment.mismatchReason) {
     console.warn(
       `[AgentGovernance] Firebase Project Alignment Warning: ${alignment.mismatchReason}`
     );
   }
+  const enforceIntended =
+    options.agentOptions?.enforceIntendedProject ??
+    options.agentOptions?.projectId === undefined;
+  const wrongBackendProject = isWrongBackendFirebaseProject(
+    alignment,
+    enforceIntended
+  );
+  const effectiveBackendProjectId = wrongBackendProject
+    ? ''
+    : alignment.backendProjectId;
+
   const hmacStatus = resolveHmacKeyRing({
     hmacSecret: options.agentOptions?.hmacSecret,
     previousHmacSecrets: options.agentOptions?.previousHmacSecrets,
@@ -220,17 +233,18 @@ export async function createProductionApp(
 
   const delegationStore: PlatformDelegationStore =
     options.delegationStore ??
-    (alignment.aligned && alignment.backendProjectId
+    (alignment.aligned && effectiveBackendProjectId
       ? new AdminSdkPlatformDelegationStore({
-          projectId: alignment.backendProjectId,
+          projectId: effectiveBackendProjectId,
           databaseId: DEFAULT_FIRESTORE_DATABASE_ID,
           firestoreClient: options.firestoreClient,
           nowMs: sharedNowMs,
         })
       : isProduction && !options.agentOptions?.persistenceAdapter
         ? new AdminSdkPlatformDelegationStore({
-            projectId: '',
+            projectId: effectiveBackendProjectId,
             databaseId: DEFAULT_FIRESTORE_DATABASE_ID,
+            firestoreClient: options.firestoreClient,
             nowMs: sharedNowMs,
           })
         : new InMemoryPlatformDelegationStore({ nowMs: sharedNowMs }));
@@ -253,7 +267,7 @@ export async function createProductionApp(
     options.rateLimiter ??
     (useDurableRateLimiter
       ? new FirestoreRateLimiter({
-          projectId: alignment.aligned ? alignment.backendProjectId : '',
+          projectId: effectiveBackendProjectId,
           databaseId: DEFAULT_FIRESTORE_DATABASE_ID,
           firestoreClient: sharedFirestoreClient,
           nowMs: sharedNowMs,

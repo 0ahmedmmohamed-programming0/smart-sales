@@ -16,6 +16,11 @@ import type {
   AutonomyLevel,
 } from '../types/agents.ts';
 import type { UserRole } from '../types/crm.ts';
+import type { CompanyAgentPermissionPolicy } from '../services/agents/agentAuthorization.ts';
+import {
+  buildDefaultCompanyAgentPermissionPolicy,
+  normalizeCompanyAgentPermissionPolicy,
+} from '../services/agents/agentAuthorization.ts';
 import { AGENT_DEFINITIONS } from '../services/agents/agentCatalog.ts';
 import {
   buildDefaultServerConfigs,
@@ -102,6 +107,23 @@ export interface AdminFirestoreLike {
   collectionGroup(collectionId: string): AdminQueryLike;
   runTransaction<T>(fn: (tx: AdminTransactionLike) => Promise<T>): Promise<T>;
   batch(): AdminBatchLike;
+}
+
+export async function loadCompanyAgentPermissionPolicyFromFirestore(
+  db: AdminFirestoreLike,
+  companyId: string,
+  nowIso = new Date().toISOString()
+): Promise<CompanyAgentPermissionPolicy> {
+  const safeCompanyId = assertValidFirestoreId(companyId, 'companyId');
+  const snap = await db
+    .doc(
+      `companies/${safeCompanyId}/${PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentGovernance}/agentPermissions`
+    )
+    .get();
+  if (!snap.exists) {
+    return buildDefaultCompanyAgentPermissionPolicy(safeCompanyId, nowIso);
+  }
+  return normalizeCompanyAgentPermissionPolicy(safeCompanyId, snap.data());
 }
 
 export function wrapFirebaseAdminFirestore(fsDb: Firestore): AdminFirestoreLike {
@@ -281,22 +303,61 @@ function isAlreadyExistsError(err: unknown): boolean {
   );
 }
 
-function isPermissionDeniedError(err: unknown): boolean {
+export function isPermissionDeniedError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const code = (err as { code?: unknown }).code;
-  const msg = err instanceof Error ? err.message : '';
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  const upper = msg.toUpperCase();
   return (
     code === 7 ||
     code === 'permission-denied' ||
-    msg.includes('PERMISSION_DENIED') ||
+    upper.includes('PERMISSION_DENIED') ||
+    msg.includes('Missing or insufficient permissions') ||
+    msg.includes('caller does not have permission') ||
     msg.includes('403')
   );
 }
 
-export function isMissingAdcError(err: unknown): boolean {
+export function isFirestoreNotFoundOrPreconditionError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as { code?: unknown }).code;
   const msg = err instanceof Error ? err.message : String(err ?? '');
+  const upper = msg.toUpperCase();
   return (
+    code === 5 ||
+    code === 'not-found' ||
+    code === 9 ||
+    code === 'failed-precondition' ||
+    upper.includes('NOT_FOUND') ||
+    upper.includes('FAILED_PRECONDITION')
+  );
+}
+
+export function isFirestoreContentionError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const code = (err as { code?: unknown }).code;
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  const upper = msg.toUpperCase();
+  return (
+    code === 10 ||
+    code === 'aborted' ||
+    upper.includes('ABORTED') ||
+    msg.toLowerCase().includes('too much contention')
+  );
+}
+
+export function isMissingAdcError(err: unknown): boolean {
+  const code =
+    err && typeof err === 'object' ? (err as { code?: unknown }).code : undefined;
+  const msg = err instanceof Error ? err.message : String(err ?? '');
+  const upper = msg.toUpperCase();
+  return (
+    code === 16 ||
+    code === 'unauthenticated' ||
+    upper.includes('UNAUTHENTICATED') ||
     msg.includes('Could not load the default credentials') ||
+    msg.includes('Could not refresh access token') ||
+    msg.includes('Error fetching access token') ||
     msg.includes('Unable to detect a Project Id') ||
     msg.includes('ENOTFOUND metadata.google.internal') ||
     msg.includes('MISSING_ADC')
@@ -608,6 +669,7 @@ export class AdminSdkGovernancePersistenceAdapter
 
       const [
         stopRes,
+        agentPermissions,
         policySnap,
         policyHistSnap,
         approvalSnap,
@@ -615,6 +677,7 @@ export class AdminSdkGovernancePersistenceAdapter
         taskSnap,
       ] = await Promise.all([
         this.getEmergencyStopState(ctx),
+        this.getAgentPermissionPolicy(ctx),
         db
           .collection(
             this.companyCollectionPath(
@@ -702,6 +765,7 @@ export class AdminSdkGovernancePersistenceAdapter
         companyId: ctx.companyId,
         configs,
         policyHistory,
+        agentPermissions,
         emergencyStopState: stopRes.state,
         approvals,
         taskWriteCounts,
@@ -710,6 +774,64 @@ export class AdminSdkGovernancePersistenceAdapter
       };
     } catch (err) {
       throw this.handleError(err, 'Unable to load company governance via Admin SDK.');
+    }
+  }
+
+  async getAgentPermissionPolicy(
+    ctx: GovernanceCallerContext
+  ): Promise<CompanyAgentPermissionPolicy> {
+    try {
+      const db = this.getDb();
+      const policy = await loadCompanyAgentPermissionPolicyFromFirestore(
+        db,
+        ctx.companyId,
+        new Date(this.nowMs()).toISOString()
+      );
+      this.recordSuccess();
+      return policy;
+    } catch (err) {
+      throw this.handleError(
+        err,
+        'Unable to load company agent permission policy via Admin SDK.'
+      );
+    }
+  }
+
+  async saveAgentPermissionPolicy(
+    ctx: GovernanceCallerContext,
+    policy: CompanyAgentPermissionPolicy,
+    auditEntry: AgentAuditEntry
+  ): Promise<void> {
+    try {
+      const db = this.getDb();
+      const batch = db.batch();
+      batch.set(
+        db.doc(
+          this.companyDocPath(
+            ctx.companyId,
+            PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentGovernance,
+            'agentPermissions'
+          )
+        ),
+        stripUndefinedFields({ ...policy })
+      );
+      batch.create(
+        db.doc(
+          this.companyDocPath(
+            ctx.companyId,
+            PROPOSED_FIRESTORE_SUBCOLLECTIONS.agentSecurityAudit,
+            auditEntry.id
+          )
+        ),
+        stripUndefinedFields({ ...auditEntry })
+      );
+      await batch.commit();
+      this.recordSuccess();
+    } catch (err) {
+      throw this.handleError(
+        err,
+        'Unable to persist company agent permission policy via Admin SDK.'
+      );
     }
   }
 

@@ -18,6 +18,7 @@ import {
   fetchCopilotMessages,
   sendCopilotChat,
 } from '../services/enterpriseApi';
+import type { EffectiveAgentPermissions } from '../services/agents/agentAuthorization';
 import type { NavRoute, UserRole } from '../types/crm';
 import type {
   CopilotConversation,
@@ -29,6 +30,7 @@ import { formatRelativeTime } from '../utils/formatters';
 interface AiWorkspacePageProps {
   currentUserRole: UserRole;
   companyName: string;
+  effectivePermissions?: EffectiveAgentPermissions | null;
   onNavigate: (route: NavRoute) => void;
   onNotify: (msg: string) => void;
 }
@@ -76,14 +78,23 @@ const ENTERPRISE_AGENTS: Array<{
 export function AiWorkspacePage({
   currentUserRole,
   companyName,
+  effectivePermissions,
   onNavigate,
   onNotify,
 }: AiWorkspacePageProps) {
-  const isAuthorized =
+  const isManagerOrAdmin =
     currentUserRole === 'company_admin' || currentUserRole === 'sales_manager';
 
+  const authorizedAgents = ENTERPRISE_AGENTS.filter((agent) => {
+    if (isManagerOrAdmin) return true;
+    if (currentUserRole === 'super_admin') return false;
+    return Boolean(effectivePermissions?.allowedAgents[agent.id]);
+  });
+
+  const isAuthorized = authorizedAgents.length > 0;
+
   const [selectedAgent, setSelectedAgent] = useState<EnterpriseAgentId>(
-    'sales_marketing_copilot'
+    authorizedAgents[0]?.id ?? 'sales_marketing_copilot'
   );
   const [conversations, setConversations] = useState<CopilotConversation[]>([]);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(
@@ -98,6 +109,15 @@ export function AiWorkspacePage({
   const [error, setError] = useState<string | null>(null);
 
   const threadEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (
+      authorizedAgents.length > 0 &&
+      !authorizedAgents.some((a) => a.id === selectedAgent)
+    ) {
+      setSelectedAgent(authorizedAgents[0].id);
+    }
+  }, [authorizedAgents, selectedAgent]);
 
   const loadThreads = useCallback(
     async (agent: EnterpriseAgentId) => {
@@ -136,15 +156,15 @@ export function AiWorkspacePage({
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8">
         <EmptyState
-          title="Manager or Admin Access Required"
-          description="The Enterprise AI Workspace (Meeting Coordinator, Sales & Marketing Copilot, and Sales Intelligence Agent) is restricted strictly to Company Admins and Sales Managers."
+          title="Explicit Agent Permission Required"
+          description="Enterprise AI Workspace agents are managed by your Company Admin. Request explicit agent access or contact your administrator."
         />
       </div>
     );
   }
 
   const activeAgentMeta =
-    ENTERPRISE_AGENTS.find((a) => a.id === selectedAgent) ?? ENTERPRISE_AGENTS[0];
+    authorizedAgents.find((a) => a.id === selectedAgent) ?? authorizedAgents[0];
 
   const handleSelectThread = async (convId: string) => {
     setActiveConversationId(convId);
@@ -233,9 +253,9 @@ export function AiWorkspacePage({
     >
       {error && <ErrorBanner message={error} onRetry={() => setError(null)} />}
 
-      {/* 3 Enterprise Agents Selector */}
+      {/* Permitted Enterprise Agents Selector */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {ENTERPRISE_AGENTS.map((agent) => {
+        {authorizedAgents.map((agent) => {
           const Icon = agent.icon;
           const active = agent.id === selectedAgent;
           return (

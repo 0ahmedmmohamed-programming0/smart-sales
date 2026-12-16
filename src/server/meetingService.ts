@@ -22,7 +22,7 @@ import type {
   ParsedMeetingDraft,
   SupportedLanguage,
 } from '../types/enterprise.ts';
-import type { Lead, TeamMember } from '../types/crm.ts';
+import type { Lead, TeamMember, UserRole } from '../types/crm.ts';
 
 export const DEFAULT_COMPANY_TIMEZONE = 'Africa/Cairo';
 
@@ -206,6 +206,7 @@ export async function parseNaturalLanguageMeeting(params: {
   prompt: string;
   timezone: string;
   actorUid: string;
+  actorRole?: UserRole;
   nowMs?: () => number;
   geminiApiKeyOverride?: string | null;
 }): Promise<ParsedMeetingDraft> {
@@ -219,8 +220,17 @@ export async function parseNaturalLanguageMeeting(params: {
     params.db.collection(`companies/${safeCompanyId}/leads`).limit(150).get(),
   ]);
 
-  const members = teamSnap.docs.map((d) => mapTeamMemberDoc(d.data() ?? {}, d.id));
-  const leads = leadsSnap.docs.map((d) => mapLeadDoc(d.data() ?? {}, d.id));
+  const rawMembers = teamSnap.docs.map((d) => mapTeamMemberDoc(d.data() ?? {}, d.id));
+  const rawLeads = leadsSnap.docs.map((d) => mapLeadDoc(d.data() ?? {}, d.id));
+  const isRep = params.actorRole === 'sales_rep';
+  const members = isRep
+    ? rawMembers.filter((m) => m.uid === params.actorUid)
+    : rawMembers;
+  const leads = isRep
+    ? rawLeads.filter(
+        (l) => l.assignedTo === params.actorUid || l.createdBy === params.actorUid
+      )
+    : rawLeads;
 
   const cleanPrompt = sanitizeForPrompt(params.prompt, 1200);
 

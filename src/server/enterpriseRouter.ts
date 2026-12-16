@@ -8,6 +8,7 @@ import {
 } from './adminGovernancePersistence.ts';
 import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import {
+  isWrongBackendFirebaseProject,
   resolveCallerMembershipFromFirestore,
   resolveFirebaseProjectId,
   validateFirebaseProjectAlignment,
@@ -17,7 +18,11 @@ import type { ServerCallerMembership, VerifiedCallerIdentity } from './agentGove
 import { AdminSdkPlatformDelegationStore } from './adminPlatformDelegation.ts';
 import { checkCompanyExistsViaAdminSdk } from './adminPlatformDelegation.ts';
 import { InMemoryPlatformDelegationStore } from './platformDelegation.ts';
-import type { PlatformDelegationStore } from './platformDelegation.ts';
+import type {
+  DelegatedOperation,
+  DelegatedResourceCategory,
+  PlatformDelegationStore,
+} from './platformDelegation.ts';
 import { FirestoreRateLimiter, InMemoryRateLimiter } from './rateLimiter.ts';
 import type { RateLimiter } from './rateLimiter.ts';
 import { GeminiUnavailableError } from './geminiClient.ts';
@@ -73,6 +78,9 @@ import type {
   MeetingType,
   ReportingPeriodPreset,
 } from '../types/enterprise.ts';
+import { authorizeAgentAccess } from '../services/agents/agentAuthorization.ts';
+import type { UnifiedAgentId } from '../services/agents/agentAuthorization.ts';
+import { loadCompanyAgentPermissionPolicyFromFirestore } from './adminGovernancePersistence.ts';
 
 export interface EnterpriseRouterOptions {
   isProduction?: boolean;
@@ -96,6 +104,9 @@ export interface EnterpriseRouterOptions {
     identity: VerifiedCallerIdentity;
     requestedCompanyId?: string;
     delegationId?: string;
+    resourceCategory?: DelegatedResourceCategory;
+    resourceId?: string;
+    operation?: DelegatedOperation;
   }) => Promise<ServerCallerMembership>;
   companyExistsFn?: (companyId: string) => Promise<boolean>;
 }
@@ -120,6 +131,9 @@ function extractCompanyIdHint(req: Request): string | undefined {
 }
 
 function isManagerOrAdmin(membership: ServerCallerMembership): boolean {
+  if (membership.isSuperAdmin || membership.role === 'super_admin') {
+    return Boolean(membership.delegated);
+  }
   return (
     membership.role === 'company_admin' ||
     membership.role === 'sales_manager'
@@ -133,10 +147,17 @@ function buildRouterSharedDeps(options: EnterpriseRouterOptions) {
     clientProjectId: options.clientProjectId,
     enforceIntendedProject: options.enforceIntendedProject,
   });
-  const projectId =
-    options.projectId?.trim() ||
-    alignment.backendProjectId ||
-    resolveFirebaseProjectId();
+  const enforceIntended =
+    options.enforceIntendedProject ?? options.projectId === undefined;
+  const wrongBackendProject = isWrongBackendFirebaseProject(
+    alignment,
+    enforceIntended
+  );
+  const projectId = wrongBackendProject
+    ? ''
+    : options.projectId?.trim() ||
+      alignment.backendProjectId ||
+      resolveFirebaseProjectId();
 
   const delegationStore: PlatformDelegationStore =
     options.delegationStore ??
@@ -215,6 +236,9 @@ function buildRouterSharedDeps(options: EnterpriseRouterOptions) {
     identity: VerifiedCallerIdentity;
     requestedCompanyId?: string;
     delegationId?: string;
+    resourceCategory?: DelegatedResourceCategory;
+    resourceId?: string;
+    operation?: DelegatedOperation;
   }): Promise<ServerCallerMembership> => {
     if (options.resolveMembershipFn) {
       return options.resolveMembershipFn(params);
@@ -224,6 +248,9 @@ function buildRouterSharedDeps(options: EnterpriseRouterOptions) {
       identity: params.identity,
       requestedCompanyId: params.requestedCompanyId,
       delegationId: params.delegationId,
+      resourceCategory: params.resourceCategory,
+      resourceId: params.resourceId,
+      operation: params.operation,
       delegationStore,
       companyExistsFn: defaultCompanyExistsFn,
       firestoreClient: sharedFirestoreClient,
@@ -265,7 +292,8 @@ function handleRouteError(res: Response, err: unknown, fallback = 'Request faile
     msg.startsWith('MEETING_NOT_FOUND:') ||
     msg.startsWith('MESSAGE_NOT_FOUND:') ||
     msg.startsWith('ACTION_NOT_FOUND:') ||
-    msg.startsWith('LEAD_NOT_FOUND:')
+    msg.startsWith('LEAD_NOT_FOUND:') ||
+    msg.startsWith('CONVERSATION_NOT_FOUND:')
   ) {
     res.status(404).json({ ok: false, code: msg.split(':')[0], error: msg });
     return;
@@ -279,12 +307,15 @@ function handleRouteError(res: Response, err: unknown, fallback = 'Request faile
   }
   if (
     msg.startsWith('TENANT_ISOLATION_VIOLATION:') ||
+    msg.startsWith('PERMISSION_DENIED:') ||
     msg.startsWith('DELEGATION_') ||
     msg.startsWith('NOT_PLATFORM_OWNER:') ||
     msg.includes('Cross-company') ||
     msg.includes('does not belong to') ||
     msg.includes('not a member') ||
-    msg.includes('membership')
+    msg.includes('not an active member') ||
+    msg.includes('membership') ||
+    msg.toLowerCase().includes('permission denied')
   ) {
     const code = msg.includes('Cross-company')
       ? 'TENANT_ISOLATION_VIOLATION'
@@ -297,13 +328,39 @@ function handleRouteError(res: Response, err: unknown, fallback = 'Request faile
   res.status(500).json({ ok: false, code: 'INTERNAL_ERROR', error: msg });
 }
 
+function handleMembershipError(res: Response, err: unknown) {
+  const msg = err instanceof Error ? err.message : 'Authorization failed.';
+  if (
+    msg.startsWith('ADMIN_SDK_UNAVAILABLE:') ||
+    msg.startsWith('DURABLE_PERSISTENCE_UNAVAILABLE:')
+  ) {
+    res.status(503).json({
+      ok: false,
+      code: 'DURABLE_PERSISTENCE_UNAVAILABLE',
+      error: msg,
+    });
+    return;
+  }
+  const codeMatch = msg.match(
+    /^(TENANT_ISOLATION_VIOLATION|PERMISSION_DENIED|DELEGATION_[A-Z_]+|TENANT_NOT_FOUND|NOT_PLATFORM_OWNER):/
+  );
+  const code = msg.includes('Cross-company')
+    ? 'TENANT_ISOLATION_VIOLATION'
+    : codeMatch?.[1] || 'PERMISSION_DENIED';
+  res.status(403).json({ ok: false, code, error: msg });
+}
+
 export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = {}) {
   const router = express.Router();
   router.use(express.json({ limit: '128kb' }));
   const deps = buildRouterSharedDeps(options);
   const maxPerMin = options.rateLimitMaxPerMinute ?? 60;
 
-  const authenticateManager = async (req: Request, res: Response) => {
+  const authenticateManager = async (
+    req: Request,
+    res: Response,
+    opts: { operation: DelegatedOperation; resourceId?: string } = { operation: 'read' }
+  ) => {
     let identity: VerifiedCallerIdentity;
     try {
       identity = await deps.verifyCaller(req);
@@ -346,9 +403,12 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
         identity,
         requestedCompanyId: extractCompanyIdHint(req),
         delegationId: extractDelegationId(req),
+        resourceCategory: 'workspace_settings',
+        resourceId: opts.resourceId,
+        operation: opts.operation,
       });
     } catch (err) {
-      handleRouteError(res, err, 'Authorization failed.');
+      handleMembershipError(res, err);
       return null;
     }
 
@@ -374,7 +434,7 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
   };
 
   router.get('/status', async (req: Request, res: Response) => {
-    const auth = await authenticateManager(req, res);
+    const auth = await authenticateManager(req, res, { operation: 'read' });
     if (!auth) return;
     try {
       const db = deps.getDb();
@@ -392,7 +452,7 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
   });
 
   router.post('/oauth/url', async (req: Request, res: Response) => {
-    const auth = await authenticateManager(req, res);
+    const auth = await authenticateManager(req, res, { operation: 'write' });
     if (!auth) return;
 
     const resolved = resolveGmailOAuthConfig(options.gmailOAuthConfigOverride, {
@@ -557,7 +617,7 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
   router.get('/oauth/callback/', handleOAuthCallback);
 
   router.post('/disconnect', async (req: Request, res: Response) => {
-    const auth = await authenticateManager(req, res);
+    const auth = await authenticateManager(req, res, { operation: 'write' });
     if (!auth) return;
     try {
       const db = deps.getDb();
@@ -586,7 +646,7 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
   });
 
   router.get('/queue', async (req: Request, res: Response) => {
-    const auth = await authenticateManager(req, res);
+    const auth = await authenticateManager(req, res, { operation: 'read' });
     if (!auth) return;
     try {
       const db = deps.getDb();
@@ -601,7 +661,10 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
   });
 
   router.post('/queue/:queueId/retry', async (req: Request, res: Response) => {
-    const auth = await authenticateManager(req, res);
+    const auth = await authenticateManager(req, res, {
+      operation: 'write',
+      resourceId: String(req.params.queueId ?? '').trim() || undefined,
+    });
     if (!auth) return;
     try {
       const db = deps.getDb();
@@ -663,7 +726,14 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   const authenticateCaller = async (
     req: Request,
     res: Response,
-    opts: { requireManagerOrAdmin: boolean; rateAction: string; maxRate?: number }
+    opts: {
+      requireManagerOrAdmin: boolean;
+      rateAction: string;
+      maxRate?: number;
+      resourceCategory: DelegatedResourceCategory;
+      resourceId?: string;
+      operation: DelegatedOperation;
+    }
   ) => {
     let identity: VerifiedCallerIdentity;
     try {
@@ -709,9 +779,12 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
         identity,
         requestedCompanyId: extractCompanyIdHint(req),
         delegationId: extractDelegationId(req),
+        resourceCategory: opts.resourceCategory,
+        resourceId: opts.resourceId,
+        operation: opts.operation,
       });
     } catch (err) {
-      handleRouteError(res, err, 'Authorization failed.');
+      handleMembershipError(res, err);
       return null;
     }
 
@@ -720,6 +793,16 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
         ok: false,
         code: 'PERMISSION_DENIED',
         error: 'Verified company membership is required.',
+      });
+      return null;
+    }
+
+    if ((membership.isSuperAdmin || membership.role === 'super_admin') && !membership.delegated) {
+      res.status(403).json({
+        ok: false,
+        code: 'DELEGATION_REQUIRED',
+        error:
+          'Platform Owner requires an active, company-scoped delegation grant to access tenant endpoints.',
       });
       return null;
     }
@@ -737,6 +820,81 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
     return { identity, membership };
   };
 
+  const authorizeEnterpriseAgent = async (
+    req: Request,
+    res: Response,
+    opts: {
+      agentId: UnifiedAgentId;
+      resourceCategory: DelegatedResourceCategory;
+      resourceId?: string;
+      operation: 'read' | 'write';
+      rateAction: string;
+      maxRate?: number;
+    }
+  ) => {
+    const auth = await authenticateCaller(req, res, {
+      requireManagerOrAdmin: false,
+      rateAction: opts.rateAction,
+      maxRate: opts.maxRate,
+      resourceCategory: opts.resourceCategory,
+      resourceId: opts.resourceId,
+      operation: opts.operation,
+    });
+    if (!auth) return null;
+
+    let db: AdminFirestoreLike;
+    try {
+      db = deps.getDb();
+    } catch (err) {
+      handleRouteError(res, err, 'Database unavailable.');
+      return null;
+    }
+
+    try {
+      const policy = await loadCompanyAgentPermissionPolicyFromFirestore(
+        db,
+        auth.membership.companyId,
+        new Date(deps.nowMs()).toISOString()
+      );
+      const decision = authorizeAgentAccess({
+        companyId: auth.membership.companyId,
+        role: auth.membership.role,
+        uid: auth.membership.uid,
+        agentId: opts.agentId,
+        isSuperAdmin: auth.membership.isSuperAdmin,
+        delegated: Boolean(auth.membership.delegated),
+        policy,
+      });
+      if (!decision.allowed) {
+        try {
+          await appendEnterpriseAuditEntry({
+            db,
+            companyId: auth.membership.companyId,
+            actorUid: auth.membership.uid,
+            actorName: auth.membership.fullName,
+            actorRole: auth.membership.role,
+            category: 'settings',
+            action: 'permission_denied',
+            details: `Blocked ${auth.membership.role} access to "${opts.agentId}": ${decision.reason}`,
+            nowMs: deps.nowMs,
+          });
+        } catch {
+          // Non-fatal
+        }
+        res.status(403).json({
+          ok: false,
+          code: decision.code || 'PERMISSION_DENIED',
+          error: decision.reason,
+        });
+        return null;
+      }
+      return { ...auth, db, policy };
+    } catch (err) {
+      handleRouteError(res, err, 'Failed to verify agent permissions.');
+      return null;
+    }
+  };
+
   // =========================================================================
   // Workspace Enterprise Settings (timezone & alert preferences)
   // =========================================================================
@@ -744,6 +902,8 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
     const auth = await authenticateCaller(req, res, {
       requireManagerOrAdmin: true,
       rateAction: 'enterprise_settings_read',
+      resourceCategory: 'workspace_settings',
+      operation: 'read',
     });
     if (!auth) return;
     try {
@@ -759,6 +919,8 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
     const auth = await authenticateCaller(req, res, {
       requireManagerOrAdmin: true,
       rateAction: 'enterprise_settings_write',
+      resourceCategory: 'workspace_settings',
+      operation: 'write',
     });
     if (!auth) return;
     if (auth.membership.role !== 'company_admin') {
@@ -804,28 +966,43 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   // Agent 1 — Meeting Coordinator
   // =========================================================================
   router.get('/meetings', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId: 'meeting_coordinator',
+      resourceCategory: 'crm_follow_ups',
+      operation: 'read',
       rateAction: 'enterprise_meetings_read',
     });
     if (!auth) return;
     try {
-      const db = deps.getDb();
+      const db = auth.db;
+      const isRep = auth.membership.role === 'sales_rep';
       const [meetings, team, gmailStatus, config] = await Promise.all([
         listCompanyMeetings({ db, companyId: auth.membership.companyId }),
         listCompanyTeamForMeetings(db, auth.membership.companyId),
-        getCompanyGmailStatus({
-          db,
-          companyId: auth.membership.companyId,
-          appUrlOverride: options.appUrl,
-          oauthConfigOverride: options.gmailOAuthConfigOverride,
-        }),
+        isRep
+          ? Promise.resolve({
+              connected: false,
+              configured: false,
+              provider: 'google_gmail' as const,
+            })
+          : getCompanyGmailStatus({
+              db,
+              companyId: auth.membership.companyId,
+              appUrlOverride: options.appUrl,
+              oauthConfigOverride: options.gmailOAuthConfigOverride,
+            }),
         getEnterpriseWorkspaceConfig(db, auth.membership.companyId),
       ]);
+      const visibleMeetings = isRep
+        ? meetings.filter((m) => m.assignedEmployeeUid === auth.membership.uid)
+        : meetings;
+      const visibleTeam = isRep
+        ? team.filter((m) => m.uid === auth.membership.uid)
+        : team;
       res.json({
         ok: true,
-        meetings,
-        teamMembers: team.map((m) => ({
+        meetings: visibleMeetings,
+        teamMembers: visibleTeam.map((m) => ({
           uid: m.uid,
           fullName: m.fullName,
           email: m.email,
@@ -841,8 +1018,10 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   });
 
   router.post('/meetings/parse', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId: 'meeting_coordinator',
+      resourceCategory: 'ai_synthesis',
+      operation: 'write',
       rateAction: 'enterprise_meetings_parse',
       maxRate: maxAiPerMin,
     });
@@ -858,7 +1037,7 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
         });
         return;
       }
-      const db = deps.getDb();
+      const db = auth.db;
       const config = await getEnterpriseWorkspaceConfig(db, auth.membership.companyId);
       const draft = await parseNaturalLanguageMeeting({
         db,
@@ -869,9 +1048,14 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
             ? body.timezone.trim()
             : config.timezone,
         actorUid: auth.membership.uid,
+        actorRole: auth.membership.role,
         nowMs: deps.nowMs,
         geminiApiKeyOverride: options.geminiApiKeyOverride,
       });
+      if (auth.membership.role === 'sales_rep') {
+        draft.matchedEmployeeUid = auth.membership.uid;
+        draft.matchedEmployeeName = auth.membership.fullName;
+      }
       res.json({ ok: true, draft });
     } catch (err) {
       handleRouteError(res, err);
@@ -879,8 +1063,10 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   });
 
   router.post('/meetings/check-conflicts', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId: 'meeting_coordinator',
+      resourceCategory: 'crm_follow_ups',
+      operation: 'read',
       rateAction: 'enterprise_meetings_conflict_check',
     });
     if (!auth) return;
@@ -895,20 +1081,25 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
         });
         return;
       }
-      const db = deps.getDb();
+      const db = auth.db;
+      const isRep = auth.membership.role === 'sales_rep';
       const [existingMeetings, config] = await Promise.all([
         listCompanyMeetings({ db, companyId: auth.membership.companyId }),
         getEnterpriseWorkspaceConfig(db, auth.membership.companyId),
       ]);
+      const scopedMeetings = isRep
+        ? existingMeetings.filter((m) => m.assignedEmployeeUid === auth.membership.uid)
+        : existingMeetings;
       const conflictInfo = checkMeetingConflicts({
-        existingMeetings,
+        existingMeetings: scopedMeetings,
         startAtIso,
         durationMinutes: Number(body.durationMinutes ?? 30),
         participantEmails: Array.isArray(body.participantEmails)
           ? (body.participantEmails as string[])
           : [],
-        assignedEmployeeUid:
-          typeof body.assignedEmployeeUid === 'string'
+        assignedEmployeeUid: isRep
+          ? auth.membership.uid
+          : typeof body.assignedEmployeeUid === 'string'
             ? body.assignedEmployeeUid
             : undefined,
         excludeMeetingId:
@@ -927,8 +1118,10 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   });
 
   router.post('/meetings', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId: 'meeting_coordinator',
+      resourceCategory: 'crm_follow_ups',
+      operation: 'write',
       rateAction: 'enterprise_meetings_write',
     });
     if (!auth) return;
@@ -947,7 +1140,72 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
         });
         return;
       }
-      const db = deps.getDb();
+      const db = auth.db;
+      const leadId =
+        typeof body.leadId === 'string' && body.leadId ? body.leadId.trim() : undefined;
+
+      if (auth.membership.role === 'sales_rep') {
+        if (assignedEmployeeUid !== auth.membership.uid) {
+          res.status(403).json({
+            ok: false,
+            code: 'PERMISSION_DENIED',
+            error: 'Sales representatives may only schedule meetings assigned to themselves.',
+          });
+          return;
+        }
+        if (Boolean(body.sendEmailInvite)) {
+          res.status(403).json({
+            ok: false,
+            code: 'PERMISSION_DENIED',
+            error: 'Sales representatives cannot send company-wide Gmail meeting invitations.',
+          });
+          return;
+        }
+        if (typeof body.meetingId === 'string' && body.meetingId.trim()) {
+          const safeMeetingId = assertValidFirestoreId(body.meetingId.trim(), 'meetingId');
+          const mtgSnap = await db
+            .doc(`companies/${auth.membership.companyId}/meetings/${safeMeetingId}`)
+            .get();
+          if (
+            mtgSnap.exists &&
+            String((mtgSnap.data() ?? {}).assignedEmployeeUid ?? '') !== auth.membership.uid
+          ) {
+            res.status(403).json({
+              ok: false,
+              code: 'PERMISSION_DENIED',
+              error: 'Sales representatives may only modify their own meetings.',
+            });
+            return;
+          }
+        }
+        if (leadId) {
+          const safeLeadId = assertValidFirestoreId(leadId, 'leadId');
+          const leadSnap = await db
+            .doc(`companies/${auth.membership.companyId}/leads/${safeLeadId}`)
+            .get();
+          if (!leadSnap.exists) {
+            res.status(404).json({
+              ok: false,
+              code: 'LEAD_NOT_FOUND',
+              error: 'Lead record was not found.',
+            });
+            return;
+          }
+          const leadData = leadSnap.data() ?? {};
+          if (
+            String(leadData.assignedTo ?? '') !== auth.membership.uid &&
+            String(leadData.createdBy ?? '') !== auth.membership.uid
+          ) {
+            res.status(403).json({
+              ok: false,
+              code: 'TENANT_ISOLATION_VIOLATION',
+              error: 'Sales representatives may only schedule meetings for their own leads.',
+            });
+            return;
+          }
+        }
+      }
+
       const config = await getEnterpriseWorkspaceConfig(db, auth.membership.companyId);
       const result = await createOrUpdateMeeting({
         db,
@@ -969,12 +1227,13 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
               : config.timezone,
           locationOrLink:
             typeof body.locationOrLink === 'string' ? body.locationOrLink : undefined,
-          leadId: typeof body.leadId === 'string' && body.leadId ? body.leadId : undefined,
+          leadId,
           assignedEmployeeUid,
           participants: Array.isArray(body.participants)
             ? (body.participants as MeetingParticipant[])
             : undefined,
-          sendEmailInvite: Boolean(body.sendEmailInvite),
+          sendEmailInvite:
+            auth.membership.role === 'sales_rep' ? false : Boolean(body.sendEmailInvite),
           allowOverlapOverride: Boolean(body.allowOverlapOverride),
         },
         oauthConfigOverride: options.gmailOAuthConfigOverride,
@@ -1007,21 +1266,55 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   });
 
   router.post('/meetings/:meetingId/cancel', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId: 'meeting_coordinator',
+      resourceCategory: 'crm_follow_ups',
+      resourceId: String(req.params.meetingId ?? '').trim() || undefined,
+      operation: 'write',
       rateAction: 'enterprise_meetings_write',
     });
     if (!auth) return;
     try {
       const body = (req.body ?? {}) as Record<string, unknown>;
-      const db = deps.getDb();
+      const db = auth.db;
+      const safeMeetingId = assertValidFirestoreId(String(req.params.meetingId ?? ''), 'meetingId');
+      if (auth.membership.role === 'sales_rep') {
+        if (Boolean(body.sendCancelEmail)) {
+          res.status(403).json({
+            ok: false,
+            code: 'PERMISSION_DENIED',
+            error: 'Sales representatives cannot send company Gmail cancellation notices.',
+          });
+          return;
+        }
+        const mtgSnap = await db
+          .doc(`companies/${auth.membership.companyId}/meetings/${safeMeetingId}`)
+          .get();
+        if (!mtgSnap.exists) {
+          res.status(404).json({
+            ok: false,
+            code: 'MEETING_NOT_FOUND',
+            error: 'Meeting record not found.',
+          });
+          return;
+        }
+        if (String((mtgSnap.data() ?? {}).assignedEmployeeUid ?? '') !== auth.membership.uid) {
+          res.status(403).json({
+            ok: false,
+            code: 'PERMISSION_DENIED',
+            error: 'Sales representatives may only cancel their own meetings.',
+          });
+          return;
+        }
+      }
       const result = await cancelCompanyMeeting({
         db,
         companyId: auth.membership.companyId,
-        meetingId: String(req.params.meetingId ?? ''),
+        meetingId: safeMeetingId,
         actorUid: auth.membership.uid,
         actorName: auth.membership.fullName,
-        sendCancelEmail: Boolean(body.sendCancelEmail),
+        sendCancelEmail:
+          auth.membership.role === 'sales_rep' ? false : Boolean(body.sendCancelEmail),
         reason: typeof body.reason === 'string' ? body.reason : undefined,
         oauthConfigOverride: options.gmailOAuthConfigOverride,
         fetchFn: options.fetchFn,
@@ -1046,8 +1339,11 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   });
 
   router.post('/meetings/:meetingId/outcome', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId: 'meeting_coordinator',
+      resourceCategory: 'crm_follow_ups',
+      resourceId: String(req.params.meetingId ?? '').trim() || undefined,
+      operation: 'write',
       rateAction: 'enterprise_meetings_write',
     });
     if (!auth) return;
@@ -1062,11 +1358,33 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
         });
         return;
       }
-      const db = deps.getDb();
+      const db = auth.db;
+      const safeMeetingId = assertValidFirestoreId(String(req.params.meetingId ?? ''), 'meetingId');
+      if (auth.membership.role === 'sales_rep') {
+        const mtgSnap = await db
+          .doc(`companies/${auth.membership.companyId}/meetings/${safeMeetingId}`)
+          .get();
+        if (!mtgSnap.exists) {
+          res.status(404).json({
+            ok: false,
+            code: 'MEETING_NOT_FOUND',
+            error: 'Meeting record not found.',
+          });
+          return;
+        }
+        if (String((mtgSnap.data() ?? {}).assignedEmployeeUid ?? '') !== auth.membership.uid) {
+          res.status(403).json({
+            ok: false,
+            code: 'PERMISSION_DENIED',
+            error: 'Sales representatives may only record outcomes for their own meetings.',
+          });
+          return;
+        }
+      }
       const result = await recordMeetingOutcomeAndFollowUp({
         db,
         companyId: auth.membership.companyId,
-        meetingId: String(req.params.meetingId ?? ''),
+        meetingId: safeMeetingId,
         actorUid: auth.membership.uid,
         actorName: auth.membership.fullName,
         attendance:
@@ -1106,22 +1424,55 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   // =========================================================================
   // Agent 2 — Sales & Marketing Copilot & Unified AI Workspace Threads
   // =========================================================================
+  const parseEnterpriseAgentId = (
+    raw: unknown,
+    fallback: EnterpriseAgentId | null = 'sales_marketing_copilot'
+  ): EnterpriseAgentId | null => {
+    if (raw === undefined || raw === null || raw === '') {
+      return fallback;
+    }
+    if (
+      raw === 'sales_marketing_copilot' ||
+      raw === 'meeting_coordinator' ||
+      raw === 'sales_intelligence'
+    ) {
+      return raw;
+    }
+    return null;
+  };
+
   router.get('/copilot/conversations', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const requestedAgentId = parseEnterpriseAgentId(
+      req.query.agentId,
+      'sales_marketing_copilot'
+    );
+    if (!requestedAgentId) {
+      res.status(400).json({
+        ok: false,
+        code: 'INVALID_AGENT',
+        error: 'Unknown or unsupported AI agent identifier.',
+      });
+      return;
+    }
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId: requestedAgentId,
+      resourceCategory: 'ai_synthesis',
+      operation: 'read',
       rateAction: 'enterprise_copilot_read',
     });
     if (!auth) return;
     try {
-      const db = deps.getDb();
+      const db = auth.db;
       const agentId =
-        typeof req.query.agentId === 'string'
-          ? (req.query.agentId as EnterpriseAgentId)
+        typeof req.query.agentId === 'string' && req.query.agentId
+          ? requestedAgentId
           : undefined;
       const conversations = await listCopilotConversations({
         db,
         companyId: auth.membership.companyId,
         agentId,
+        viewerUid: auth.membership.uid,
+        viewerRole: auth.membership.role,
       });
       res.json({ ok: true, conversations });
     } catch (err) {
@@ -1132,17 +1483,69 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   router.get(
     '/copilot/conversations/:conversationId/messages',
     async (req: Request, res: Response) => {
+      const rawConvId = String(req.params.conversationId ?? '').trim();
       const auth = await authenticateCaller(req, res, {
-        requireManagerOrAdmin: true,
+        requireManagerOrAdmin: false,
         rateAction: 'enterprise_copilot_read',
+        resourceCategory: 'ai_synthesis',
+        resourceId: rawConvId || undefined,
+        operation: 'read',
       });
       if (!auth) return;
       try {
         const db = deps.getDb();
+        const safeConvId = assertValidFirestoreId(rawConvId, 'conversationId');
+        const convSnap = await db
+          .doc(`companies/${auth.membership.companyId}/aiConversations/${safeConvId}`)
+          .get();
+        if (!convSnap.exists) {
+          res.status(404).json({
+            ok: false,
+            code: 'CONVERSATION_NOT_FOUND',
+            error: 'AI conversation was not found in this company workspace.',
+          });
+          return;
+        }
+        const rawAgentId = String((convSnap.data() ?? {}).agentId ?? '');
+        const targetAgentId = parseEnterpriseAgentId(rawAgentId, null);
+        if (!targetAgentId) {
+          res.status(403).json({
+            ok: false,
+            code: 'PERMISSION_DENIED',
+            error: 'Conversation agent metadata is missing or invalid; access failed closed.',
+          });
+          return;
+        }
+
+        const policy = await loadCompanyAgentPermissionPolicyFromFirestore(
+          db,
+          auth.membership.companyId,
+          new Date(deps.nowMs()).toISOString()
+        );
+        const decision = authorizeAgentAccess({
+          companyId: auth.membership.companyId,
+          role: auth.membership.role,
+          uid: auth.membership.uid,
+          agentId: targetAgentId,
+          isSuperAdmin: auth.membership.isSuperAdmin,
+          delegated: Boolean(auth.membership.delegated),
+          policy,
+        });
+        if (!decision.allowed) {
+          res.status(403).json({
+            ok: false,
+            code: decision.code || 'PERMISSION_DENIED',
+            error: decision.reason,
+          });
+          return;
+        }
+
         const messages = await listConversationMessages({
           db,
           companyId: auth.membership.companyId,
-          conversationId: String(req.params.conversationId ?? ''),
+          conversationId: safeConvId,
+          viewerUid: auth.membership.uid,
+          viewerRole: auth.membership.role,
         });
         res.json({ ok: true, messages });
       } catch (err) {
@@ -1152,14 +1555,30 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   );
 
   router.post('/copilot/chat', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const agentId = parseEnterpriseAgentId(body.agentId, 'sales_marketing_copilot');
+    if (!agentId) {
+      res.status(400).json({
+        ok: false,
+        code: 'INVALID_AGENT',
+        error: 'Unknown or unsupported AI agent identifier.',
+      });
+      return;
+    }
+
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId,
+      resourceCategory: 'ai_synthesis',
+      resourceId:
+        typeof body.conversationId === 'string' && body.conversationId.trim()
+          ? body.conversationId.trim()
+          : undefined,
+      operation: 'write',
       rateAction: 'enterprise_copilot_chat',
       maxRate: maxAiPerMin,
     });
     if (!auth) return;
     try {
-      const body = (req.body ?? {}) as Record<string, unknown>;
       const message = typeof body.message === 'string' ? body.message.trim() : '';
       if (!message) {
         res.status(400).json({
@@ -1169,19 +1588,27 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
         });
         return;
       }
-      const agentId: EnterpriseAgentId =
-        body.agentId === 'meeting_coordinator' || body.agentId === 'sales_intelligence'
-          ? body.agentId
-          : 'sales_marketing_copilot';
 
-      const db = deps.getDb();
+      const db = auth.db;
+      const meetingDecision =
+        agentId === 'meeting_coordinator'
+          ? { allowed: true }
+          : authorizeAgentAccess({
+              companyId: auth.membership.companyId,
+              role: auth.membership.role,
+              uid: auth.membership.uid,
+              agentId: 'meeting_coordinator',
+              isSuperAdmin: auth.membership.isSuperAdmin,
+              delegated: Boolean(auth.membership.delegated),
+              policy: auth.policy,
+            });
       const config = await getEnterpriseWorkspaceConfig(db, auth.membership.companyId);
       const result = await sendEnterpriseCopilotTurn({
         db,
         companyId: auth.membership.companyId,
         actorUid: auth.membership.uid,
         actorName: auth.membership.fullName,
-        actorRole: auth.membership.role as 'company_admin' | 'sales_manager',
+        actorRole: auth.membership.role,
         agentId,
         conversationId:
           typeof body.conversationId === 'string' && body.conversationId
@@ -1189,6 +1616,7 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
             : undefined,
         message,
         timezone: config.timezone,
+        allowScheduleMeeting: meetingDecision.allowed,
         nowMs: deps.nowMs,
         geminiApiKeyOverride: options.geminiApiKeyOverride,
       });
@@ -1213,14 +1641,139 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   });
 
   router.post('/copilot/confirm-action', async (req: Request, res: Response) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const rawConvId = String(body.conversationId ?? '').trim();
+    const rawMsgId = String(body.messageId ?? '').trim();
+    const rawActionId = String(body.actionId ?? '').trim();
     const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+      requireManagerOrAdmin: false,
       rateAction: 'enterprise_copilot_confirm',
+      resourceCategory: 'ai_synthesis',
+      resourceId: rawConvId || undefined,
+      operation: 'write',
     });
     if (!auth) return;
+    if (!rawConvId || !rawMsgId || !rawActionId) {
+      res.status(400).json({
+        ok: false,
+        code: 'INVALID_ACTION_INPUT',
+        error: 'conversationId, messageId, and actionId are required.',
+      });
+      return;
+    }
     try {
-      const body = (req.body ?? {}) as Record<string, unknown>;
       const db = deps.getDb();
+      const safeConvId = assertValidFirestoreId(rawConvId, 'conversationId');
+      const safeMsgId = assertValidFirestoreId(rawMsgId, 'messageId');
+      const convSnap = await db
+        .doc(`companies/${auth.membership.companyId}/aiConversations/${safeConvId}`)
+        .get();
+      if (!convSnap.exists) {
+        res.status(404).json({
+          ok: false,
+          code: 'CONVERSATION_NOT_FOUND',
+          error: 'AI conversation was not found in this company workspace.',
+        });
+        return;
+      }
+      const targetAgentId = parseEnterpriseAgentId(
+        (convSnap.data() ?? {}).agentId,
+        null
+      );
+      if (!targetAgentId) {
+        res.status(403).json({
+          ok: false,
+          code: 'PERMISSION_DENIED',
+          error: 'Conversation agent metadata is missing or invalid; access failed closed.',
+        });
+        return;
+      }
+
+      const policy = await loadCompanyAgentPermissionPolicyFromFirestore(
+        db,
+        auth.membership.companyId,
+        new Date(deps.nowMs()).toISOString()
+      );
+      const decision = authorizeAgentAccess({
+        companyId: auth.membership.companyId,
+        role: auth.membership.role,
+        uid: auth.membership.uid,
+        agentId: targetAgentId,
+        isSuperAdmin: auth.membership.isSuperAdmin,
+        delegated: Boolean(auth.membership.delegated),
+        policy,
+      });
+      if (!decision.allowed) {
+        res.status(403).json({
+          ok: false,
+          code: decision.code || 'PERMISSION_DENIED',
+          error: decision.reason,
+        });
+        return;
+      }
+
+      const msgSnap = await db
+        .doc(`companies/${auth.membership.companyId}/aiConversations/${safeConvId}/messages/${safeMsgId}`)
+        .get();
+      if (!msgSnap.exists) {
+        res.status(404).json({
+          ok: false,
+          code: 'MESSAGE_NOT_FOUND',
+          error: 'Copilot message was not found.',
+        });
+        return;
+      }
+      const proposedList = Array.isArray((msgSnap.data() ?? {}).proposedActions)
+        ? ((msgSnap.data() ?? {}).proposedActions as Array<{ id?: string; kind?: string }>)
+        : [];
+      const targetAction = proposedList.find((a) => a.id === rawActionId);
+      if (!targetAction) {
+        res.status(404).json({
+          ok: false,
+          code: 'ACTION_NOT_FOUND',
+          error: 'Proposed action was not found.',
+        });
+        return;
+      }
+
+      const meetingDecision =
+        targetAgentId === 'meeting_coordinator'
+          ? { allowed: true }
+          : authorizeAgentAccess({
+              companyId: auth.membership.companyId,
+              role: auth.membership.role,
+              uid: auth.membership.uid,
+              agentId: 'meeting_coordinator',
+              isSuperAdmin: auth.membership.isSuperAdmin,
+              delegated: Boolean(auth.membership.delegated),
+              policy,
+            });
+      if (targetAction.kind === 'schedule_meeting' && !meetingDecision.allowed) {
+        try {
+          await appendEnterpriseAuditEntry({
+            db,
+            companyId: auth.membership.companyId,
+            actorUid: auth.membership.uid,
+            actorName: auth.membership.fullName,
+            actorRole: auth.membership.role,
+            category: 'copilot',
+            action: 'permission_denied',
+            details: `Blocked ${auth.membership.role} Copilot confirm-action schedule_meeting without Meeting Coordinator grant.`,
+            targetId: rawActionId,
+            nowMs: deps.nowMs,
+          });
+        } catch {
+          // Non-fatal
+        }
+        res.status(403).json({
+          ok: false,
+          code: 'PERMISSION_DENIED',
+          error:
+            'Scheduling meetings via Copilot confirmation requires explicit Meeting Coordinator agent permission.',
+        });
+        return;
+      }
+
       const config = await getEnterpriseWorkspaceConfig(db, auth.membership.companyId);
       const result = await executeConfirmedCopilotAction({
         db,
@@ -1228,9 +1781,11 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
         actorUid: auth.membership.uid,
         actorName: auth.membership.fullName,
         actorEmail: auth.identity.email,
-        conversationId: String(body.conversationId ?? ''),
-        messageId: String(body.messageId ?? ''),
-        actionId: String(body.actionId ?? ''),
+        actorRole: auth.membership.role,
+        canScheduleMeeting: meetingDecision.allowed,
+        conversationId: safeConvId,
+        messageId: safeMsgId,
+        actionId: rawActionId,
         timezone: config.timezone,
         nowMs: deps.nowMs,
       });
@@ -1258,13 +1813,15 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   // Agent 3 — Sales Intelligence, Daily Briefing, Smart Alerts & NL Query
   // =========================================================================
   router.get('/intelligence/report', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId: 'sales_intelligence',
+      resourceCategory: 'crm_leads',
+      operation: 'read',
       rateAction: 'enterprise_intelligence_report',
     });
     if (!auth) return;
     try {
-      const db = deps.getDb();
+      const db = auth.db;
       const rawPeriod = String(req.query.period ?? '30d');
       const period: ReportingPeriodPreset =
         rawPeriod === 'today' ||
@@ -1279,7 +1836,7 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
         db,
         companyId: auth.membership.companyId,
         actorUid: auth.membership.uid,
-        actorRole: auth.membership.role as 'company_admin' | 'sales_manager',
+        actorRole: auth.membership.role,
         period,
         customStartIso:
           typeof req.query.startDate === 'string' ? req.query.startDate : undefined,
@@ -1294,18 +1851,20 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   });
 
   router.get('/briefings/daily', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId: 'sales_intelligence',
+      resourceCategory: 'ai_synthesis',
+      operation: 'read',
       rateAction: 'enterprise_daily_briefing',
     });
     if (!auth) return;
     try {
-      const db = deps.getDb();
+      const db = auth.db;
       const briefing = await generateDailySalesBriefing({
         db,
         companyId: auth.membership.companyId,
         actorUid: auth.membership.uid,
-        actorRole: auth.membership.role as 'company_admin' | 'sales_manager',
+        actorRole: auth.membership.role,
         nowMs: deps.nowMs,
         geminiApiKeyOverride: options.geminiApiKeyOverride,
       });
@@ -1316,8 +1875,10 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
   });
 
   router.post('/nl-query', async (req: Request, res: Response) => {
-    const auth = await authenticateCaller(req, res, {
-      requireManagerOrAdmin: true,
+    const auth = await authorizeEnterpriseAgent(req, res, {
+      agentId: 'sales_intelligence',
+      resourceCategory: 'ai_synthesis',
+      operation: 'write',
       rateAction: 'enterprise_nl_query',
       maxRate: maxAiPerMin,
     });
@@ -1334,12 +1895,12 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
         });
         return;
       }
-      const db = deps.getDb();
+      const db = auth.db;
       const result = await executeNlCrmQuery({
         db,
         companyId: auth.membership.companyId,
         actorUid: auth.membership.uid,
-        actorRole: auth.membership.role as 'company_admin' | 'sales_manager',
+        actorRole: auth.membership.role,
         queryText,
         offset: typeof body.offset === 'number' ? body.offset : 0,
         limit: typeof body.limit === 'number' ? body.limit : 20,
@@ -1357,6 +1918,8 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
     const auth = await authenticateCaller(req, res, {
       requireManagerOrAdmin: false,
       rateAction: 'enterprise_alerts_read',
+      resourceCategory: 'crm_follow_ups',
+      operation: 'read',
     });
     if (!auth) return;
     try {
@@ -1378,6 +1941,8 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
     const auth = await authenticateCaller(req, res, {
       requireManagerOrAdmin: false,
       rateAction: 'enterprise_alerts_write',
+      resourceCategory: 'crm_follow_ups',
+      operation: 'write',
     });
     if (!auth) return;
     try {
@@ -1402,6 +1967,8 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
     const auth = await authenticateCaller(req, res, {
       requireManagerOrAdmin: true,
       rateAction: 'enterprise_audit_read',
+      resourceCategory: 'agent_audit',
+      operation: 'read',
     });
     if (!auth) return;
     try {

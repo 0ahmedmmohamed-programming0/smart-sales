@@ -17,6 +17,7 @@ import {
 } from './promptGuard.ts';
 import { createAuthorizedToolRunner } from './toolRegistry.ts';
 import type { ScopedAgentContext } from './toolRegistry.ts';
+import type { CompanyAgentPermissionPolicy } from './agentAuthorization.ts';
 
 function tomorrowIsoDate(refDate = new Date()): string {
   const next = new Date(refDate.getTime() + 86_400_000);
@@ -75,8 +76,19 @@ export function runSpecializedAgent(params: {
   scoped: ScopedAgentContext;
   objective: string;
   targetLeadId?: string;
+  permissionPolicy?: CompanyAgentPermissionPolicy | null;
+  delegated?: boolean;
 }): AgentExecutionOutput {
-  const { agentId, config, runtime, scoped, objective, targetLeadId } = params;
+  const {
+    agentId,
+    config,
+    runtime,
+    scoped,
+    objective,
+    targetLeadId,
+    permissionPolicy,
+    delegated,
+  } = params;
   const def = AGENT_DEFINITIONS[agentId];
   const refDate = runtime.referenceDate ?? new Date();
   const toolCalls: AgentToolCallLog[] = [];
@@ -92,6 +104,8 @@ export function runSpecializedAgent(params: {
     runtime,
     scoped,
     toolLogs: toolCalls,
+    permissionPolicy,
+    delegated,
   });
 
   const allLeads =

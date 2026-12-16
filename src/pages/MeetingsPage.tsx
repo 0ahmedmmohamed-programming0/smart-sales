@@ -26,6 +26,7 @@ import {
   submitMeetingOutcome,
 } from '../services/enterpriseApi';
 import type { MeetingTeamMemberSummary } from '../services/enterpriseApi';
+import type { EffectiveAgentPermissions } from '../services/agents/agentAuthorization';
 import type { Lead, NavRoute, UserRole } from '../types/crm';
 import type {
   EmailQueueRecord,
@@ -41,6 +42,7 @@ interface MeetingsPageProps {
   currentUserUid: string;
   currentUserRole: UserRole;
   leads: Lead[];
+  effectivePermissions?: EffectiveAgentPermissions | null;
   onNavigate: (route: NavRoute) => void;
   onNotify: (msg: string) => void;
 }
@@ -65,11 +67,25 @@ export function MeetingsPage({
   currentUserUid,
   currentUserRole,
   leads,
+  effectivePermissions,
   onNavigate,
   onNotify,
 }: MeetingsPageProps) {
-  const isAuthorized =
+  const isManagerOrAdmin =
     currentUserRole === 'company_admin' || currentUserRole === 'sales_manager';
+  const isRep = currentUserRole === 'sales_rep';
+  const isAuthorized =
+    isManagerOrAdmin ||
+    (isRep && Boolean(effectivePermissions?.allowedAgents.meeting_coordinator));
+  const scopedLeads = useMemo(
+    () =>
+      isRep
+        ? leads.filter(
+            (l) => l.assignedTo === currentUserUid || l.createdBy === currentUserUid
+          )
+        : leads,
+    [isRep, leads, currentUserUid]
+  );
 
   const [tab, setTab] = useState<'upcoming' | 'history' | 'email-queue'>('upcoming');
   const [loading, setLoading] = useState(true);
@@ -127,14 +143,20 @@ export function MeetingsPage({
     try {
       const [ws, q] = await Promise.all([
         fetchCompanyMeetingsWorkspace(),
-        fetchGmailEmailQueue().catch(() => [] as EmailQueueRecord[]),
+        isManagerOrAdmin
+          ? fetchGmailEmailQueue().catch(() => [] as EmailQueueRecord[])
+          : Promise.resolve([] as EmailQueueRecord[]),
       ]);
       setMeetings(ws.meetings);
       setTeamMembers(ws.teamMembers);
       setGmailStatus(ws.gmailStatus);
       setTimezone(ws.timezone || 'Africa/Cairo');
       setEmailQueue(q);
-      if (
+      if (isRep) {
+        setAssignedEmployeeUid(currentUserUid);
+        setSendEmailInvite(false);
+        setSendCancelEmail(false);
+      } else if (
         ws.teamMembers.length > 0 &&
         !ws.teamMembers.some((m) => m.uid === assignedEmployeeUid)
       ) {
@@ -147,7 +169,7 @@ export function MeetingsPage({
     } finally {
       setLoading(false);
     }
-  }, [isAuthorized, assignedEmployeeUid]);
+  }, [isAuthorized, isManagerOrAdmin, isRep, currentUserUid, assignedEmployeeUid]);
 
   useEffect(() => {
     void loadWorkspace();
@@ -274,9 +296,9 @@ export function MeetingsPage({
         timezone,
         locationOrLink: locationOrLink.trim(),
         leadId: leadId || undefined,
-        assignedEmployeeUid,
+        assignedEmployeeUid: isRep ? currentUserUid : assignedEmployeeUid,
         participants: buildParticipantPayload(),
-        sendEmailInvite,
+        sendEmailInvite: isRep ? false : sendEmailInvite,
         allowOverlapOverride,
       });
 
@@ -349,7 +371,7 @@ export function MeetingsPage({
     try {
       await cancelMeeting({
         meetingId: cancelTarget.id,
-        sendCancelEmail,
+        sendCancelEmail: isRep ? false : sendCancelEmail,
         reason: cancelReason.trim() || undefined,
       });
       setCancelTarget(null);
@@ -393,22 +415,26 @@ export function MeetingsPage({
               Agent 1 · Meeting Coordinator ({timezone})
             </p>
             <p className="text-xs text-slate-500 truncate">
-              {gmailStatus?.connected
-                ? `Gmail OAuth Active · Sending .ics calendar invites from ${gmailStatus.connectedEmail}`
-                : gmailStatus?.status === 'reconnect_required'
-                  ? 'Gmail authorization expired — reconnect sender in Settings to deliver .ics invites'
-                  : 'Gmail sender not connected — meetings save to Firestore; connect Gmail in Settings for automatic .ics email delivery'}
+              {isRep
+                ? 'Personal meeting coordination scope — meetings save to Cloud Firestore (company Gmail integration reserved for Admins/Managers)'
+                : gmailStatus?.connected
+                  ? `Gmail OAuth Active · Sending .ics calendar invites from ${gmailStatus.connectedEmail}`
+                  : gmailStatus?.status === 'reconnect_required'
+                    ? 'Gmail authorization expired — reconnect sender in Settings to deliver .ics invites'
+                    : 'Gmail sender not connected — meetings save to Firestore; connect Gmail in Settings for automatic .ics email delivery'}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => onNavigate('settings')}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            {gmailStatus?.connected ? 'Gmail Settings' : 'Connect Gmail'}
-          </button>
+          {isManagerOrAdmin && (
+            <button
+              type="button"
+              onClick={() => onNavigate('settings')}
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              {gmailStatus?.connected ? 'Gmail Settings' : 'Connect Gmail'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => void loadWorkspace()}
@@ -583,7 +609,7 @@ export function MeetingsPage({
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
               >
                 <option value="">Internal / No Lead Linked</option>
-                {leads.map((l) => (
+                {scopedLeads.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.fullName} {l.accountName ? `(${l.accountName})` : ''}
                   </option>
@@ -677,15 +703,21 @@ export function MeetingsPage({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-            <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={sendEmailInvite}
-                onChange={(e) => setSendEmailInvite(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-blue-600"
-              />
-              Send Gmail .ics Calendar Invite to participants
-            </label>
+            {isManagerOrAdmin ? (
+              <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sendEmailInvite}
+                  onChange={(e) => setSendEmailInvite(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                />
+                Send Gmail .ics Calendar Invite to participants
+              </label>
+            ) : (
+              <span className="text-xs text-slate-500">
+                Scoped to your personal schedule (Gmail invite delivery is manager-only).
+              </span>
+            )}
 
             <div className="flex items-center gap-2">
               <button
@@ -716,7 +748,9 @@ export function MeetingsPage({
               [
                 { id: 'upcoming', label: `Upcoming (${upcomingMeetings.length})` },
                 { id: 'history', label: `History (${historyMeetings.length})` },
-                { id: 'email-queue', label: `Email Queue (${emailQueue.length})` },
+                ...(isManagerOrAdmin
+                  ? [{ id: 'email-queue' as const, label: `Email Queue (${emailQueue.length})` }]
+                  : []),
               ] as const
             ).map((t) => (
               <button
@@ -1018,15 +1052,17 @@ export function MeetingsPage({
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
           </div>
-          <label className="flex items-center gap-2 text-xs text-slate-700">
-            <input
-              type="checkbox"
-              checked={sendCancelEmail}
-              onChange={(e) => setSendCancelEmail(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-blue-600"
-            />
-            Send Gmail .ics Cancellation notice to participants
-          </label>
+          {isManagerOrAdmin && (
+            <label className="flex items-center gap-2 text-xs text-slate-700">
+              <input
+                type="checkbox"
+                checked={sendCancelEmail}
+                onChange={(e) => setSendCancelEmail(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-blue-600"
+              />
+              Send Gmail .ics Cancellation notice to participants
+            </label>
+          )}
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"

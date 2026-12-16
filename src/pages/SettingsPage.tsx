@@ -22,32 +22,52 @@ import {
   FIRESTORE_COLLECTIONS,
   getFirebaseIntegrationStatus,
 } from '../services/firebaseConfig';
+import {
+  UNIFIED_AGENT_AUTH_MATRIX,
+} from '../services/agents/agentAuthorization';
+import type {
+  CompanyAgentPermissionPolicy,
+  RepAgentPermissionOverride,
+  UnifiedAgentId,
+} from '../services/agents/agentAuthorization';
 import { canManageSettings } from '../services/permissions';
-import type { UserRole, WorkspaceSettings } from '../types/crm';
+import type { TeamMember, UserRole, WorkspaceSettings } from '../types/crm';
 import type {
   AlertPreferences,
+  EnterpriseAgentId,
   GmailIntegrationStatus,
 } from '../types/enterprise';
+
+const WORKSPACE_REP_GRANTABLE_AGENTS: readonly EnterpriseAgentId[] = [
+  'sales_marketing_copilot',
+  'sales_intelligence',
+  'meeting_coordinator',
+] as const;
 
 export type SettingsTabId =
   | 'workspace'
   | 'gmail'
   | 'automations'
   | 'integrations'
-  | 'marketplace'
-  | 'agents';
+  | 'marketplace';
 
 interface SettingsPageProps {
   companyId: string;
   settings: WorkspaceSettings;
   currentUserRole: UserRole;
+  teamMembers?: TeamMember[];
+  permissionPolicy?: CompanyAgentPermissionPolicy | null;
+  savingAgentPermissions?: boolean;
+  onUpdateAgentPermissionPolicy?: (updates: {
+    salesRepEnabledAgents?: UnifiedAgentId[];
+    repOverrides?: Record<string, RepAgentPermissionOverride>;
+  }) => Promise<void>;
   initialTab?: SettingsTabId;
   onSaveSettings: (updates: Partial<WorkspaceSettings>) => Promise<void>;
   onNotify?: (msg: string) => void;
   automationsSlot?: ReactNode;
   integrationsSlot?: ReactNode;
   marketplaceSlot?: ReactNode;
-  agentsSlot?: ReactNode;
 }
 
 const COMMON_TIMEZONES = [
@@ -65,18 +85,25 @@ export function SettingsPage({
   companyId,
   settings,
   currentUserRole,
+  teamMembers = [],
+  permissionPolicy = null,
+  savingAgentPermissions = false,
+  onUpdateAgentPermissionPolicy,
   initialTab = 'workspace',
   onSaveSettings,
   onNotify,
   automationsSlot,
   integrationsSlot,
   marketplaceSlot,
-  agentsSlot,
 }: SettingsPageProps) {
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [formState, setFormState] = useState<WorkspaceSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [draftRepOverrides, setDraftRepOverrides] = useState<
+    Record<string, RepAgentPermissionOverride>
+  >({});
+  const [workspacePermError, setWorkspacePermError] = useState<string | null>(null);
 
   const isManagerOrAdmin =
     currentUserRole === 'company_admin' || currentUserRole === 'sales_manager';
@@ -107,6 +134,10 @@ export function SettingsPage({
   useEffect(() => {
     setActiveTab(initialTab);
   }, [initialTab]);
+
+  useEffect(() => {
+    setDraftRepOverrides(permissionPolicy?.repOverrides ?? {});
+  }, [permissionPolicy]);
 
   const loadEnterpriseAndGmail = useCallback(async () => {
     if (!isManagerOrAdmin) return;
@@ -222,13 +253,32 @@ export function SettingsPage({
     }
   };
 
+  const salesReps = teamMembers.filter((m) => m.role === 'sales_rep');
+  const companyEnabledAgents = permissionPolicy?.salesRepEnabledAgents ?? ['lead_research'];
+
+  const handleSaveWorkspacePermissions = async () => {
+    if (!onUpdateAgentPermissionPolicy || currentUserRole !== 'company_admin') return;
+    setWorkspacePermError(null);
+    try {
+      await onUpdateAgentPermissionPolicy({
+        salesRepEnabledAgents: companyEnabledAgents,
+        repOverrides: draftRepOverrides,
+      });
+    } catch (err) {
+      setWorkspacePermError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save AI Workspace permissions.'
+      );
+    }
+  };
+
   const tabs: Array<{ id: SettingsTabId; label: string; visible: boolean }> = [
     { id: 'workspace', label: 'Workspace & Alerts', visible: true },
     { id: 'gmail', label: 'Gmail Integration', visible: isManagerOrAdmin },
     { id: 'automations', label: 'Automations', visible: Boolean(automationsSlot) },
     { id: 'integrations', label: 'CRM Integrations', visible: Boolean(integrationsSlot) },
     { id: 'marketplace', label: 'Marketplace', visible: Boolean(marketplaceSlot) },
-    { id: 'agents', label: 'AI Governance Log', visible: isManagerOrAdmin && Boolean(agentsSlot) },
   ];
 
   const integrations = [
@@ -508,6 +558,135 @@ export function SettingsPage({
             <CompanyDelegationManager companyId={companyId} />
           )}
 
+          {currentUserRole === 'company_admin' && onUpdateAgentPermissionPolicy && (
+            <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-6 py-4">
+                <div>
+                  <h2 className="font-display text-base font-semibold text-slate-900">
+                    AI Workspace Access (Sales Representatives)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Explicitly grant or revoke Sales Rep access to AI Workspace tools, Reports Intelligence, and Meeting Scheduling.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={savingAgentPermissions}
+                  onClick={() => void handleSaveWorkspacePermissions()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  {savingAgentPermissions ? 'Saving...' : 'Save Access Policy'}
+                </button>
+              </div>
+
+              <div className="p-6 space-y-3">
+                {workspacePermError && (
+                  <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                    {workspacePermError}
+                  </p>
+                )}
+                {salesReps.length === 0 ? (
+                  <p className="text-xs text-slate-500">
+                    No Sales Representatives in this company yet. Company Admins and Sales Managers have AI Workspace access by role.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto rounded-lg border border-slate-200">
+                    <table className="min-w-full divide-y divide-slate-200 text-xs">
+                      <thead className="bg-slate-50 text-left text-[11px] font-semibold text-slate-600">
+                        <tr>
+                          <th className="px-3 py-2.5">Sales Representative</th>
+                          {WORKSPACE_REP_GRANTABLE_AGENTS.map((aid) => (
+                            <th key={aid} className="px-3 py-2.5 text-center">
+                              {UNIFIED_AGENT_AUTH_MATRIX[aid].name}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 bg-white">
+                        {salesReps.map((rep) => {
+                          const override = draftRepOverrides[rep.uid];
+                          return (
+                            <tr key={rep.uid}>
+                              <td className="px-3 py-2.5 font-medium text-slate-900 whitespace-nowrap">
+                                {rep.fullName}
+                                <span className="block text-[10px] font-normal text-slate-500">
+                                  {rep.email}
+                                </span>
+                              </td>
+                              {WORKSPACE_REP_GRANTABLE_AGENTS.map((aid) => {
+                                const isRevoked = Boolean(
+                                  override?.revokedAgents?.includes(aid)
+                                );
+                                const isExplicitlyAllowed = Boolean(
+                                  override?.allowedAgents?.includes(aid)
+                                );
+                                const isCompanyEnabled =
+                                  companyEnabledAgents.includes(aid);
+                                const effectiveVal =
+                                  !isRevoked &&
+                                  (isExplicitlyAllowed || isCompanyEnabled);
+                                return (
+                                  <td key={aid} className="px-3 py-2.5 text-center">
+                                    <input
+                                      type="checkbox"
+                                      aria-label={`Allow ${rep.fullName} access to ${UNIFIED_AGENT_AUTH_MATRIX[aid].name}`}
+                                      checked={effectiveVal}
+                                      onChange={(e) => {
+                                        const checked = e.target.checked;
+                                        setDraftRepOverrides((prev) => {
+                                          const curr = prev[rep.uid] ?? {
+                                            allowedAgents: [],
+                                            revokedAgents: [],
+                                          };
+                                          const allowed = new Set<UnifiedAgentId>(
+                                            curr.allowedAgents ?? []
+                                          );
+                                          const revoked = new Set<UnifiedAgentId>(
+                                            curr.revokedAgents ?? []
+                                          );
+                                          if (checked) {
+                                            revoked.delete(aid);
+                                            if (!companyEnabledAgents.includes(aid)) {
+                                              allowed.add(aid);
+                                            }
+                                          } else {
+                                            allowed.delete(aid);
+                                            if (companyEnabledAgents.includes(aid)) {
+                                              revoked.add(aid);
+                                            }
+                                          }
+                                          const next = { ...prev };
+                                          if (
+                                            allowed.size === 0 &&
+                                            revoked.size === 0
+                                          ) {
+                                            delete next[rep.uid];
+                                          } else {
+                                            next[rep.uid] = {
+                                              allowedAgents: Array.from(allowed),
+                                              revokedAgents: Array.from(revoked),
+                                            };
+                                          }
+                                          return next;
+                                        });
+                                      }}
+                                      className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                                    />
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="border-b border-slate-200 px-6 py-4">
               <h2 className="font-display text-base font-semibold text-slate-900">
@@ -643,7 +822,6 @@ export function SettingsPage({
       {activeTab === 'automations' && automationsSlot}
       {activeTab === 'integrations' && integrationsSlot}
       {activeTab === 'marketplace' && marketplaceSlot}
-      {activeTab === 'agents' && isManagerOrAdmin && agentsSlot}
     </div>
   );
 }

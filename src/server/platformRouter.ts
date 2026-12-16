@@ -25,6 +25,7 @@ import type {
   PlatformDelegationStore,
 } from './platformDelegation.ts';
 import {
+  isWrongBackendFirebaseProject,
   resolveCallerMembershipFromFirestore,
   resolveFirebaseProjectId,
   validateFirebaseProjectAlignment,
@@ -104,10 +105,17 @@ export function createPlatformApiRouter(options: PlatformRouterOptions = {}) {
     clientProjectId: options.clientProjectId,
     enforceIntendedProject: options.enforceIntendedProject,
   });
-  const projectId =
-    options.projectId?.trim() ||
-    alignment.backendProjectId ||
-    resolveFirebaseProjectId();
+  const enforceIntended =
+    options.enforceIntendedProject ?? options.projectId === undefined;
+  const wrongBackendProject = isWrongBackendFirebaseProject(
+    alignment,
+    enforceIntended
+  );
+  const projectId = wrongBackendProject
+    ? ''
+    : options.projectId?.trim() ||
+      alignment.backendProjectId ||
+      resolveFirebaseProjectId();
 
   const delegationStore: PlatformDelegationStore =
     options.delegationStore ??
@@ -130,9 +138,9 @@ export function createPlatformApiRouter(options: PlatformRouterOptions = {}) {
   const useDurableRateLimiter =
     Boolean(options.firestoreClient) ||
     options.delegationStore instanceof AdminSdkPlatformDelegationStore ||
-    (alignment.aligned &&
+    (!wrongBackendProject &&
       projectId === INTENDED_FIREBASE_PROJECT_ID &&
-      !options.delegationStore);
+      !(options.delegationStore instanceof InMemoryPlatformDelegationStore));
 
   const rateLimiter: RateLimiter =
     options.rateLimiter ??

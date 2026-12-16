@@ -46,9 +46,12 @@ import {
 import { ExtensionSlotHost } from '../components/marketplace/ExtensionSlotHost';
 import { ErrorBanner } from '../components/ui/DataState';
 
+import type { EffectiveAgentPermissions } from '../services/agents/agentAuthorization';
+
 interface AnalyticsPageProps {
   companyName?: string;
   currentUserRole?: UserRole;
+  effectivePermissions?: EffectiveAgentPermissions | null;
   leads: Lead[];
   monthlyData: MonthlyPerformancePoint[];
   currency: WorkspaceSettings['currency'];
@@ -74,6 +77,7 @@ const LEAD_SOURCES: LeadSource[] = [
 export function AnalyticsPage({
   companyName = 'SmartSales AI',
   currentUserRole = 'sales_rep',
+  effectivePermissions,
   leads,
   monthlyData,
   currency,
@@ -82,8 +86,9 @@ export function AnalyticsPage({
   onReportExtensionError,
   onNavigate,
 }: AnalyticsPageProps) {
-  const isManagerOrAdmin =
-    currentUserRole === 'company_admin' || currentUserRole === 'sales_manager';
+  const canAccessIntelligenceAgent = effectivePermissions
+    ? Boolean(effectivePermissions.allowedAgents.sales_intelligence)
+    : currentUserRole === 'company_admin' || currentUserRole === 'sales_manager';
 
   const [timeframe, setTimeframe] = useState<'8M' | '6M' | '4M'>('8M');
   const [period, setPeriod] = useState<ReportingPeriodPreset>('30d');
@@ -99,7 +104,7 @@ export function AnalyticsPage({
   const [nlError, setNlError] = useState<string | null>(null);
 
   const loadIntelligenceReport = useCallback(async () => {
-    if (!isManagerOrAdmin) return;
+    if (!canAccessIntelligenceAgent) return;
     if (period === 'custom' && (!customStart || !customEnd)) return;
     setLoadingIntel(true);
     setIntelError(null);
@@ -117,7 +122,7 @@ export function AnalyticsPage({
     } finally {
       setLoadingIntel(false);
     }
-  }, [isManagerOrAdmin, period, customStart, customEnd]);
+  }, [canAccessIntelligenceAgent, period, customStart, customEnd]);
 
   useEffect(() => {
     void loadIntelligenceReport();
@@ -210,8 +215,8 @@ export function AnalyticsPage({
         </div>
       </div>
 
-      {/* Agent 3: Enterprise Intelligence, Exports & Natural Language CRM Explorer (Managers/Admins) */}
-      {isManagerOrAdmin && (
+      {/* Agent 3: Enterprise Intelligence, Exports & Natural Language CRM Explorer */}
+      {canAccessIntelligenceAgent && (
         <section aria-label="Enterprise intelligence report" className="space-y-5">
           {intelError && (
             <ErrorBanner message={intelError} onRetry={() => void loadIntelligenceReport()} />
@@ -368,7 +373,9 @@ export function AnalyticsPage({
                 {intelReport.employees.length > 0 && (
                   <div className="rounded-xl border border-slate-200 overflow-hidden">
                     <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800">
-                      Employee Performance Comparison ({intelReport.period.toUpperCase()})
+                      {currentUserRole === 'sales_rep'
+                        ? `My Performance Summary (${intelReport.period.toUpperCase()})`
+                        : `Employee Performance Comparison (${intelReport.period.toUpperCase()})`}
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">

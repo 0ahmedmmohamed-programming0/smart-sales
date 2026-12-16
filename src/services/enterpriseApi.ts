@@ -20,6 +20,12 @@ import type {
   SmartAlert,
 } from '../types/enterprise.ts';
 import type { UserRole } from '../types/crm.ts';
+import type {
+  CompanyAgentPermissionPolicy,
+  EffectiveAgentPermissions,
+  RepAgentPermissionOverride,
+  UnifiedAgentId,
+} from './agents/agentAuthorization.ts';
 
 export class EnterpriseApiError extends Error {
   readonly status: number;
@@ -393,4 +399,31 @@ export async function fetchEnterpriseAuditLog(): Promise<EnterpriseAuditEntry[]>
     '/api/enterprise/audit'
   );
   return Array.isArray(res.entries) ? res.entries : [];
+}
+
+export async function fetchCompanyAgentPermissions(companyId: string): Promise<{
+  agentPermissions: CompanyAgentPermissionPolicy;
+  effectivePermissions: EffectiveAgentPermissions;
+}> {
+  return apiRequest<{
+    agentPermissions: CompanyAgentPermissionPolicy;
+    effectivePermissions: EffectiveAgentPermissions;
+  }>(`/api/agents/permissions?companyId=${encodeURIComponent(companyId)}`);
+}
+
+export async function updateCompanyAgentPermissions(params: {
+  companyId: string;
+  salesRepEnabledAgents?: UnifiedAgentId[];
+  repOverrides?: Record<string, RepAgentPermissionOverride>;
+}): Promise<{
+  agentPermissions: CompanyAgentPermissionPolicy;
+  effectivePermissions: EffectiveAgentPermissions;
+}> {
+  return apiRequest<{
+    agentPermissions: CompanyAgentPermissionPolicy;
+    effectivePermissions: EffectiveAgentPermissions;
+  }>('/api/agents/permissions', {
+    method: 'PUT',
+    body: JSON.stringify(params),
+  });
 }

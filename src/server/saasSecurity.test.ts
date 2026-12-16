@@ -17,6 +17,7 @@ import type {
   AdminDocSnapshotLike,
   AdminFirestoreLike,
   AdminQueryLike,
+  AdminTransactionLike,
 } from './adminGovernancePersistence.ts';
 import {
   AdminSdkPlatformDelegationStore,
@@ -2155,3 +2156,247 @@ test('Phase 6.2 Tasks 1 & 2: Cross-instance HTTP rate limiting on /api/agents & 
     await instB.close();
   }
 });
+
+test('Durable rate limiter: classifies missing config, ADC, PERMISSION_DENIED, NOT_FOUND, contention retries, and preserves projectId when client config is absent', async () => {
+  const now = 1_782_000_000_000;
+
+  // 1. Missing FIREBASE_PROJECT_ID fails closed with explicit config message
+  const missingProjectLimiter = new FirestoreRateLimiter({
+    projectId: '',
+    nowMs: () => now,
+  });
+  const missingProjDecision = await missingProjectLimiter.checkAndConsume({
+    scope: 'agent_api',
+    action: 'agent_gov',
+    uid: 'uid_admin_a',
+    maxRequests: 10,
+  });
+  assert.equal(missingProjDecision.allowed, false);
+  assert.equal(missingProjDecision.unavailable, true);
+  assert.match(missingProjDecision.error || '', /FIREBASE_PROJECT_ID is not configured/);
+
+  // 2. Permission denied (7 PERMISSION_DENIED) fails closed without retrying and surfaces IAM error
+  let txAttempts = 0;
+  const makeFixedErrorDb = (errToThrow: Error): AdminFirestoreLike => ({
+    doc: (docPath: string) => ({
+      id: docPath.split('/').pop() ?? docPath,
+      path: docPath,
+      get: async () => ({ exists: false, id: 'x', data: () => undefined }),
+      set: async () => {},
+      create: async () => {},
+    }),
+    collection: () => ({
+      where: () => ({} as never),
+      orderBy: () => ({} as never),
+      limit: () => ({} as never),
+      get: async () => ({ docs: [] }),
+    }),
+    collectionGroup: () => ({} as never),
+    runTransaction: async () => {
+      txAttempts += 1;
+      throw errToThrow;
+    },
+    batch: () => ({
+      set: () => {},
+      create: () => {},
+      commit: async () => {},
+    }),
+  });
+
+  const permErr = Object.assign(new Error('7 PERMISSION_DENIED: Missing or insufficient permissions.'), {
+    code: 7,
+  });
+  const permLimiter = new FirestoreRateLimiter({
+    projectId: INTENDED_FIREBASE_PROJECT_ID,
+    nowMs: () => now,
+    sleepFn: async () => {},
+    firestoreClient: makeFixedErrorDb(permErr),
+  });
+  const permDecision = await permLimiter.checkAndConsume({
+    scope: 'agent_api',
+    action: 'agent_gov',
+    uid: 'uid_admin_a',
+    maxRequests: 10,
+  });
+  assert.equal(txAttempts, 1, 'PERMISSION_DENIED must never retry');
+  assert.equal(permDecision.allowed, false);
+  assert.equal(permDecision.unavailable, true);
+  assert.match(permDecision.error || '', /permission denied/i);
+
+  // 3. NOT_FOUND / missing database fails closed clearly
+  txAttempts = 0;
+  const notFoundErr = Object.assign(new Error('5 NOT_FOUND: The database (default) does not exist for project smart-6caa7'), {
+    code: 5,
+  });
+  const notFoundLimiter = new FirestoreRateLimiter({
+    projectId: INTENDED_FIREBASE_PROJECT_ID,
+    nowMs: () => now,
+    sleepFn: async () => {},
+    firestoreClient: makeFixedErrorDb(notFoundErr),
+  });
+  const notFoundDecision = await notFoundLimiter.checkAndConsume({
+    scope: 'platform_api',
+    action: 'platform_companies_read',
+    uid: 'uid_platform_owner',
+    maxRequests: 10,
+  });
+  assert.equal(txAttempts, 1);
+  assert.equal(notFoundDecision.allowed, false);
+  assert.equal(notFoundDecision.unavailable, true);
+  assert.match(notFoundDecision.error || '', /database not found/i);
+
+  // 4. Concurrent requests hitting transient 10 ABORTED contention succeed atomically via bounded retries
+  const { db: baseDb } = createMockAdminFirestore();
+  let remainingContentionFailures = 3;
+  let totalTxCalls = 0;
+  const serializedChain = { current: Promise.resolve() };
+  const contendedDb: AdminFirestoreLike = {
+    doc: (p) => baseDb.doc(p),
+    collection: (p) => baseDb.collection(p),
+    collectionGroup: (c) => baseDb.collectionGroup(c),
+    batch: () => baseDb.batch(),
+    runTransaction: async <T>(fn: (tx: AdminTransactionLike) => Promise<T>): Promise<T> => {
+      totalTxCalls += 1;
+      if (remainingContentionFailures > 0) {
+        remainingContentionFailures -= 1;
+        throw Object.assign(new Error('10 ABORTED: Too much contention on these documents.'), {
+          code: 10,
+        });
+      }
+      // Serialize underlying mock tx commits to model Firestore OCC serialization under concurrency
+      const next = serializedChain.current.then(() => baseDb.runTransaction<T>(fn));
+      serializedChain.current = next.then(
+        () => {},
+        () => {}
+      );
+      return next;
+    },
+  };
+
+  const contendedLimiter = new FirestoreRateLimiter({
+    projectId: INTENDED_FIREBASE_PROJECT_ID,
+    nowMs: () => now,
+    sleepFn: async () => {},
+    firestoreClient: contendedDb,
+  });
+  const concurrentResults = await Promise.all(
+    Array.from({ length: 5 }, () =>
+      contendedLimiter.checkAndConsume({
+        scope: 'agent_api',
+        action: 'agent_gov',
+        uid: 'uid_rep_a1',
+        maxRequests: 4,
+      })
+    )
+  );
+  assert.equal(concurrentResults.filter((r) => r.unavailable).length, 0);
+  assert.equal(concurrentResults.filter((r) => r.allowed).length, 4);
+  assert.equal(concurrentResults.filter((r) => !r.allowed && !r.unavailable).length, 1);
+  assert.ok(totalTxCalls >= 8);
+
+  // 5. Persistent contention exceeding max retries fails closed with contention message
+  txAttempts = 0;
+  const abortedErr = Object.assign(new Error('10 ABORTED: Contention persisted.'), {
+    code: 10,
+  });
+  const persistentContentionLimiter = new FirestoreRateLimiter({
+    projectId: INTENDED_FIREBASE_PROJECT_ID,
+    nowMs: () => now,
+    sleepFn: async () => {},
+    firestoreClient: makeFixedErrorDb(abortedErr),
+  });
+  const persistentDecision = await persistentContentionLimiter.checkAndConsume({
+    scope: 'agent_api',
+    action: 'agent_gov',
+    uid: 'uid_rep_a1',
+    maxRequests: 10,
+  });
+  assert.equal(txAttempts, 5, 'Should attempt initial run plus 4 bounded contention retries');
+  assert.equal(persistentDecision.allowed, false);
+  assert.equal(persistentDecision.unavailable, true);
+  assert.match(persistentDecision.error || '', /contention/i);
+
+  // 6. HTTP 503 surfaces permission-denied error cleanly on Express router
+  const builtPerm = await createProductionApp({
+    isProduction: true,
+    appUrl: 'https://smartsales.example.com',
+    mountFrontend: false,
+    firestoreClient: makeFixedErrorDb(permErr),
+    rateLimiter: permLimiter,
+    agentOptions: {
+      projectId: INTENDED_FIREBASE_PROJECT_ID,
+      clientProjectId: INTENDED_FIREBASE_PROJECT_ID,
+      enforceIntendedProject: true,
+      hmacSecret: 'sec_perm_test_0123456789abcdefghijklmnopqrstuvwxyz',
+      nowMs: () => now,
+      verifyTokenFn: async () => ({
+        uid: 'uid_admin_a',
+        email: 'admin@alpha.test',
+        emailVerified: true,
+        rawToken: 'tok',
+      }),
+    },
+  });
+  builtPerm.readiness.markReady();
+  const permSrv = await new Promise<import('node:http').Server>((res) => {
+    const s = builtPerm.app.listen(0, '127.0.0.1', () => res(s));
+  });
+  try {
+    const port = (permSrv.address() as import('node:net').AddressInfo).port;
+    const res = await fetch(`http://127.0.0.1:${port}/api/agents/governance`, {
+      headers: { Authorization: 'Bearer tok' },
+    });
+    assert.equal(res.status, 503);
+    const body = (await res.json()) as { code: string; error: string };
+    assert.equal(body.code, 'RATE_LIMITER_UNAVAILABLE');
+    assert.match(body.error, /permission denied/i);
+  } finally {
+    await new Promise<void>((res) => permSrv.close(() => res()));
+  }
+
+  // 7. createProductionApp preserves smart-6caa7 on FirestoreRateLimiter when dist/ is missing and VITE_FIREBASE_PROJECT_ID is unset,
+  //    but fails closed (empty projectId) when an explicit conflicting clientProjectId is present.
+  const prevBackend = process.env.FIREBASE_PROJECT_ID;
+  const prevClient = process.env.VITE_FIREBASE_PROJECT_ID;
+  const prevClientOverride = process.env.CLIENT_FIREBASE_PROJECT_ID;
+  const nonexistentDist = path.join(os.tmpdir(), `nonexistent-dist-${Date.now()}`);
+  try {
+    process.env.FIREBASE_PROJECT_ID = INTENDED_FIREBASE_PROJECT_ID;
+    delete process.env.VITE_FIREBASE_PROJECT_ID;
+    delete process.env.CLIENT_FIREBASE_PROJECT_ID;
+
+    const missingDistApp = await createProductionApp({
+      isProduction: true,
+      mountFrontend: true,
+      distDir: nonexistentDist,
+    });
+    assert.equal(missingDistApp.rateLimiter instanceof FirestoreRateLimiter, true);
+    assert.equal(
+      (missingDistApp.rateLimiter as FirestoreRateLimiter).getProjectId(),
+      INTENDED_FIREBASE_PROJECT_ID
+    );
+
+    const wrongBackendApp = await createProductionApp({
+      isProduction: true,
+      mountFrontend: false,
+      agentOptions: {
+        projectId: 'ultra-calculus-01w5c',
+        clientProjectId: 'ultra-calculus-01w5c',
+        enforceIntendedProject: true,
+      },
+    });
+    assert.equal(wrongBackendApp.rateLimiter instanceof FirestoreRateLimiter, true);
+    assert.equal(
+      (wrongBackendApp.rateLimiter as FirestoreRateLimiter).getProjectId(),
+      ''
+    );
+  } finally {
+    if (prevBackend === undefined) delete process.env.FIREBASE_PROJECT_ID;
+    else process.env.FIREBASE_PROJECT_ID = prevBackend;
+    if (prevClient === undefined) delete process.env.VITE_FIREBASE_PROJECT_ID;
+    else process.env.VITE_FIREBASE_PROJECT_ID = prevClient;
+    if (prevClientOverride === undefined) delete process.env.CLIENT_FIREBASE_PROJECT_ID;
+    else process.env.CLIENT_FIREBASE_PROJECT_ID = prevClientOverride;
+  }
+});
+

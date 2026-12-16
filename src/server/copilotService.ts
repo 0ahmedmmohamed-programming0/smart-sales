@@ -18,6 +18,7 @@ import type {
   FollowUp,
   Lead,
   TeamMember,
+  UserRole,
 } from '../types/crm.ts';
 import type {
   CopilotConversation,
@@ -219,6 +220,8 @@ export async function listCopilotConversations(params: {
   db: AdminFirestoreLike;
   companyId: string;
   agentId?: EnterpriseAgentId;
+  viewerUid?: string;
+  viewerRole?: UserRole;
 }): Promise<CopilotConversation[]> {
   const safeId = assertValidFirestoreId(params.companyId, 'companyId');
   const snap = await params.db
@@ -226,9 +229,12 @@ export async function listCopilotConversations(params: {
     .orderBy('updatedAt', 'desc')
     .limit(60)
     .get();
-  const list = snap.docs
+  let list = snap.docs
     .map((d) => d.data() as unknown as CopilotConversation)
     .filter((c) => Boolean(c && c.id));
+  if (params.viewerRole === 'sales_rep' && params.viewerUid) {
+    list = list.filter((c) => c.createdByUid === params.viewerUid);
+  }
   if (params.agentId) {
     return list.filter((c) => c.agentId === params.agentId);
   }
@@ -239,9 +245,24 @@ export async function listConversationMessages(params: {
   db: AdminFirestoreLike;
   companyId: string;
   conversationId: string;
+  viewerUid?: string;
+  viewerRole?: UserRole;
 }): Promise<CopilotMessage[]> {
   const safeId = assertValidFirestoreId(params.companyId, 'companyId');
   const safeConvId = assertValidFirestoreId(params.conversationId, 'conversationId');
+  if (params.viewerRole === 'sales_rep' && params.viewerUid) {
+    const convSnap = await params.db
+      .doc(`companies/${safeId}/aiConversations/${safeConvId}`)
+      .get();
+    if (!convSnap.exists) {
+      throw new Error('CONVERSATION_NOT_FOUND: Conversation not found.');
+    }
+    if (String(convSnap.data()?.createdByUid ?? '') !== params.viewerUid) {
+      throw new Error(
+        'PERMISSION_DENIED: Sales representatives can only view their own AI conversations.'
+      );
+    }
+  }
   const snap = await params.db
     .collection(`companies/${safeId}/aiConversations/${safeConvId}/messages`)
     .orderBy('createdAt', 'asc')
@@ -257,11 +278,12 @@ export async function sendEnterpriseCopilotTurn(params: {
   companyId: string;
   actorUid: string;
   actorName: string;
-  actorRole: 'company_admin' | 'sales_manager';
+  actorRole: UserRole;
   agentId: EnterpriseAgentId;
   conversationId?: string;
   message: string;
   timezone: string;
+  allowScheduleMeeting?: boolean;
   nowMs?: () => number;
   geminiApiKeyOverride?: string | null;
 }): Promise<{
@@ -289,16 +311,65 @@ export async function sendEnterpriseCopilotTurn(params: {
 
   const convRef = params.db.doc(`companies/${safeCompanyId}/aiConversations/${convId}`);
   const existingConvSnap = await convRef.get();
+  if (existingConvSnap.exists) {
+    const storedAgentId = String(existingConvSnap.data()?.agentId ?? '');
+    if (storedAgentId && storedAgentId !== params.agentId) {
+      throw new Error(
+        `INVALID_AGENT: Conversation "${convId}" belongs to agent "${storedAgentId}" and cannot be executed under "${params.agentId}".`
+      );
+    }
+    if (
+      params.actorRole === 'sales_rep' &&
+      String(existingConvSnap.data()?.createdByUid ?? '') !== params.actorUid
+    ) {
+      throw new Error(
+        'PERMISSION_DENIED: Sales representatives cannot access another user’s AI conversation.'
+      );
+    }
+  }
   const existingMessages = existingConvSnap.exists
     ? await listConversationMessages({
         db: params.db,
         companyId: safeCompanyId,
         conversationId: convId,
+        viewerUid: params.actorUid,
+        viewerRole: params.actorRole,
       })
     : [];
 
-  const crm = await loadCompanyCrmSnapshot(params.db, safeCompanyId);
-  const meetings = await listCompanyMeetings({ db: params.db, companyId: safeCompanyId });
+  const rawCrm = await loadCompanyCrmSnapshot(params.db, safeCompanyId);
+  const rawMeetings = await listCompanyMeetings({ db: params.db, companyId: safeCompanyId });
+
+  const isRepScoped = params.actorRole === 'sales_rep';
+  const scopedLeads = isRepScoped
+    ? rawCrm.leads.filter(
+        (l) => l.assignedTo === params.actorUid || l.createdBy === params.actorUid
+      )
+    : rawCrm.leads;
+  const scopedLeadIds = new Set(scopedLeads.map((l) => l.id));
+  const crm = isRepScoped
+    ? {
+        leads: scopedLeads,
+        activities: rawCrm.activities.filter(
+          (a) => scopedLeadIds.has(a.leadId) || a.createdBy === params.actorUid
+        ),
+        followUps: rawCrm.followUps.filter(
+          (f) =>
+            f.assignedTo === params.actorUid ||
+            f.createdBy === params.actorUid ||
+            scopedLeadIds.has(f.leadId)
+        ),
+        teamMembers: rawCrm.teamMembers.filter((m) => m.uid === params.actorUid),
+      }
+    : rawCrm;
+  const meetings = isRepScoped
+    ? rawMeetings.filter(
+        (m) =>
+          m.assignedEmployeeUid === params.actorUid ||
+          (m.leadId ? scopedLeadIds.has(m.leadId) : false)
+      )
+    : rawMeetings;
+
   const intelMap = evaluateLeadsMap(
     crm.leads,
     crm.activities,
@@ -435,20 +506,44 @@ export async function sendEnterpriseCopilotTurn(params: {
         return { upcomingMeetings, pendingFollowUps };
       }
       if (name === 'propose_crm_action') {
+        const requestedKind = String(args.kind ?? 'create_follow_up');
+        if (
+          requestedKind !== 'create_follow_up' &&
+          requestedKind !== 'schedule_meeting' &&
+          requestedKind !== 'create_lead_note'
+        ) {
+          return { error: `INVALID_ACTION_KIND: Unsupported action kind "${requestedKind}".` };
+        }
+        if (requestedKind === 'schedule_meeting' && params.allowScheduleMeeting === false) {
+          return {
+            error:
+              'PERMISSION_DENIED: Caller is not authorized to schedule meetings via Meeting Coordinator.',
+          };
+        }
+        const requestedLeadId = args.leadId ? String(args.leadId) : undefined;
+        if (requestedLeadId && !scopedLeadIds.has(requestedLeadId)) {
+          return {
+            error:
+              'PERMISSION_DENIED: Referenced lead is outside your authorized CRM scope.',
+          };
+        }
         const actionId = `act_prop_${now}_${crypto.randomBytes(3).toString('hex')}`;
+        const assignedEmployeeUid = isRepScoped
+          ? params.actorUid
+          : args.assignedEmployeeUid
+            ? String(args.assignedEmployeeUid)
+            : params.actorUid;
         proposedActions.push({
           id: actionId,
-          kind: (args.kind as CopilotProposedAction['kind']) ?? 'create_follow_up',
+          kind: requestedKind,
           label: String(args.label ?? 'Confirm CRM Action'),
           summary: String(args.summary ?? ''),
           requiresConfirmation: true,
           payload: {
-            leadId: args.leadId ? String(args.leadId) : undefined,
+            leadId: requestedLeadId,
             title: args.title ? String(args.title) : undefined,
             dueDate: args.dueDate ? String(args.dueDate) : undefined,
-            assignedEmployeeUid: args.assignedEmployeeUid
-              ? String(args.assignedEmployeeUid)
-              : params.actorUid,
+            assignedEmployeeUid,
           },
         });
         return {
@@ -623,6 +718,8 @@ export async function executeConfirmedCopilotAction(params: {
   actorUid: string;
   actorName: string;
   actorEmail: string;
+  actorRole?: UserRole;
+  canScheduleMeeting?: boolean;
   conversationId: string;
   messageId: string;
   actionId: string;
@@ -632,6 +729,21 @@ export async function executeConfirmedCopilotAction(params: {
   const safeCompanyId = assertValidFirestoreId(params.companyId, 'companyId');
   const safeConvId = assertValidFirestoreId(params.conversationId, 'conversationId');
   const safeMsgId = assertValidFirestoreId(params.messageId, 'messageId');
+
+  const convSnap = await params.db
+    .doc(`companies/${safeCompanyId}/aiConversations/${safeConvId}`)
+    .get();
+  if (!convSnap.exists) {
+    throw new Error('CONVERSATION_NOT_FOUND: Copilot conversation not found.');
+  }
+  if (
+    params.actorRole === 'sales_rep' &&
+    String(convSnap.data()?.createdByUid ?? '') !== params.actorUid
+  ) {
+    throw new Error(
+      'PERMISSION_DENIED: Sales representatives can only execute actions inside their own conversations.'
+    );
+  }
 
   const msgRef = params.db.doc(
     `companies/${safeCompanyId}/aiConversations/${safeConvId}/messages/${safeMsgId}`
@@ -647,6 +759,11 @@ export async function executeConfirmedCopilotAction(params: {
     throw new Error('ACTION_NOT_FOUND: Proposed action not found.');
   }
   const action = actions[targetIdx];
+  if (action.kind === 'schedule_meeting' && params.canScheduleMeeting === false) {
+    throw new Error(
+      'PERMISSION_DENIED: Scheduling meetings requires explicit Meeting Coordinator agent permission.'
+    );
+  }
   if (action.executed) {
     return {
       ok: true,
@@ -671,7 +788,41 @@ export async function executeConfirmedCopilotAction(params: {
     if (!lSnap.exists) {
       throw new Error('LEAD_NOT_FOUND: Referenced lead does not exist in company.');
     }
-    leadName = String(lSnap.data()?.fullName ?? 'Lead');
+    const lData = lSnap.data() ?? {};
+    if (
+      params.actorRole === 'sales_rep' &&
+      String(lData.assignedTo ?? '') !== params.actorUid &&
+      String(lData.createdBy ?? '') !== params.actorUid
+    ) {
+      throw new Error(
+        'PERMISSION_DENIED: Sales representatives can only modify their own or assigned leads.'
+      );
+    }
+    leadName = String(lData.fullName ?? 'Lead');
+  }
+
+  const effectiveAssignedUid =
+    params.actorRole === 'sales_rep'
+      ? params.actorUid
+      : String(action.payload.assignedEmployeeUid ?? params.actorUid);
+
+  if (
+    action.kind === 'create_follow_up' &&
+    params.actorRole !== 'sales_rep' &&
+    effectiveAssignedUid !== params.actorUid
+  ) {
+    const safeAssigneeUid = assertValidFirestoreId(
+      effectiveAssignedUid,
+      'assignedEmployeeUid'
+    );
+    const assigneeSnap = await params.db
+      .doc(`companies/${safeCompanyId}/users/${safeAssigneeUid}`)
+      .get();
+    if (!assigneeSnap.exists) {
+      throw new Error(
+        'TENANT_ISOLATION_VIOLATION: Assigned employee must belong to the active company workspace.'
+      );
+    }
   }
 
   if (action.kind === 'create_follow_up') {
@@ -691,7 +842,7 @@ export async function executeConfirmedCopilotAction(params: {
         leadId,
         leadName,
         leadAccount: leadName,
-        assignedTo: String(action.payload.assignedEmployeeUid ?? params.actorUid),
+        assignedTo: effectiveAssignedUid,
         type: 'Call',
         priority: 'High',
         title: String(action.payload.title || action.summary || action.label).slice(0, 240),
@@ -721,7 +872,7 @@ export async function executeConfirmedCopilotAction(params: {
         summary: String(action.payload.title || action.summary).slice(0, 1500),
         previousStatus: '',
         newStatus: '',
-        leadAssignedTo: String(action.payload.assignedEmployeeUid ?? params.actorUid),
+        leadAssignedTo: effectiveAssignedUid,
         createdBy: params.actorUid,
         createdByName: params.actorName,
         createdAt: Timestamp.fromDate(new Date(now)),
@@ -742,9 +893,7 @@ export async function executeConfirmedCopilotAction(params: {
         durationMinutes: 30,
         timezone: params.timezone,
         leadId,
-        assignedEmployeeUid: String(
-          action.payload.assignedEmployeeUid ?? params.actorUid
-        ),
+        assignedEmployeeUid: effectiveAssignedUid,
         sendEmailInvite: false,
         allowOverlapOverride: true,
       },

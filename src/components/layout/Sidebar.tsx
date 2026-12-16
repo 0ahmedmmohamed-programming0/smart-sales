@@ -10,6 +10,7 @@ import {
   UserSquare2,
   X,
 } from 'lucide-react';
+import type { EffectiveAgentPermissions } from '../../services/agents/agentAuthorization';
 import { ROLE_LABELS } from '../../services/permissions';
 import type { NavRoute, UserRole } from '../../types/crm';
 
@@ -42,6 +43,7 @@ interface SidebarProps {
   upcomingMeetingsCount?: number;
   companyName: string;
   userRole: UserRole;
+  effectivePermissions?: EffectiveAgentPermissions | null;
 }
 
 function resolveNavBucket(route: NavRoute): NavRoute {
@@ -49,8 +51,7 @@ function resolveNavBucket(route: NavRoute): NavRoute {
   if (
     route === 'automations' ||
     route === 'integrations' ||
-    route === 'marketplace' ||
-    route === 'agents'
+    route === 'marketplace'
   ) {
     return 'settings';
   }
@@ -99,11 +100,24 @@ export function Sidebar({
   upcomingMeetingsCount = 0,
   companyName,
   userRole,
+  effectivePermissions,
 }: SidebarProps) {
   const isManagerOrAdmin = userRole === 'company_admin' || userRole === 'sales_manager';
-  const visibleItems = NAV_ITEMS.filter(
-    (item) => !item.managerOnly || isManagerOrAdmin
-  );
+  const visibleItems = NAV_ITEMS.filter((item) => {
+    if (item.id === 'meetings') {
+      if (isManagerOrAdmin) return true;
+      return Boolean(effectivePermissions?.allowedAgents.meeting_coordinator);
+    }
+    if (item.id === 'ai-assistant') {
+      if (isManagerOrAdmin) return true;
+      return Boolean(
+        effectivePermissions?.allowedAgents.sales_marketing_copilot ||
+          effectivePermissions?.allowedAgents.sales_intelligence ||
+          effectivePermissions?.allowedAgents.meeting_coordinator
+      );
+    }
+    return !item.managerOnly || isManagerOrAdmin;
+  });
   const activeBucket = resolveNavBucket(activeRoute);
 
   const renderNavList = (isMobile: boolean) => {

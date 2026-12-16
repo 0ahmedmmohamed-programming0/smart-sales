@@ -2,14 +2,20 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import test from 'node:test';
 import { Timestamp } from 'firebase-admin/firestore';
-import { INTENDED_FIREBASE_PROJECT_ID } from './adminGovernancePersistence.ts';
+import {
+  AdminSdkGovernancePersistenceAdapter,
+  DEFAULT_FIRESTORE_DATABASE_ID,
+  INTENDED_FIREBASE_PROJECT_ID,
+} from './adminGovernancePersistence.ts';
 import type {
+  AdminBatchLike,
   AdminDocRefLike,
   AdminDocSnapshotLike,
   AdminFirestoreLike,
   AdminQueryLike,
   AdminTransactionLike,
 } from './adminGovernancePersistence.ts';
+import { resolveCallerMembershipFromFirestore } from './agentGovernance.ts';
 import type {
   ServerCallerMembership,
   VerifiedCallerIdentity,
@@ -48,6 +54,8 @@ import {
 } from './oauthCrypto.ts';
 import { InMemoryPlatformDelegationStore } from './platformDelegation.ts';
 import { InMemoryRateLimiter } from './rateLimiter.ts';
+import { computeApprovalPayloadHash } from '../services/agents/toolRegistry.ts';
+import { canRunAgents } from '../services/permissions.ts';
 import { buildEnterpriseReportXlsxBytes } from '../utils/exportReports.ts';
 import type { MeetingRecord } from '../types/enterprise.ts';
 
@@ -1510,6 +1518,728 @@ test('Enterprise 6: Production Cloud Run Gmail OAuth redirect_uri generation, fa
     assert.equal(statusParsed.status.redirectUri, EXPECTED_REDIRECT_URI);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+test('Enterprise 7: Independent Admin/Manager AI Agent RBAC, Platform Owner Isolation, Scoped Delegation & Governance Hardening (A-N)', async () => {
+  let now = 1_781_000_000_000;
+  const nowIso = new Date(now).toISOString();
+  const futureMeetingIso = new Date(now + 48 * 3600_000).toISOString();
+
+  const PO_UID = 'uid_platform_owner';
+  const PO_EMAIL = 'owner@smartsales-platform.test';
+  const prevOwnerUids = process.env.PLATFORM_OWNER_UIDS;
+  const prevOwnerEmails = process.env.PLATFORM_OWNER_EMAILS;
+  process.env.PLATFORM_OWNER_UIDS = PO_UID;
+  process.env.PLATFORM_OWNER_EMAILS = PO_EMAIL;
+
+  try {
+    const seed: Record<string, Record<string, unknown>> = {
+      // Platform Owner (isolated domain) + directory & company membership records for Company A & Company B
+      [`superAdmins/${PO_UID}`]: {
+        uid: PO_UID,
+        email: PO_EMAIL,
+        role: 'super_admin',
+      },
+      [`userDirectory/uid_admin_a`]: {
+        uid: 'uid_admin_a',
+        companyId: COMPANY_A,
+        role: 'company_admin',
+        status: 'active',
+      },
+      [`companies/${COMPANY_A}/users/uid_admin_a`]: {
+        uid: 'uid_admin_a',
+        companyId: COMPANY_A,
+        role: 'company_admin',
+        fullName: 'Admin Alpha',
+        email: 'admin@alpha.test',
+        status: 'Active',
+      },
+      [`userDirectory/uid_mgr_a`]: {
+        uid: 'uid_mgr_a',
+        companyId: COMPANY_A,
+        role: 'sales_manager',
+        status: 'active',
+      },
+      [`companies/${COMPANY_A}/users/uid_mgr_a`]: {
+        uid: 'uid_mgr_a',
+        companyId: COMPANY_A,
+        role: 'sales_manager',
+        fullName: 'Manager Alpha',
+        email: 'manager@alpha.test',
+        status: 'Active',
+      },
+      [`userDirectory/uid_rep_a`]: {
+        uid: 'uid_rep_a',
+        companyId: COMPANY_A,
+        role: 'sales_rep',
+        status: 'active',
+      },
+      [`companies/${COMPANY_A}/users/uid_rep_a`]: {
+        uid: 'uid_rep_a',
+        companyId: COMPANY_A,
+        role: 'sales_rep',
+        fullName: 'Rep Alpha',
+        email: 'rep@alpha.test',
+        status: 'Active',
+      },
+      [`userDirectory/uid_admin_b`]: {
+        uid: 'uid_admin_b',
+        companyId: COMPANY_B,
+        role: 'company_admin',
+        status: 'active',
+      },
+      [`companies/${COMPANY_B}/users/uid_admin_b`]: {
+        uid: 'uid_admin_b',
+        companyId: COMPANY_B,
+        role: 'company_admin',
+        fullName: 'Admin Beta',
+        email: 'admin@beta.test',
+        status: 'Active',
+      },
+      [`userDirectory/uid_mgr_b`]: {
+        uid: 'uid_mgr_b',
+        companyId: COMPANY_B,
+        role: 'sales_manager',
+        status: 'active',
+      },
+      [`companies/${COMPANY_B}/users/uid_mgr_b`]: {
+        uid: 'uid_mgr_b',
+        companyId: COMPANY_B,
+        role: 'sales_manager',
+        fullName: 'Manager Beta',
+        email: 'manager@beta.test',
+        status: 'Active',
+      },
+      // Invalid/malformed memberships for Test M
+      [`userDirectory/uid_no_member`]: {
+        uid: 'uid_no_member',
+        companyId: COMPANY_A,
+        role: 'sales_manager',
+        status: 'active',
+      },
+      [`userDirectory/uid_deleted_rep`]: {
+        uid: 'uid_deleted_rep',
+        companyId: COMPANY_A,
+        role: 'sales_rep',
+        status: 'active',
+      },
+      [`companies/${COMPANY_A}/users/uid_deleted_rep`]: {
+        uid: 'uid_deleted_rep',
+        companyId: COMPANY_A,
+        role: 'sales_rep',
+        status: 'deleted',
+      },
+      [`userDirectory/uid_bad_role`]: {
+        uid: 'uid_bad_role',
+        companyId: COMPANY_A,
+        role: 'sales_rep',
+        status: 'active',
+      },
+      [`companies/${COMPANY_A}/users/uid_bad_role`]: {
+        uid: 'uid_bad_role',
+        companyId: COMPANY_A,
+        role: 'arbitrary_custom_root',
+        status: 'Active',
+      },
+      [`userDirectory/uid_mismatch_cid`]: {
+        uid: 'uid_mismatch_cid',
+        companyId: COMPANY_A,
+        role: 'sales_manager',
+        status: 'active',
+      },
+      [`companies/${COMPANY_A}/users/uid_mismatch_cid`]: {
+        uid: 'uid_mismatch_cid',
+        companyId: COMPANY_B,
+        role: 'sales_manager',
+        status: 'Active',
+      },
+      // Company A & Company B Leads, Meetings, and Copilot Conversations
+      [`companies/${COMPANY_A}/leads/lead_a1`]: {
+        id: 'lead_a1',
+        companyId: COMPANY_A,
+        fullName: 'Acme Buyer',
+        accountName: 'Acme Corp',
+        email: 'buyer@acme.test',
+        source: 'Outbound',
+        status: 'Qualified',
+        priority: 'High',
+        budget: 45000,
+        assignedTo: 'uid_rep_a',
+        createdBy: 'uid_rep_a',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      [`companies/${COMPANY_B}/leads/lead_b1`]: {
+        id: 'lead_b1',
+        companyId: COMPANY_B,
+        fullName: 'Beta Secret Prospect',
+        accountName: 'Beta Industries',
+        email: 'secret@beta.test',
+        status: 'Negotiation',
+        priority: 'High',
+        budget: 99000,
+        assignedTo: 'uid_mgr_b',
+        createdBy: 'uid_mgr_b',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      [`companies/${COMPANY_A}/meetings/mtg_mgr_a`]: {
+        id: 'mtg_mgr_a',
+        companyId: COMPANY_A,
+        title: 'Manager Alpha Review',
+        meetingType: 'proposal_review',
+        status: 'scheduled',
+        startAtIso: futureMeetingIso,
+        endAtIso: new Date(now + 48 * 3600_000 + 30 * 60_000).toISOString(),
+        durationMinutes: 30,
+        timezone: 'UTC',
+        assignedEmployeeUid: 'uid_mgr_a',
+        assignedEmployeeName: 'Manager Alpha',
+        participants: [],
+        createdByUid: 'uid_mgr_a',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      [`companies/${COMPANY_B}/meetings/mtg_beta_1`]: {
+        id: 'mtg_beta_1',
+        companyId: COMPANY_B,
+        title: 'Confidential Beta Board Sync',
+        meetingType: 'internal_sync',
+        status: 'scheduled',
+        startAtIso: futureMeetingIso,
+        endAtIso: new Date(now + 48 * 3600_000 + 30 * 60_000).toISOString(),
+        durationMinutes: 30,
+        timezone: 'UTC',
+        assignedEmployeeUid: 'uid_admin_b',
+        assignedEmployeeName: 'Admin Beta',
+        participants: [],
+        createdByUid: 'uid_admin_b',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      // Copilot conversation owned by uid_rep_a containing a dangerous schedule_meeting proposal
+      [`companies/${COMPANY_A}/aiConversations/conv_rep_a_1`]: {
+        id: 'conv_rep_a_1',
+        companyId: COMPANY_A,
+        agentId: 'sales_marketing_copilot',
+        title: 'Rep Copilot Thread',
+        createdByUid: 'uid_rep_a',
+        createdByName: 'Rep Alpha',
+        language: 'en',
+        messageCount: 2,
+        lastMessagePreview: 'Proposed meeting',
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      },
+      [`companies/${COMPANY_A}/aiConversations/conv_rep_a_1/messages/msg_rep_1`]: {
+        id: 'msg_rep_1',
+        conversationId: 'conv_rep_a_1',
+        companyId: COMPANY_A,
+        agentId: 'sales_marketing_copilot',
+        role: 'assistant',
+        content: 'Suggested scheduling',
+        language: 'en',
+        createdAt: nowIso,
+        authorUid: 'system_ai',
+        authorName: 'Sales & Marketing Copilot',
+        proposedActions: [
+          {
+            id: 'act_sched_escalate',
+            kind: 'schedule_meeting',
+            label: 'Schedule Follow-Up Meeting',
+            summary: 'Attempt privilege escalation to Meeting Coordinator',
+            requiresConfirmation: true,
+            payload: {
+              leadId: 'lead_a1',
+              title: 'Escalated Meeting',
+              assignedEmployeeUid: 'uid_rep_a',
+            },
+          },
+          {
+            id: 'act_followup_ok',
+            kind: 'create_follow_up',
+            label: 'Follow-Up Call',
+            summary: 'Call Acme Buyer',
+            requiresConfirmation: true,
+            payload: {
+              leadId: 'lead_a1',
+              title: 'Call Acme Buyer',
+              dueDate: '2026-07-01',
+              assignedEmployeeUid: 'uid_rep_a',
+            },
+          },
+        ],
+      },
+    };
+
+    const { db, rawDocs } = createEnterpriseMockFirestore(seed);
+    const persistence = new AdminSdkGovernancePersistenceAdapter({
+      projectId: INTENDED_FIREBASE_PROJECT_ID,
+      databaseId: DEFAULT_FIRESTORE_DATABASE_ID,
+      firestoreClient: db,
+      nowMs: () => now,
+    });
+    const delegationStore = new InMemoryPlatformDelegationStore({ nowMs: () => now });
+    const rateLimiter = new InMemoryRateLimiter({ nowMs: () => now });
+
+    const TOKENS: Record<string, VerifiedCallerIdentity> = {
+      tok_po: { uid: PO_UID, email: PO_EMAIL, emailVerified: true, rawToken: 'tok_po' },
+      tok_admin_a: { uid: 'uid_admin_a', email: 'admin@alpha.test', emailVerified: true, rawToken: 'tok_admin_a' },
+      tok_mgr_a: { uid: 'uid_mgr_a', email: 'manager@alpha.test', emailVerified: true, rawToken: 'tok_mgr_a' },
+      tok_rep_a: { uid: 'uid_rep_a', email: 'rep@alpha.test', emailVerified: true, rawToken: 'tok_rep_a' },
+      tok_admin_b: { uid: 'uid_admin_b', email: 'admin@beta.test', emailVerified: true, rawToken: 'tok_admin_b' },
+      tok_mgr_b: { uid: 'uid_mgr_b', email: 'manager@beta.test', emailVerified: true, rawToken: 'tok_mgr_b' },
+      tok_no_member: { uid: 'uid_no_member', email: 'nomem@alpha.test', emailVerified: true, rawToken: 'tok_no_member' },
+      tok_deleted_rep: { uid: 'uid_deleted_rep', email: 'del@alpha.test', emailVerified: true, rawToken: 'tok_deleted_rep' },
+      tok_bad_role: { uid: 'uid_bad_role', email: 'bad@alpha.test', emailVerified: true, rawToken: 'tok_bad_role' },
+      tok_mismatch_cid: { uid: 'uid_mismatch_cid', email: 'mis@alpha.test', emailVerified: true, rawToken: 'tok_mismatch_cid' },
+      tok_missing_dir: { uid: 'uid_missing_dir', email: 'none@alpha.test', emailVerified: true, rawToken: 'tok_missing_dir' },
+    };
+
+    const verifyTokenFn = async (authHeader: string | undefined): Promise<VerifiedCallerIdentity> => {
+      if (!authHeader?.startsWith('Bearer ')) throw new Error('Missing Bearer token');
+      const tok = authHeader.slice(7).trim();
+      const id = TOKENS[tok];
+      if (!id) throw new Error('Invalid token');
+      return id;
+    };
+
+    // Use the REAL resolveCallerMembershipFromFirestore directly!
+    const resolveMembershipFn = (params: {
+      identity: VerifiedCallerIdentity;
+      requestedCompanyId?: string;
+      delegationId?: string;
+      resourceCategory?: Parameters<typeof resolveCallerMembershipFromFirestore>[0]['resourceCategory'];
+      resourceId?: string;
+      operation?: Parameters<typeof resolveCallerMembershipFromFirestore>[0]['operation'];
+    }) =>
+      resolveCallerMembershipFromFirestore({
+        projectId: INTENDED_FIREBASE_PROJECT_ID,
+        identity: params.identity,
+        requestedCompanyId: params.requestedCompanyId,
+        delegationId: params.delegationId,
+        resourceCategory: params.resourceCategory,
+        resourceId: params.resourceId,
+        operation: params.operation,
+        delegationStore,
+        companyExistsFn: async (cid) => cid === COMPANY_A || cid === COMPANY_B,
+        firestoreClient: db,
+      });
+
+    const { app, readiness } = await createProductionApp({
+      isProduction: true,
+      appUrl: 'https://smartsales.example.com',
+      mountFrontend: false,
+      delegationStore,
+      rateLimiter,
+      firestoreClient: db,
+      agentOptions: {
+        projectId: INTENDED_FIREBASE_PROJECT_ID,
+        clientProjectId: INTENDED_FIREBASE_PROJECT_ID,
+        enforceIntendedProject: true,
+        hmacSecret: TEST_ENC_SECRET,
+        nowMs: () => now,
+        persistenceAdapter: persistence,
+        verifyTokenFn,
+        resolveMembershipFn,
+        companyExistsFn: async (cid) => cid === COMPANY_A || cid === COMPANY_B,
+      },
+      platformOptions: {
+        projectId: INTENDED_FIREBASE_PROJECT_ID,
+        clientProjectId: INTENDED_FIREBASE_PROJECT_ID,
+        enforceIntendedProject: true,
+        nowMs: () => now,
+        verifyTokenFn,
+        resolveMembershipFn,
+        companyExistsFn: async (cid) => cid === COMPANY_A || cid === COMPANY_B,
+        listPlatformCompaniesFn: async () => [],
+      },
+      enterpriseOptions: {
+        projectId: INTENDED_FIREBASE_PROJECT_ID,
+        clientProjectId: INTENDED_FIREBASE_PROJECT_ID,
+        enforceIntendedProject: true,
+        appUrl: 'https://smartsales.example.com',
+        nowMs: () => now,
+        firestoreClient: db,
+        verifyTokenFn,
+        resolveMembershipFn,
+        companyExistsFn: async (cid) => cid === COMPANY_A || cid === COMPANY_B,
+        geminiApiKeyOverride: '',
+      },
+    });
+    readiness.markReady();
+
+    const server = await new Promise<http.Server>((resolve) => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    const baseUrl = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+
+    try {
+      // Test A & C: Company Admin executes authorized agents independently (no Platform Owner needed)
+      const adminTaskRes = await fetch(`${baseUrl}/api/agents/tasks/record`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok_admin_a' },
+        body: JSON.stringify({
+          companyId: COMPANY_A,
+          task: {
+            id: 'task_admin_a1',
+            companyId: COMPANY_A,
+            assignedAgentId: 'sales_manager',
+            workflowType: 'multi_agent_deal_review',
+            status: 'completed',
+          },
+        }),
+      });
+      assert.equal(adminTaskRes.status, 200);
+      const adminMeetingsRes = await fetch(`${baseUrl}/api/enterprise/meetings`, {
+        headers: { Authorization: 'Bearer tok_admin_a' },
+      });
+      assert.equal(adminMeetingsRes.status, 200);
+      const adminMeetingsData = (await adminMeetingsRes.json()) as { meetings: MeetingRecord[] };
+      assert.equal(adminMeetingsData.meetings.some((m) => m.companyId === COMPANY_B), false);
+
+      // Test B & C: Sales Manager executes authorized agents independently
+      const mgrTaskRes = await fetch(`${baseUrl}/api/agents/tasks/record`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok_mgr_a' },
+        body: JSON.stringify({
+          companyId: COMPANY_A,
+          task: {
+            id: 'task_mgr_a1',
+            companyId: COMPANY_A,
+            assignedAgentId: 'pipeline_management',
+            workflowType: 'single_agent',
+            status: 'completed',
+          },
+        }),
+      });
+      assert.equal(mgrTaskRes.status, 200);
+      const mgrIntelRes = await fetch(`${baseUrl}/api/enterprise/intelligence/report`, {
+        headers: { Authorization: 'Bearer tok_mgr_a' },
+      });
+      const mgrIntelBody = await mgrIntelRes.text();
+      assert.equal(mgrIntelRes.status, 200, mgrIntelBody);
+
+      // Test D & N: Sales Rep denied administrative/ungranted agents, and canRunAgents fails closed without verified context
+      assert.equal(canRunAgents('sales_rep', { agentId: 'lead_research' }), false);
+      const repDeniedAgents = ['sales_manager', 'pipeline_management', 'lead_qualification'];
+      for (const agentId of repDeniedAgents) {
+        const res = await fetch(`${baseUrl}/api/agents/tasks/record`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok_rep_a' },
+          body: JSON.stringify({
+            companyId: COMPANY_A,
+            role: 'company_admin', // client-side role manipulation MUST be ignored
+            task: {
+              id: `task_rep_denied_${agentId}`,
+              companyId: COMPANY_A,
+              assignedAgentId: agentId,
+              workflowType: 'single_agent',
+              status: 'completed',
+            },
+          }),
+        });
+        assert.equal(res.status, 403, `Rep must be denied ${agentId}`);
+      }
+
+      // Invalid/spoofed enterprise agentId rejected 400 (never silently coerced to Copilot)
+      const badConvQuery = await fetch(
+        `${baseUrl}/api/enterprise/copilot/conversations?agentId=sales_manager`,
+        { headers: { Authorization: 'Bearer tok_admin_a' } }
+      );
+      assert.equal(badConvQuery.status, 400);
+      const missingConvMsgs = await fetch(
+        `${baseUrl}/api/enterprise/copilot/conversations/nonexistent_conv/messages`,
+        { headers: { Authorization: 'Bearer tok_rep_a' } }
+      );
+      assert.equal(missingConvMsgs.status, 404);
+
+      // Test D + K: Grant Copilot ONLY to rep_a; allow reading Copilot & executing follow-up, BLOCK schedule_meeting escalation!
+      const grantCopilot = await fetch(`${baseUrl}/api/agents/permissions`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok_admin_a' },
+        body: JSON.stringify({
+          companyId: COMPANY_A,
+          salesRepEnabledAgents: ['lead_research', 'sales_marketing_copilot'],
+        }),
+      });
+      assert.equal(grantCopilot.status, 200);
+
+      const repMsgsRes = await fetch(
+        `${baseUrl}/api/enterprise/copilot/conversations/conv_rep_a_1/messages`,
+        { headers: { Authorization: 'Bearer tok_rep_a' } }
+      );
+      assert.equal(repMsgsRes.status, 200);
+
+      const escalateRes = await fetch(`${baseUrl}/api/enterprise/copilot/confirm-action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok_rep_a' },
+        body: JSON.stringify({
+          conversationId: 'conv_rep_a_1',
+          messageId: 'msg_rep_1',
+          actionId: 'act_sched_escalate',
+        }),
+      });
+      assert.equal(escalateRes.status, 403);
+      // Verify no meeting side effect was written to Firestore
+      const companyAMeetingsCount = Array.from(rawDocs.keys()).filter((k) =>
+        k.startsWith(`companies/${COMPANY_A}/meetings/`)
+      ).length;
+      assert.equal(companyAMeetingsCount, 1);
+
+      // Test D + J + K: Rep registers lead_research approval, Admin revokes lead_research, then rep cannot authorize approval or modify Company A records
+      const apprPayload = {
+        kind: 'create_internal_note' as const,
+        leadId: 'lead_a1',
+        leadName: 'Acme Buyer',
+        summary: 'Test note',
+        rationale: 'Verify revocation blocks pending approval authorization',
+        requiresExplicitApproval: true,
+      };
+      const apprHash = computeApprovalPayloadHash(apprPayload);
+      const regRes = await fetch(`${baseUrl}/api/agents/approvals/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok_rep_a' },
+        body: JSON.stringify({
+          companyId: COMPANY_A,
+          approval: {
+            id: 'appr_revoke_test',
+            companyId: COMPANY_A,
+            taskId: 'task_revoke_1',
+            agentId: 'lead_research',
+            payload: apprPayload,
+            payloadHash: apprHash,
+          },
+        }),
+      });
+      assert.equal(regRes.status, 200);
+
+      // Revoke lead_research specifically from uid_rep_a
+      const revokeLeadResearch = await fetch(`${baseUrl}/api/agents/permissions`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok_admin_a' },
+        body: JSON.stringify({
+          companyId: COMPANY_A,
+          salesRepEnabledAgents: ['lead_research', 'sales_marketing_copilot'],
+          repOverrides: {
+            uid_rep_a: { allowedAgents: ['sales_marketing_copilot'], revokedAgents: ['lead_research'] },
+          },
+        }),
+      });
+      assert.equal(revokeLeadResearch.status, 200);
+
+      const authRevokedAppr = await fetch(
+        `${baseUrl}/api/agents/approvals/appr_revoke_test/authorize`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok_rep_a' },
+          body: JSON.stringify({
+            companyId: COMPANY_A,
+            decision: 'approve',
+            payload: apprPayload,
+            payloadHash: apprHash,
+          }),
+        }
+      );
+      assert.equal(authRevokedAppr.status, 403);
+
+      // Test E, F, G, N: Cross-company Admin / Manager access and companyId manipulation blocked
+      for (const tok of ['tok_admin_a', 'tok_mgr_a']) {
+        const crossAgent = await fetch(`${baseUrl}/api/agents/tasks/record`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({
+            companyId: COMPANY_B,
+            task: {
+              id: `task_cross_${tok}`,
+              companyId: COMPANY_B,
+              assignedAgentId: 'sales_manager',
+              workflowType: 'single_agent',
+              status: 'completed',
+            },
+          }),
+        });
+        assert.equal(crossAgent.status, 403);
+
+        const crossEnt = await fetch(`${baseUrl}/api/enterprise/meetings?companyId=${COMPANY_B}`, {
+          headers: { Authorization: `Bearer ${tok}` },
+        });
+        assert.equal(crossEnt.status, 403);
+      }
+
+      // Test H & I: Platform Owner isolated by default; narrow READ_ONLY delegation on agent_governance cannot access enterprise routes; expired/revoked delegation fails
+      const poNoGrant = await fetch(`${baseUrl}/api/enterprise/meetings?companyId=${COMPANY_A}`, {
+        headers: { Authorization: 'Bearer tok_po' },
+      });
+      assert.equal(poNoGrant.status, 403);
+
+      const narrowGrant = await delegationStore.createDelegation({
+        companyId: COMPANY_A,
+        authorizedResources: ['agent_governance'],
+        authorizedCategories: ['agent_governance'],
+        permissionScope: 'READ_ONLY',
+        businessJustification: 'Support inspection of governance health only',
+        grantedByUid: 'uid_admin_a',
+        grantedByName: 'Admin Alpha',
+        grantedByEmail: 'admin@alpha.test',
+        grantedByRole: 'company_admin',
+        delegatedPlatformOwnerUid: PO_UID,
+        delegatedPlatformOwnerEmail: PO_EMAIL,
+        expiresAt: new Date(now + 30 * 60_000).toISOString(),
+      });
+      // Allowed on agent_governance read:
+      const poGovRead = await fetch(`${baseUrl}/api/agents/governance?companyId=${COMPANY_A}`, {
+        headers: {
+          Authorization: 'Bearer tok_po',
+          'x-delegation-id': narrowGrant.id,
+        },
+      });
+      assert.equal(poGovRead.status, 200);
+      // Blocked on Enterprise routes with narrow agent_governance grant:
+      const poWrongCat = await fetch(`${baseUrl}/api/enterprise/meetings?companyId=${COMPANY_A}`, {
+        headers: {
+          Authorization: 'Bearer tok_po',
+          'x-delegation-id': narrowGrant.id,
+        },
+      });
+      assert.equal(poWrongCat.status, 403);
+      const poWrongCatSettings = await fetch(
+        `${baseUrl}/api/enterprise/settings?companyId=${COMPANY_A}`,
+        {
+          headers: {
+            Authorization: 'Bearer tok_po',
+            'x-delegation-id': narrowGrant.id,
+          },
+        }
+      );
+      assert.equal(poWrongCatSettings.status, 403);
+
+      // Grant READ_WRITE delegation on ai_synthesis, verify allowed, then REVOKE and verify blocked!
+      const aiGrant = await delegationStore.createDelegation({
+        companyId: COMPANY_A,
+        authorizedResources: ['ai_synthesis'],
+        authorizedCategories: ['ai_synthesis'],
+        permissionScope: 'READ_WRITE',
+        businessJustification: 'Support review of Copilot conversations',
+        grantedByUid: 'uid_admin_a',
+        grantedByName: 'Admin Alpha',
+        grantedByEmail: 'admin@alpha.test',
+        grantedByRole: 'company_admin',
+        delegatedPlatformOwnerUid: PO_UID,
+        delegatedPlatformOwnerEmail: PO_EMAIL,
+        expiresAt: new Date(now + 30 * 60_000).toISOString(),
+      });
+      const poCopilotOk = await fetch(
+        `${baseUrl}/api/enterprise/copilot/conversations?companyId=${COMPANY_A}`,
+        {
+          headers: {
+            Authorization: 'Bearer tok_po',
+            'x-delegation-id': aiGrant.id,
+          },
+        }
+      );
+      assert.equal(poCopilotOk.status, 200);
+
+      await delegationStore.revokeDelegation({
+        companyId: COMPANY_A,
+        delegationId: aiGrant.id,
+        actorUid: 'uid_admin_a',
+        actorEmail: 'admin@alpha.test',
+        actorRole: 'company_admin',
+        reason: 'Investigation finished',
+      });
+      const poAfterRevoke = await fetch(
+        `${baseUrl}/api/enterprise/copilot/conversations?companyId=${COMPANY_A}`,
+        {
+          headers: {
+            Authorization: 'Bearer tok_po',
+            'x-delegation-id': aiGrant.id,
+          },
+        }
+      );
+      assert.equal(poAfterRevoke.status, 403);
+
+      // Expired narrow grant fails closed
+      now += 31 * 60_000;
+      const poAfterExpiry = await fetch(`${baseUrl}/api/agents/governance?companyId=${COMPANY_A}`, {
+        headers: {
+          Authorization: 'Bearer tok_po',
+          'x-delegation-id': narrowGrant.id,
+        },
+      });
+      assert.equal(poAfterExpiry.status, 403);
+
+      // Test L: Emergency stop blocks synthesis fail-closed
+      const stopRes = await fetch(`${baseUrl}/api/agents/emergency-stop`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok_admin_a' },
+        body: JSON.stringify({ companyId: COMPANY_A, enabled: true, reason: 'Audit freeze' }),
+      });
+      assert.equal(stopRes.status, 200);
+      const synthStopped = await fetch(`${baseUrl}/api/agents/synthesize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok_mgr_a' },
+        body: JSON.stringify({
+          companyId: COMPANY_A,
+          agentId: 'sales_manager',
+          objective: 'Test emergency stop',
+        }),
+      });
+      assert.equal(synthStopped.status, 423);
+
+      // Test M: Missing, deleted, unknown-role, and mismatched companyId memberships fail closed
+      for (const badTok of [
+        'tok_no_member',
+        'tok_deleted_rep',
+        'tok_bad_role',
+        'tok_mismatch_cid',
+        'tok_missing_dir',
+      ]) {
+        const res = await fetch(`${baseUrl}/api/enterprise/alerts`, {
+          headers: { Authorization: `Bearer ${badTok}` },
+        });
+        assert.equal(res.status, 403, `Expected 403 fail-closed for invalid membership ${badTok}`);
+      }
+
+      // Admin SDK 7 PERMISSION_DENIED IAM error classifies as ADMIN_SDK_UNAVAILABLE (503 infrastructure outage, not user 403)
+      const iamDeniedDb: AdminFirestoreLike = {
+        doc: () => ({
+          id: 'x',
+          path: 'x',
+          get: async () => {
+            throw Object.assign(new Error('7 PERMISSION_DENIED: Missing or insufficient permissions.'), {
+              code: 7,
+            });
+          },
+          set: async () => {},
+          create: async () => {},
+        }),
+        collection: () => ({} as never),
+        collectionGroup: () => ({} as never),
+        runTransaction: async () => {
+          throw new Error('unused');
+        },
+        batch: () => ({} as never),
+      };
+      await assert.rejects(
+        () =>
+          resolveCallerMembershipFromFirestore({
+            projectId: INTENDED_FIREBASE_PROJECT_ID,
+            identity: TOKENS.tok_admin_a,
+            requestedCompanyId: COMPANY_A,
+            firestoreClient: iamDeniedDb,
+          }),
+        /ADMIN_SDK_UNAVAILABLE:.*permission denied/i
+      );
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  } finally {
+    if (prevOwnerUids !== undefined) process.env.PLATFORM_OWNER_UIDS = prevOwnerUids;
+    else delete process.env.PLATFORM_OWNER_UIDS;
+    if (prevOwnerEmails !== undefined) process.env.PLATFORM_OWNER_EMAILS = prevOwnerEmails;
+    else delete process.env.PLATFORM_OWNER_EMAILS;
   }
 });
 

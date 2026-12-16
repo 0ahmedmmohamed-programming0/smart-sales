@@ -176,6 +176,36 @@ async function loadCompanyDatasets(db: AdminFirestoreLike, companyId: string) {
   return { leads, activities, followUps, teamMembers, meetings };
 }
 
+function scopeDatasetsForActor(
+  data: Awaited<ReturnType<typeof loadCompanyDatasets>>,
+  actorUid: string,
+  actorRole: UserRole
+) {
+  if (actorRole !== 'sales_rep') {
+    return data;
+  }
+  const leads = data.leads.filter(
+    (l) => l.assignedTo === actorUid || l.createdBy === actorUid
+  );
+  const leadIds = new Set(leads.map((l) => l.id));
+  const activities = data.activities.filter(
+    (a) => leadIds.has(a.leadId) || a.createdBy === actorUid
+  );
+  const followUps = data.followUps.filter(
+    (f) =>
+      f.assignedTo === actorUid ||
+      f.createdBy === actorUid ||
+      leadIds.has(f.leadId)
+  );
+  const meetings = data.meetings.filter(
+    (m) =>
+      m.assignedEmployeeUid === actorUid ||
+      (m.leadId ? leadIds.has(m.leadId) : false)
+  );
+  const teamMembers = data.teamMembers.filter((m) => m.uid === actorUid);
+  return { leads, activities, followUps, teamMembers, meetings };
+}
+
 export function isValidIanaTimezone(tz: string): boolean {
   try {
     Intl.DateTimeFormat('en-US', { timeZone: tz }).format(new Date());
@@ -355,7 +385,7 @@ export async function generateEnterpriseIntelligenceReport(params: {
   db: AdminFirestoreLike;
   companyId: string;
   actorUid: string;
-  actorRole: 'company_admin' | 'sales_manager';
+  actorRole: UserRole;
   period?: ReportingPeriodPreset;
   customStartIso?: string;
   customEndIso?: string;
@@ -365,10 +395,11 @@ export async function generateEnterpriseIntelligenceReport(params: {
   const now = (params.nowMs ?? Date.now)();
   const period: ReportingPeriodPreset = params.period ?? '30d';
 
-  const [config, data] = await Promise.all([
+  const [config, rawData] = await Promise.all([
     getEnterpriseWorkspaceConfig(params.db, safeCompanyId),
     loadCompanyDatasets(params.db, safeCompanyId),
   ]);
+  const data = scopeDatasetsForActor(rawData, params.actorUid, params.actorRole);
 
   const bounds = resolvePeriodBounds({
     period,
@@ -671,16 +702,17 @@ export async function generateDailySalesBriefing(params: {
   db: AdminFirestoreLike;
   companyId: string;
   actorUid: string;
-  actorRole: 'company_admin' | 'sales_manager';
+  actorRole: UserRole;
   nowMs?: () => number;
   geminiApiKeyOverride?: string | null;
 }): Promise<DailySalesBriefing> {
   const safeId = assertValidFirestoreId(params.companyId, 'companyId');
   const now = (params.nowMs ?? Date.now)();
-  const [config, data] = await Promise.all([
+  const [config, rawData] = await Promise.all([
     getEnterpriseWorkspaceConfig(params.db, safeId),
     loadCompanyDatasets(params.db, safeId),
   ]);
+  const data = scopeDatasetsForActor(rawData, params.actorUid, params.actorRole);
 
   const dateKey = getDateKeyInTimezone(new Date(now), config.timezone);
   const newLeadsToday = data.leads.filter((l) => {
@@ -1071,7 +1103,7 @@ export async function executeNlCrmQuery(params: {
   db: AdminFirestoreLike;
   companyId: string;
   actorUid: string;
-  actorRole: 'company_admin' | 'sales_manager';
+  actorRole: UserRole;
   queryText: string;
   offset?: number;
   limit?: number;
@@ -1157,9 +1189,15 @@ export async function executeNlCrmQuery(params: {
 
   let allRows: Array<Record<string, unknown>> = [];
 
+  const isRepScoped = params.actorRole === 'sales_rep';
+
   if (validatedSpec.collection === 'leads') {
     const snap = await params.db.collection(`companies/${safeId}/leads`).limit(300).get();
-    const leads = snap.docs.map((d) => mapLead(d.data() ?? {}, d.id, safeId));
+    const leads = snap.docs
+      .map((d) => mapLead(d.data() ?? {}, d.id, safeId))
+      .filter(
+        (l) => !isRepScoped || l.assignedTo === params.actorUid || l.createdBy === params.actorUid
+      );
     const filtered = leads.filter((l) => {
       if (validatedSpec.status?.length && !validatedSpec.status.includes(l.status)) return false;
       if (validatedSpec.priority?.length && !validatedSpec.priority.includes(l.priority)) return false;
@@ -1193,7 +1231,11 @@ export async function executeNlCrmQuery(params: {
     }));
   } else if (validatedSpec.collection === 'followUps') {
     const snap = await params.db.collection(`companies/${safeId}/followUps`).limit(300).get();
-    const items = snap.docs.map((d) => mapFollowUp(d.data() ?? {}, d.id, safeId));
+    const items = snap.docs
+      .map((d) => mapFollowUp(d.data() ?? {}, d.id, safeId))
+      .filter(
+        (f) => !isRepScoped || f.assignedTo === params.actorUid || f.createdBy === params.actorUid
+      );
     const filtered = items.filter((f) => {
       if (validatedSpec.overdueOnly) {
         if (f.completed || !f.dueAt || new Date(f.dueAt).getTime() >= now) return false;
@@ -1216,7 +1258,9 @@ export async function executeNlCrmQuery(params: {
       assignedTo: f.assignedTo,
     }));
   } else {
-    const meetings = await listCompanyMeetings({ db: params.db, companyId: safeId, limitCount: 200 });
+    const meetings = (
+      await listCompanyMeetings({ db: params.db, companyId: safeId, limitCount: 200 })
+    ).filter((m) => !isRepScoped || m.assignedEmployeeUid === params.actorUid);
     const filtered = meetings.filter((m) => {
       if (validatedSpec.searchTerm) {
         const hay = `${m.title} ${m.leadName ?? ''} ${m.assignedEmployeeName}`.toLowerCase();

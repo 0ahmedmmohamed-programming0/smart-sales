@@ -9,7 +9,6 @@ export type NavRoute =
   | 'automations'
   | 'integrations'
   | 'marketplace'
-  | 'agents'
   | 'team'
   | 'analytics'
   | 'ai-assistant'

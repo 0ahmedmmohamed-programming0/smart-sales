@@ -27,6 +27,11 @@ import {
   canEditLead,
   canRunAgents,
 } from '../permissions.ts';
+import { authorizeAgentAccess } from './agentAuthorization.ts';
+import type {
+  CompanyAgentPermissionPolicy,
+  EffectiveAgentPermissions,
+} from './agentAuthorization.ts';
 import { AGENT_DEFINITIONS } from './agentCatalog.ts';
 import { inspectAndSanitizeUntrustedText } from './promptGuard.ts';
 import { loadAgentStore, saveAgentStore } from './agentStorage.ts';
@@ -97,6 +102,9 @@ export interface RunAgentTaskParams {
   allowDuplicate?: boolean;
   stepRunner?: typeof runSpecializedAgent;
   customHandoffSequence?: AgentId[];
+  permissionPolicy?: CompanyAgentPermissionPolicy | null;
+  effectivePermissions?: EffectiveAgentPermissions | null;
+  delegated?: boolean;
 }
 
 function makeId(prefix: string): string {
@@ -216,6 +224,9 @@ export async function runAgentOrchestrationTask(
     allowDuplicate = false,
     stepRunner = runSpecializedAgent,
     customHandoffSequence,
+    permissionPolicy,
+    effectivePermissions,
+    delegated,
   } = params;
 
   if (!runtime.companyId || !runtime.viewerUid) {
@@ -226,11 +237,42 @@ export async function runAgentOrchestrationTask(
     });
   }
 
-  if (!canRunAgents(runtime.viewerRole)) {
+  const effectivePrimaryId: AgentId =
+    workflowType === 'multi_agent_deal_review' ? 'sales_manager' : agentId;
+
+  const authCheck = authorizeAgentAccess({
+    uid: runtime.viewerUid,
+    role: runtime.viewerRole,
+    companyId: runtime.companyId,
+    isSuperAdmin: runtime.viewerRole === 'super_admin',
+    delegated,
+    agentId: effectivePrimaryId,
+    policy: permissionPolicy,
+  });
+  const allowedByEffective =
+    effectivePermissions && effectivePermissions.companyId === runtime.companyId
+      ? Boolean(effectivePermissions.allowedAgents[effectivePrimaryId])
+      : authCheck.allowed;
+
+  if (
+    !canRunAgents(runtime.viewerRole, {
+      uid: runtime.viewerUid,
+      companyId: runtime.companyId,
+      agentId: effectivePrimaryId,
+      policy: permissionPolicy,
+      effectivePermissions,
+      delegated,
+    }) ||
+    !authCheck.allowed ||
+    !allowedByEffective
+  ) {
     throw new AgentSecurityError({
-      code: 'PERMISSION_DENIED',
-      agentId,
-      message: 'Your role does not allow running AI agents.',
+      code:
+        authCheck.code === 'TENANT_ISOLATION_VIOLATION'
+          ? 'TENANT_ISOLATION_VIOLATION'
+          : 'PERMISSION_DENIED',
+      agentId: effectivePrimaryId,
+      message: authCheck.reason || 'Your role or permissions do not allow running this AI agent.',
     });
   }
 
@@ -261,9 +303,6 @@ export async function runAgentOrchestrationTask(
         'Autonomous agents are halted because Emergency Stop is active in this workspace.',
     });
   }
-
-  const effectivePrimaryId: AgentId =
-    workflowType === 'multi_agent_deal_review' ? 'sales_manager' : agentId;
 
   const { effective: primaryConfig, clampedToSafeMode } = resolveEffectiveConfig({
     agentId: effectivePrimaryId,
@@ -547,6 +586,38 @@ export async function runAgentOrchestrationTask(
         continue;
       }
 
+      const stepAuth = authorizeAgentAccess({
+        uid: runtime.viewerUid,
+        role: runtime.viewerRole,
+        companyId: runtime.companyId,
+        isSuperAdmin: runtime.viewerRole === 'super_admin',
+        delegated,
+        agentId: stepAgentId,
+        policy: permissionPolicy,
+      });
+      if (!stepAuth.allowed) {
+        if (workflowType === 'multi_agent_deal_review') {
+          handoffs.push({
+            id: makeId('handoff'),
+            stepIndex: i + 1,
+            fromAgentId: i === 0 ? 'orchestrator' : sequence[i - 1],
+            toAgentId: stepAgentId,
+            objective: stepDef.specialty,
+            status: 'skipped',
+            durationMs: 0,
+            findingsCount: 0,
+            summary: `Skipped "${stepDef.name}": ${stepAuth.reason}`,
+          });
+          allLimitations.push(`Skipped unauthorized sub-agent "${stepDef.name}".`);
+          continue;
+        }
+        throw new AgentSecurityError({
+          code: 'PERMISSION_DENIED',
+          agentId: stepAgentId,
+          message: stepAuth.reason,
+        });
+      }
+
       try {
         const output = stepRunner({
           agentId: stepAgentId,
@@ -555,6 +626,8 @@ export async function runAgentOrchestrationTask(
           scoped,
           objective: task.objective,
           targetLeadId,
+          permissionPolicy,
+          delegated,
         });
 
         collectedOutputs.push(output);

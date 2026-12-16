@@ -43,6 +43,7 @@ import {
   INTENDED_FIREBASE_PROJECT_ID,
   initializeAdminSdkAppAndFirestore,
   isMissingAdcError,
+  isPermissionDeniedError,
 } from './adminGovernancePersistence.ts';
 import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import {
@@ -57,6 +58,18 @@ import type {
 } from './platformDelegation.ts';
 import { FirestoreRateLimiter, InMemoryRateLimiter } from './rateLimiter.ts';
 import type { RateLimiter } from './rateLimiter.ts';
+import {
+  authorizeAgentAccess,
+  buildDefaultCompanyAgentPermissionPolicy,
+  computeEffectiveAgentPermissions,
+  isOrchestrationAgentId,
+  isUnifiedAgentId,
+  validateCompanyAgentPermissionUpdate,
+} from '../services/agents/agentAuthorization.ts';
+import type {
+  CompanyAgentPermissionPolicy,
+  UnifiedAgentId,
+} from '../services/agents/agentAuthorization.ts';
 
 const GEMINI_MODEL = 'gemini-4-hydrogen';
 const FIREBASE_CERTS_URL =
@@ -169,20 +182,37 @@ export interface FirebaseProjectAlignmentReport {
   mismatchReason?: string;
 }
 
-function readClientProjectIdFromBuiltDist(): string | null {
+function readClientProjectIdFromBuiltDist(distDir?: string): string | null {
   try {
-    const assetsDir = path.resolve(process.cwd(), 'dist', 'assets');
+    const resolvedDist = distDir
+      ? path.resolve(distDir)
+      : path.resolve(process.cwd(), 'dist');
+    const assetsDir = path.join(resolvedDist, 'assets');
     if (!fs.existsSync(assetsDir)) return null;
     const jsFiles = fs
       .readdirSync(assetsDir)
       .filter((name) => name.endsWith('.js'));
     for (const file of jsFiles) {
       const content = fs.readFileSync(path.join(assetsDir, file), 'utf8');
-      const match = content.match(
+      const authThenProject = content.match(
         /authDomain\s*:\s*["']([a-z0-9-]+)\.firebaseapp\.com["'][\s\S]{0,240}?projectId\s*:\s*["']([a-z0-9-]+)["']/
       );
-      if (match && match[2] && match[2] !== 'remixed-project-id') {
-        return match[2].trim();
+      if (
+        authThenProject &&
+        authThenProject[2] &&
+        authThenProject[2] !== 'remixed-project-id'
+      ) {
+        return authThenProject[2].trim();
+      }
+      const projectThenAuth = content.match(
+        /projectId\s*:\s*["']([a-z0-9-]+)["'][\s\S]{0,240}?authDomain\s*:\s*["']([a-z0-9-]+)\.firebaseapp\.com["']/
+      );
+      if (
+        projectThenAuth &&
+        projectThenAuth[1] &&
+        projectThenAuth[1] !== 'remixed-project-id'
+      ) {
+        return projectThenAuth[1].trim();
       }
     }
   } catch {
@@ -196,10 +226,36 @@ export function resolveFirebaseProjectId(): string {
   return process.env.FIREBASE_PROJECT_ID?.trim() || '';
 }
 
+export function isWrongBackendFirebaseProject(
+  alignment: FirebaseProjectAlignmentReport,
+  enforceIntendedProject = true
+): boolean {
+  return Boolean(
+    enforceIntendedProject &&
+      alignment.backendProjectId &&
+      alignment.backendProjectId !== INTENDED_FIREBASE_PROJECT_ID
+  );
+}
+
+export function hasExplicitFirebaseProjectConflict(
+  alignment: FirebaseProjectAlignmentReport,
+  enforceIntendedProject = true
+): boolean {
+  if (!alignment.backendProjectId) return false;
+  if (isWrongBackendFirebaseProject(alignment, enforceIntendedProject)) {
+    return true;
+  }
+  return Boolean(
+    alignment.clientProjectId &&
+      alignment.clientProjectId !== alignment.backendProjectId
+  );
+}
+
 export function validateFirebaseProjectAlignment(opts?: {
   backendProjectId?: string;
   clientProjectId?: string | null;
   enforceIntendedProject?: boolean;
+  distDir?: string;
 }): FirebaseProjectAlignmentReport {
   const hasExplicitBackendOverride = opts?.backendProjectId !== undefined;
   const backendProjectId = hasExplicitBackendOverride
@@ -215,7 +271,7 @@ export function validateFirebaseProjectAlignment(opts?: {
     clientProjectId =
       process.env.CLIENT_FIREBASE_PROJECT_ID?.trim() ||
       process.env.VITE_FIREBASE_PROJECT_ID?.trim() ||
-      readClientProjectIdFromBuiltDist();
+      readClientProjectIdFromBuiltDist(opts?.distDir);
   }
 
   const enforceIntended =
@@ -730,6 +786,11 @@ export async function resolveCallerMembershipFromFirestore(params: {
         'ADMIN_SDK_UNAVAILABLE: Admin SDK lookup failed; Client REST authorization fallback is disabled.'
       );
     }
+    if (isPermissionDeniedError(err)) {
+      throw new Error(
+        `ADMIN_SDK_UNAVAILABLE: Firestore Admin SDK permission denied on project "${projectId}" (verify runtime service account IAM roles such as roles/datastore.user).`
+      );
+    }
     throw err;
   }
 
@@ -807,6 +868,25 @@ export async function resolveCallerMembershipFromFirestore(params: {
       throw new Error('Caller workspace directory membership was not found.');
     }
     const dirData = dirSnap.data() ?? {};
+    const isInactiveRecord = (record: Record<string, unknown>): boolean => {
+      const status = String(record.status ?? '').trim().toLowerCase();
+      return (
+        record.active === false ||
+        record.disabled === true ||
+        status === 'inactive' ||
+        status === 'suspended' ||
+        status === 'disabled' ||
+        status === 'revoked' ||
+        status === 'deleted' ||
+        status === 'removed'
+      );
+    };
+    if (isInactiveRecord(dirData)) {
+      throw new Error('Caller workspace directory membership is inactive or suspended.');
+    }
+    if (dirData.uid !== undefined && String(dirData.uid) !== identity.uid) {
+      throw new Error('Caller workspace directory record UID mismatch.');
+    }
     const directoryCompanyId = String(dirData.companyId ?? '');
     const directoryRole = String(dirData.role ?? 'sales_rep') as UserRole;
     if (!directoryCompanyId || !isValidFirestoreId(directoryCompanyId)) {
@@ -824,10 +904,33 @@ export async function resolveCallerMembershipFromFirestore(params: {
       throw new Error('Caller is not an active member of this company workspace.');
     }
     const memberData = memberSnap.data() ?? {};
+    if (isInactiveRecord(memberData)) {
+      throw new Error('Caller company membership is inactive or suspended.');
+    }
+    if (
+      memberData.companyId !== undefined &&
+      String(memberData.companyId) !== directoryCompanyId
+    ) {
+      throw new Error(
+        'Cross-company access denied: company membership document companyId mismatch.'
+      );
+    }
+    if (memberData.uid !== undefined && String(memberData.uid) !== identity.uid) {
+      throw new Error('Caller company membership document UID mismatch.');
+    }
     const memberRole = (String(memberData.role ?? '') || directoryRole) as UserRole;
     if (memberRole === 'super_admin') {
       throw new Error(
         'Permission denied: company membership document cannot grant super_admin privileges.'
+      );
+    }
+    if (
+      memberRole !== 'company_admin' &&
+      memberRole !== 'sales_manager' &&
+      memberRole !== 'sales_rep'
+    ) {
+      throw new Error(
+        `Permission denied: unsupported company workspace role "${String(memberRole)}".`
       );
     }
     const fullName = String(memberData.fullName ?? '') || identity.email;
@@ -843,6 +946,11 @@ export async function resolveCallerMembershipFromFirestore(params: {
     if (isMissingAdcError(err)) {
       throw new Error(
         'ADMIN_SDK_UNAVAILABLE: Admin SDK membership lookup failed; Client REST authorization fallback is disabled.'
+      );
+    }
+    if (isPermissionDeniedError(err)) {
+      throw new Error(
+        `ADMIN_SDK_UNAVAILABLE: Firestore Admin SDK permission denied on project "${projectId}" (verify runtime service account IAM roles such as roles/datastore.user).`
       );
     }
     throw err;
@@ -907,6 +1015,12 @@ export async function verifyLeadAccessFromFirestore(params: {
           'ADMIN_SDK_UNAVAILABLE: Admin SDK lead lookup failed; Client REST fallback is disabled.',
       };
     }
+    if (isPermissionDeniedError(err)) {
+      return {
+        accessible: false,
+        reason: `ADMIN_SDK_UNAVAILABLE: Firestore Admin SDK permission denied on project "${projectId}" (verify runtime service account IAM roles such as roles/datastore.user).`,
+      };
+    }
     throw err;
   }
 
@@ -949,6 +1063,12 @@ export async function verifyLeadAccessFromFirestore(params: {
             'ADMIN_SDK_UNAVAILABLE: Admin SDK assignee verification unavailable.',
         };
       }
+      if (isPermissionDeniedError(err)) {
+        return {
+          accessible: false,
+          reason: `ADMIN_SDK_UNAVAILABLE: Firestore Admin SDK permission denied on project "${projectId}" (verify runtime service account IAM roles such as roles/datastore.user).`,
+        };
+      }
       throw err;
     }
   }
@@ -956,8 +1076,14 @@ export async function verifyLeadAccessFromFirestore(params: {
   return { accessible: true };
 }
 
-function isManagerOrAdminRole(role: UserRole): boolean {
-  return role === 'super_admin' || role === 'company_admin' || role === 'sales_manager';
+function isTenantManagerOrAdmin(membership: ServerCallerMembership): boolean {
+  if (membership.isSuperAdmin || membership.role === 'super_admin') {
+    return Boolean(membership.delegated);
+  }
+  return (
+    membership.role === 'company_admin' ||
+    membership.role === 'sales_manager'
+  );
 }
 
 function sanitizeServerText(input: unknown, maxLen = 500): string {
@@ -1068,7 +1194,13 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
     throw new Error(alignment.mismatchReason || 'Firebase project identity mismatch.');
   }
 
-  const projectId = alignment.backendProjectId;
+  const enforceIntended =
+    options.enforceIntendedProject ?? options.projectId === undefined;
+  const wrongBackendProject = isWrongBackendFirebaseProject(
+    alignment,
+    enforceIntended
+  );
+  const projectId = wrongBackendProject ? '' : alignment.backendProjectId;
   const keyRing = resolveHmacKeyRing({
     hmacSecret: options.hmacSecret,
     previousHmacSecrets: options.previousHmacSecrets,
@@ -1116,14 +1248,17 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       : null) ??
     undefined;
 
+  const hasExplicitInMemoryAdapter =
+    options.persistenceAdapter instanceof InMemoryGovernancePersistenceAdapter ||
+    options.delegationStore instanceof InMemoryPlatformDelegationStore;
+
   const useDurableRateLimiter =
     Boolean(options.firestoreClient) ||
     options.persistenceAdapter instanceof AdminSdkGovernancePersistenceAdapter ||
     options.delegationStore instanceof AdminSdkPlatformDelegationStore ||
-    (alignment.aligned &&
+    (!wrongBackendProject &&
       projectId === INTENDED_FIREBASE_PROJECT_ID &&
-      !options.persistenceAdapter &&
-      !options.delegationStore);
+      !hasExplicitInMemoryAdapter);
 
   const rateLimiter: RateLimiter =
     options.rateLimiter ??
@@ -1396,7 +1531,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
     }
 
     // Defense-in-depth: even if resolveMembershipFn was customized, NEVER allow an un-delegated Platform Owner into tenant endpoints.
-    if (membership.isSuperAdmin && !membership.delegated) {
+    if ((membership.isSuperAdmin || membership.role === 'super_admin') && !membership.delegated) {
       const targetCompanyId = requestedCompanyId || membership.companyId;
       const targetCompanyExists = targetCompanyId
         ? options.companyExistsFn
@@ -1456,6 +1591,118 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
         correlationId,
       },
     };
+  };
+
+  const scopePolicyForCaller = (
+    policy: CompanyAgentPermissionPolicy,
+    membership: ServerCallerMembership
+  ): CompanyAgentPermissionPolicy => {
+    if (isTenantManagerOrAdmin(membership)) {
+      return policy;
+    }
+    const ownOverride = policy.repOverrides[membership.uid];
+    return {
+      ...policy,
+      repOverrides: ownOverride ? { [membership.uid]: ownOverride } : {},
+    };
+  };
+
+  const authorizeAgentForCaller = async (params: {
+    ctx: GovernanceCallerContext;
+    membership: ServerCallerMembership;
+    agentId: UnifiedAgentId;
+    workflowType?: string;
+    operation?: 'read' | 'write';
+    res: Response;
+  }): Promise<CompanyAgentPermissionPolicy | null> => {
+    let policy: CompanyAgentPermissionPolicy;
+    try {
+      policy = await persistence.getAgentPermissionPolicy(params.ctx);
+    } catch (err) {
+      params.res.status(503).json({
+        ok: false,
+        code: 'DURABLE_PERSISTENCE_UNAVAILABLE',
+        correlationId: params.ctx.correlationId,
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Unable to load company agent permission policy.',
+      });
+      return null;
+    }
+
+    if (
+      params.workflowType === 'multi_agent_deal_review' &&
+      !isTenantManagerOrAdmin(params.membership)
+    ) {
+      try {
+        await persistence.appendAuditEntry(
+          params.ctx,
+          buildAuditEntry(params.ctx, {
+            agentId: isOrchestrationAgentId(params.agentId)
+              ? params.agentId
+              : 'sales_manager',
+            actionClassification: 'security',
+            action: 'permission_denied',
+            failureReason: 'Multi-agent deal review restricted to managers/admins',
+            details: `Blocked role "${params.membership.role}" from multi_agent_deal_review workflow.`,
+            actorUid: params.membership.uid,
+            actorName: params.membership.fullName,
+            actorRole: params.membership.role,
+          })
+        );
+      } catch {
+        // Non-fatal
+      }
+      params.res.status(403).json({
+        ok: false,
+        code: 'PERMISSION_DENIED',
+        correlationId: params.ctx.correlationId,
+        error:
+          'Multi-agent deal review orchestration is restricted to Company Admins and Sales Managers.',
+      });
+      return null;
+    }
+
+    const decision = authorizeAgentAccess({
+      companyId: params.membership.companyId,
+      role: params.membership.role,
+      uid: params.membership.uid,
+      agentId: params.agentId,
+      isSuperAdmin: params.membership.isSuperAdmin,
+      delegated: Boolean(params.membership.delegated),
+      policy,
+    });
+    if (!decision.allowed) {
+      try {
+        await persistence.appendAuditEntry(
+          params.ctx,
+          buildAuditEntry(params.ctx, {
+            agentId: isOrchestrationAgentId(params.agentId)
+              ? params.agentId
+              : undefined,
+            actionClassification: 'security',
+            action: 'permission_denied',
+            failureReason: decision.code,
+            details: `Blocked ${params.membership.role} access to agent "${params.agentId}": ${decision.reason}`,
+            actorUid: params.membership.uid,
+            actorName: params.membership.fullName,
+            actorRole: params.membership.role,
+          })
+        );
+      } catch {
+        // Non-fatal
+      }
+      params.res.status(403).json({
+        ok: false,
+        code: decision.code || 'PERMISSION_DENIED',
+        correlationId: params.ctx.correlationId,
+        error: decision.reason,
+      });
+      return null;
+    }
+
+    return policy;
   };
 
   // 1. Health & Readiness
@@ -1552,7 +1799,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       const diag = persistence.getDiagnostics();
       const durableReady = alignment.aligned && persistence.isDurableVerified();
 
-      const visibleAudit = isManagerOrAdminRole(membership.role)
+      const visibleAudit = isTenantManagerOrAdmin(membership)
         ? snapshot.auditLogs.slice(0, 80)
         : snapshot.auditLogs
             .filter(
@@ -1566,7 +1813,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       const approvalStatuses = Array.from(snapshot.approvals.values())
         .filter(
           (a) =>
-            isManagerOrAdminRole(membership.role) ||
+            isTenantManagerOrAdmin(membership) ||
             a.requestedByUid === membership.uid
         )
         .map((a) => ({
@@ -1582,6 +1829,18 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
           revokedByUid: a.revokedByUid,
           revokedAt: a.revokedAt,
         }));
+
+      const rawAgentPermissions =
+        snapshot.agentPermissions ??
+        buildDefaultCompanyAgentPermissionPolicy(membership.companyId);
+      const effectivePermissions = computeEffectiveAgentPermissions({
+        companyId: membership.companyId,
+        role: membership.role,
+        uid: membership.uid,
+        isSuperAdmin: membership.isSuperAdmin,
+        delegated: Boolean(membership.delegated),
+        policy: rawAgentPermissions,
+      });
 
       const stopActive = snapshot.emergencyStopState.emergencyStop;
       res.json({
@@ -1613,7 +1872,9 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
         emergencyStoppedByName: snapshot.emergencyStopState.stoppedByName,
         emergencyStoppedAt: snapshot.emergencyStopState.stoppedAt,
         configs: snapshot.configs,
-        policyHistory: isManagerOrAdminRole(membership.role)
+        agentPermissions: scopePolicyForCaller(rawAgentPermissions, membership),
+        effectivePermissions,
+        policyHistory: isTenantManagerOrAdmin(membership)
           ? snapshot.policyHistory.slice(0, 30)
           : [],
         approvalStatuses,
@@ -1624,6 +1885,161 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
         err instanceof Error
           ? err.message
           : 'Failed to load company governance state.';
+      res.status(msg.includes('403') ? 403 : 503).json({
+        ok: false,
+        code: msg.includes('403')
+          ? 'PERMISSION_DENIED'
+          : 'DURABLE_PERSISTENCE_UNAVAILABLE',
+        correlationId: ctx.correlationId,
+        error: msg,
+      });
+    }
+  });
+
+  // 2b. Authoritative Company AI Agent Access Permissions
+  router.get('/permissions', async (req: Request, res: Response) => {
+    const requestedCompanyId =
+      sanitizeServerText(req.query.companyId, 128) || undefined;
+    const scoped = await authenticateAndScope(req, res, requestedCompanyId, {
+      resourceCategory: 'agent_governance',
+      operation: 'read',
+    });
+    if (!scoped) return;
+
+    const { membership, ctx } = scoped;
+    try {
+      const policy = await persistence.getAgentPermissionPolicy(ctx);
+      const effectivePermissions = computeEffectiveAgentPermissions({
+        companyId: membership.companyId,
+        role: membership.role,
+        uid: membership.uid,
+        isSuperAdmin: membership.isSuperAdmin,
+        delegated: Boolean(membership.delegated),
+        policy,
+      });
+      res.json({
+        ok: true,
+        correlationId: ctx.correlationId,
+        companyId: membership.companyId,
+        role: membership.role,
+        agentPermissions: scopePolicyForCaller(policy, membership),
+        effectivePermissions,
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Failed to load company agent permissions.';
+      res.status(503).json({
+        ok: false,
+        code: 'DURABLE_PERSISTENCE_UNAVAILABLE',
+        correlationId: ctx.correlationId,
+        error: msg,
+      });
+    }
+  });
+
+  router.put('/permissions', async (req: Request, res: Response) => {
+    const body = (req.body || {}) as {
+      companyId?: unknown;
+      salesRepEnabledAgents?: unknown;
+      repOverrides?: unknown;
+    };
+    const requestedCompanyId =
+      sanitizeServerText(body.companyId, 128) || undefined;
+    const scoped = await authenticateAndScope(req, res, requestedCompanyId, {
+      resourceCategory: 'agent_policies',
+      operation: 'admin',
+    });
+    if (!scoped) return;
+
+    const { membership, ctx } = scoped;
+    if (membership.role !== 'company_admin' || membership.isSuperAdmin) {
+      try {
+        await persistence.appendAuditEntry(
+          ctx,
+          buildAuditEntry(ctx, {
+            actionClassification: 'security',
+            action: 'permission_denied',
+            failureReason: 'Non-company_admin attempted agent permission policy update',
+            details: `Blocked unauthorized agent permission policy update by role "${membership.role}".`,
+            actorUid: membership.uid,
+            actorName: membership.fullName,
+            actorRole: membership.role,
+          })
+        );
+      } catch {
+        // Ignore audit write failure on denied branch
+      }
+      res.status(403).json({
+        ok: false,
+        code: 'PERMISSION_DENIED',
+        correlationId: ctx.correlationId,
+        error:
+          'Only a Company Admin of this workspace can modify company AI Agent access permissions.',
+      });
+      return;
+    }
+
+    try {
+      const current = await persistence.getAgentPermissionPolicy(ctx);
+      const nowIso = new Date(nowMs()).toISOString();
+      const validation = validateCompanyAgentPermissionUpdate({
+        companyId: membership.companyId,
+        current,
+        updates: {
+          salesRepEnabledAgents: body.salesRepEnabledAgents,
+          repOverrides: body.repOverrides,
+        },
+        actorUid: membership.uid,
+        actorName: membership.fullName,
+        nowIso,
+      });
+
+      if (!validation.valid) {
+        res.status(400).json({
+          ok: false,
+          code: 'VALIDATION_ERROR',
+          correlationId: ctx.correlationId,
+          error:
+            validation.error ||
+            'Invalid company agent permission update payload.',
+        });
+        return;
+      }
+
+      const nextPolicy = validation.nextPolicy;
+      const audit = buildAuditEntry(ctx, {
+        actionClassification: 'governance',
+        action: 'config_updated',
+        details: `Updated company agent permissions (v${nextPolicy.policyVersion}): overrides=${Object.keys(nextPolicy.repOverrides).length}.`,
+        actorUid: membership.uid,
+        actorName: membership.fullName,
+        actorRole: membership.role,
+      });
+
+      await persistence.saveAgentPermissionPolicy(ctx, nextPolicy, audit);
+      const effectivePermissions = computeEffectiveAgentPermissions({
+        companyId: membership.companyId,
+        role: membership.role,
+        uid: membership.uid,
+        isSuperAdmin: membership.isSuperAdmin,
+        delegated: Boolean(membership.delegated),
+        policy: nextPolicy,
+      });
+
+      res.json({
+        ok: true,
+        correlationId: ctx.correlationId,
+        agentPermissions: nextPolicy,
+        effectivePermissions,
+        auditEntry: audit,
+      });
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Failed to persist company agent permissions.';
       res.status(msg.includes('403') ? 403 : 503).json({
         ok: false,
         code: msg.includes('403')
@@ -1658,7 +2074,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
     if (!scoped) return;
 
     const { membership, ctx } = scoped;
-    if (!isManagerOrAdminRole(membership.role)) {
+    if (!isTenantManagerOrAdmin(membership)) {
       try {
         await persistence.appendAuditEntry(
           ctx,
@@ -1891,7 +2307,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
     if (!scoped) return;
 
     const { membership, ctx } = scoped;
-    if (!isManagerOrAdminRole(membership.role)) {
+    if (!isTenantManagerOrAdmin(membership)) {
       try {
         await persistence.appendAuditEntry(
           ctx,
@@ -2030,6 +2446,15 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       });
       return;
     }
+
+    const authorizedPolicy = await authorizeAgentForCaller({
+      ctx,
+      membership,
+      agentId: approval.agentId,
+      operation: 'write',
+      res,
+    });
+    if (!authorizedPolicy) return;
 
     const payloadJson = canonicalJsonStringify(approval.payload);
     const computedHash = sha256Hex(payloadJson);
@@ -2254,9 +2679,18 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
         return;
       }
 
+      const authorizedApprovalPolicy = await authorizeAgentForCaller({
+        ctx,
+        membership,
+        agentId: record.agentId,
+        operation: 'write',
+        res,
+      });
+      if (!authorizedApprovalPolicy) return;
+
       if (
         record.actionKind === 'recommend_lead_assignment' &&
-        !isManagerOrAdminRole(membership.role)
+        !isTenantManagerOrAdmin(membership)
       ) {
         try {
           await persistence.appendAuditEntry(
@@ -2608,7 +3042,16 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       return;
     }
 
-    const isMgr = isManagerOrAdminRole(membership.role);
+    const authorizedOutcomePolicy = await authorizeAgentForCaller({
+      ctx,
+      membership,
+      agentId: record.agentId,
+      operation: 'write',
+      res,
+    });
+    if (!authorizedOutcomePolicy) return;
+
+    const isMgr = isTenantManagerOrAdmin(membership);
     if (record.actionKind === 'recommend_lead_assignment' && !isMgr) {
       try {
         await persistence.appendAuditEntry(
@@ -2860,7 +3303,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
     }
 
     if (
-      !isManagerOrAdminRole(membership.role) &&
+      !isTenantManagerOrAdmin(membership) &&
       record.requestedByUid !== membership.uid
     ) {
       res.status(403).json({
@@ -3094,6 +3537,15 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       return;
     }
 
+    const authorizedPolicy = await authorizeAgentForCaller({
+      ctx,
+      membership,
+      agentId,
+      operation: 'write',
+      res,
+    });
+    if (!authorizedPolicy) return;
+
     if (config.autonomyLevel < 3) {
       res.status(403).json({
         ok: false,
@@ -3110,7 +3562,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
     const isPreAuthAssign =
       toolId === 'recommend_lead_assignment' &&
       config.allowPreAuthorizedAssignment &&
-      isManagerOrAdminRole(membership.role);
+      isTenantManagerOrAdmin(membership);
 
     if (
       !def.allowedTools.includes(toolId) ||
@@ -3245,7 +3697,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       return;
     }
 
-    if (!isManagerOrAdminRole(membership.role) && task.createdByUid && task.createdByUid !== membership.uid) {
+    if (!isTenantManagerOrAdmin(membership) && task.createdByUid && task.createdByUid !== membership.uid) {
       res.status(403).json({
         ok: false,
         code: 'PERMISSION_DENIED',
@@ -3254,6 +3706,16 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       });
       return;
     }
+
+    const authorizedTaskPolicy = await authorizeAgentForCaller({
+      ctx,
+      membership,
+      agentId: task.assignedAgentId,
+      workflowType: task.workflowType,
+      operation: 'write',
+      res,
+    });
+    if (!authorizedTaskPolicy) return;
 
     const nowIso = new Date(nowMs()).toISOString();
     const sanitizedTask: AgentTaskRecord = {
@@ -3471,12 +3933,18 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
 
     const { membership, ctx } = scoped;
     const stopRes = await persistence.getEmergencyStopState(ctx);
-    if (stopRes.state.emergencyStop) {
-      res.status(423).json({
+    const durableReady = alignment.aligned && persistence.isDurableVerified();
+    if (stopRes.state.emergencyStop || (durableReady && !stopRes.verified)) {
+      res.status(stopRes.state.emergencyStop ? 423 : 503).json({
         ok: false,
-        code: 'EMERGENCY_STOPPED',
+        code: stopRes.state.emergencyStop
+          ? 'EMERGENCY_STOPPED'
+          : 'DURABLE_PERSISTENCE_UNAVAILABLE',
         correlationId: ctx.correlationId,
-        error: 'Emergency Stop is active in this workspace.',
+        error: stopRes.state.emergencyStop
+          ? 'Emergency Stop is active in this workspace.'
+          : stopRes.error ||
+            'Unable to verify durable Emergency Stop state for synthesis.',
       });
       return;
     }
@@ -3492,12 +3960,23 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       return;
     }
 
+    const workflowType =
+      sanitizeServerText(body.workflowType, 40) || 'single_agent';
+
+    const authorizedSynthPolicy = await authorizeAgentForCaller({
+      ctx,
+      membership,
+      agentId,
+      workflowType,
+      operation: 'write',
+      res,
+    });
+    if (!authorizedSynthPolicy) return;
+
     const objectiveCheck = inspectAndSanitizeUntrustedText(
       typeof body.objective === 'string' ? body.objective : '',
       240
     );
-    const workflowType =
-      sanitizeServerText(body.workflowType, 40) || 'single_agent';
     const briefContext = inspectAndSanitizeUntrustedText(
       typeof body.sanitizedBriefContext === 'string'
         ? body.sanitizedBriefContext

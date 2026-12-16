@@ -4,7 +4,10 @@ import {
   DEFAULT_FIRESTORE_DATABASE_ID,
   assertValidFirestoreId,
   initializeAdminSdkAppAndFirestore,
+  isFirestoreContentionError,
+  isFirestoreNotFoundOrPreconditionError,
   isMissingAdcError,
+  isPermissionDeniedError,
 } from './adminGovernancePersistence.ts';
 import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 
@@ -98,6 +101,7 @@ export class FirestoreRateLimiter implements RateLimiter {
   private readonly projectId: string;
   private readonly databaseId: string;
   private readonly nowMs: () => number;
+  private readonly sleepFn: (ms: number) => Promise<void>;
   private readonly retentionGraceMs: number;
   private readonly autoCleanupEnabled: boolean;
   private readonly dbFactory: () => AdminFirestoreLike;
@@ -108,6 +112,7 @@ export class FirestoreRateLimiter implements RateLimiter {
     projectId: string;
     databaseId?: string;
     nowMs?: () => number;
+    sleepFn?: (ms: number) => Promise<void>;
     retentionGraceMs?: number;
     autoCleanupEnabled?: boolean;
     firestoreClient?: AdminFirestoreLike;
@@ -116,6 +121,9 @@ export class FirestoreRateLimiter implements RateLimiter {
     this.projectId = opts.projectId.trim();
     this.databaseId = opts.databaseId?.trim() || DEFAULT_FIRESTORE_DATABASE_ID;
     this.nowMs = opts.nowMs ?? (() => Date.now());
+    this.sleepFn =
+      opts.sleepFn ??
+      ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
     this.retentionGraceMs = Math.max(
       60_000,
       opts.retentionGraceMs ?? DEFAULT_BUCKET_RETENTION_GRACE_MS
@@ -138,6 +146,10 @@ export class FirestoreRateLimiter implements RateLimiter {
 
   isDurable(): boolean {
     return true;
+  }
+
+  getProjectId(): string {
+    return this.projectId;
   }
 
   private getDb(): AdminFirestoreLike {
@@ -179,62 +191,79 @@ export class FirestoreRateLimiter implements RateLimiter {
       const db = this.getDb();
       const bucketRef = db.doc(bucketPath);
 
-      const txResult = await db.runTransaction(async (tx) => {
-        const snap = await tx.get(bucketRef);
-        const existing = snap.exists ? snap.data() ?? {} : null;
+      const maxContentionRetries = 4;
+      let txResult!: RateLimitDecision;
+      for (let attempt = 0; attempt <= maxContentionRetries; attempt++) {
+        try {
+          txResult = await db.runTransaction(async (tx) => {
+            const snap = await tx.get(bucketRef);
+            const existing = snap.exists ? snap.data() ?? {} : null;
 
-        const storedStartMs = existing ? Number(existing.windowStartMs ?? 0) : 0;
-        const storedEndMs = existing ? Number(existing.windowEndMs ?? 0) : 0;
-        const isSameActiveWindow =
-          existing !== null &&
-          storedStartMs === windowStartMs &&
-          storedEndMs > now;
+            const storedStartMs = existing ? Number(existing.windowStartMs ?? 0) : 0;
+            const storedEndMs = existing ? Number(existing.windowEndMs ?? 0) : 0;
+            const isSameActiveWindow =
+              existing !== null &&
+              storedStartMs === windowStartMs &&
+              storedEndMs > now;
 
-        const activeCount = isSameActiveWindow
-          ? Math.max(0, Number(existing.count ?? 0))
-          : 0;
+            const activeCount = isSameActiveWindow
+              ? Math.max(0, Number(existing.count ?? 0))
+              : 0;
 
-        if (activeCount >= maxRequests) {
-          return {
-            allowed: false,
-            unavailable: false,
-            count: activeCount,
-            limit: maxRequests,
-            remaining: 0,
-            resetAtMs: windowEndMs,
-            bucketId,
-            durable: true,
-          };
+            if (activeCount >= maxRequests) {
+              return {
+                allowed: false,
+                unavailable: false,
+                count: activeCount,
+                limit: maxRequests,
+                remaining: 0,
+                resetAtMs: windowEndMs,
+                bucketId,
+                durable: true,
+              };
+            }
+
+            const nextCount = activeCount + 1;
+            tx.set(bucketRef, {
+              bucketId,
+              scope: input.scope,
+              action: input.action,
+              actorUidHash,
+              tenantScope,
+              count: nextCount,
+              limit: maxRequests,
+              windowMs,
+              windowStartMs,
+              windowEndMs,
+              // Native Firestore Timestamp supports Cloud Firestore TTL auto-deletion
+              expiresAt: Timestamp.fromMillis(windowEndMs + this.retentionGraceMs),
+              updatedAt: Timestamp.fromMillis(now),
+            });
+
+            return {
+              allowed: true,
+              unavailable: false,
+              count: nextCount,
+              limit: maxRequests,
+              remaining: Math.max(0, maxRequests - nextCount),
+              resetAtMs: windowEndMs,
+              bucketId,
+              durable: true,
+            };
+          });
+          break;
+        } catch (txErr) {
+          if (
+            attempt < maxContentionRetries &&
+            isFirestoreContentionError(txErr)
+          ) {
+            const backoffMs = 12 * (attempt + 1) + Math.floor(Math.random() * 15);
+            await this.sleepFn(backoffMs);
+            continue;
+          }
+          throw txErr;
         }
-
-        const nextCount = activeCount + 1;
-        tx.set(bucketRef, {
-          bucketId,
-          scope: input.scope,
-          action: input.action,
-          actorUidHash,
-          tenantScope,
-          count: nextCount,
-          limit: maxRequests,
-          windowMs,
-          windowStartMs,
-          windowEndMs,
-          // Native Firestore Timestamp supports Cloud Firestore TTL auto-deletion
-          expiresAt: Timestamp.fromMillis(windowEndMs + this.retentionGraceMs),
-          updatedAt: Timestamp.fromMillis(now),
-        });
-
-        return {
-          allowed: true,
-          unavailable: false,
-          count: nextCount,
-          limit: maxRequests,
-          remaining: Math.max(0, maxRequests - nextCount),
-          resetAtMs: windowEndMs,
-          bucketId,
-          durable: true,
-        };
-      });
+      }
 
       if (
         this.autoCleanupEnabled &&
@@ -248,9 +277,35 @@ export class FirestoreRateLimiter implements RateLimiter {
 
       return txResult;
     } catch (err) {
-      const safeError = isMissingAdcError(err)
-        ? 'Durable rate-limit store unavailable: Admin SDK credentials (ADC) missing.'
-        : 'Durable rate-limit store is temporarily unavailable.';
+      const errCode =
+        err && typeof err === 'object' ? (err as { code?: unknown }).code : undefined;
+      const rawMessage = err instanceof Error ? err.message : String(err ?? '');
+      console.error(
+        `[FirestoreRateLimiter] checkAndConsume failed (projectId=${this.projectId || 'unset'}, databaseId=${this.databaseId}, scope=${input.scope}, action=${input.action}, bucketId=${bucketId}, code=${String(errCode ?? 'none')}): ${rawMessage}`
+      );
+
+      let safeError: string;
+      if (
+        !this.projectId ||
+        rawMessage.includes('FIREBASE_PROJECT_ID is not configured')
+      ) {
+        safeError =
+          'Durable rate-limit store unavailable: FIREBASE_PROJECT_ID is not configured.';
+      } else if (isMissingAdcError(err)) {
+        safeError =
+          'Durable rate-limit store unavailable: Admin SDK credentials (ADC) missing.';
+      } else if (isPermissionDeniedError(err)) {
+        safeError =
+          'Durable rate-limit store unavailable: Firestore Admin SDK permission denied (verify service account IAM roles).';
+      } else if (isFirestoreNotFoundOrPreconditionError(err)) {
+        safeError =
+          'Durable rate-limit store unavailable: Cloud Firestore database not found or precondition failed.';
+      } else if (isFirestoreContentionError(err)) {
+        safeError =
+          'Durable rate-limit store is temporarily unavailable due to transaction contention.';
+      } else {
+        safeError = 'Durable rate-limit store is temporarily unavailable.';
+      }
 
       if (!failClosed) {
         return {

@@ -91,7 +91,7 @@ export function DailyBriefingPanel({
             ].map((tile) => (
               <div
                 key={tile.label}
-                className={`rounded-xl border p-3 transition-colors ${
+                className={`rounded-xl border p-3 text-start transition-colors ${
                   tile.tone === 'danger'
                     ? 'border-rose-200 bg-rose-50/70'
                     : tile.tone === 'warn'
@@ -101,9 +101,8 @@ export function DailyBriefingPanel({
                         : 'border-slate-200 bg-white'
                 }`}
               >
-                <p className="text-[11px] font-medium leading-tight text-slate-500">{tile.label}</p>
                 <p
-                  className={`mt-1.5 font-display text-2xl font-bold leading-none tabular-nums ${
+                  className={`font-display text-2xl font-bold leading-none tabular-nums ${
                     tile.tone === 'danger'
                       ? 'text-rose-700'
                       : tile.tone === 'warn'
@@ -115,6 +114,7 @@ export function DailyBriefingPanel({
                 >
                   {tile.value}
                 </p>
+                <p className="mt-1.5 text-[11px] font-medium leading-tight text-slate-500">{tile.label}</p>
               </div>
             ))}
           </div>

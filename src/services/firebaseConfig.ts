@@ -143,6 +143,7 @@ if (resolvedConfig) {
   setPersistence(firebaseAuth, browserLocalPersistence).catch(() => {
     // Fallback to default memory/session persistence if browser blocks IndexedDB
   });
+  const targetDatabaseId = normalizeDatabaseId(resolvedConfig.firestoreDatabaseId);
   firestoreDb = targetDatabaseId
     ? getFirestore(firebaseApp, targetDatabaseId)
     : getFirestore(firebaseApp);

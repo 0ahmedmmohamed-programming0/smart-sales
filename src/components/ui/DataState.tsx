@@ -69,11 +69,18 @@ interface ErrorBannerProps {
 export function ErrorBanner({ message, onRetry }: ErrorBannerProps) {
   const { t } = useI18n();
   const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
-  const friendly =
-    (message.indexOf('ADMIN_SDK_UNAVAILABLE') >= 0 || message.indexOf('Firestore Admin SDK') >= 0) &&
-    isRtl
-      ? t('err.adminSdk')
-      : null;
+  const looksLikeApiError = /"error"\s*:|\b(429|500|502|503|504)\b|RESOURCE_EXHAUSTED|UNAVAILABLE|INTERNAL|API key|timeout|ETIMEDOUT/i.test(message);
+  let friendly: string | null = null;
+  if (message.indexOf('ADMIN_SDK_UNAVAILABLE') >= 0 || message.indexOf('Firestore Admin SDK') >= 0) {
+    friendly = isRtl ? t('err.adminSdk') : null;
+  } else if (looksLikeApiError) {
+    if (/429|RESOURCE_EXHAUSTED|quota/i.test(message)) friendly = t('err.aiQuota');
+    else if (/timeout|ETIMEDOUT|aborted/i.test(message)) friendly = t('err.aiTimeout');
+    else if (/API key|API_KEY_INVALID|\b401\b|\b403\b/i.test(message)) friendly = t('err.aiAuth');
+    else if (/\b(500|502|503|504)\b|UNAVAILABLE|INTERNAL/i.test(message)) friendly = t('err.aiBusy');
+    else friendly = t('err.aiGeneric');
+    if (typeof console !== 'undefined') console.error('[provider-error]', message);
+  }
   return (
     <div
       role="alert"

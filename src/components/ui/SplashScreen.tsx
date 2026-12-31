@@ -73,7 +73,7 @@ export function SplashScreen() {
             className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/50 to-transparent"
           />
 
-          <div className="relative flex flex-col items-center gap-5 px-6 text-center">
+          <div className="relative flex flex-col items-center gap-5 px-6 text-center -mt-14">
             <motion.div
               initial={{ opacity: 0, scale: 0.94 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -129,6 +129,14 @@ export function SplashScreen() {
             >
               {t('app.tagline')}
             </motion.p>
+
+            <motion.span
+              aria-hidden="true"
+              initial={{ opacity: 0, scaleX: 0.4 }}
+              animate={{ opacity: 1, scaleX: 1 }}
+              transition={{ duration: 0.5, delay: 0.55, ease: EASE }}
+              className="mt-1 h-px w-24 bg-gradient-to-r from-transparent via-brand-400/50 to-transparent"
+            />
           </div>
 
           <button

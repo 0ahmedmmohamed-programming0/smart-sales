@@ -154,7 +154,7 @@ export function OverviewPage({
         totalLeads === 0
           ? t('dash.kpi.noLeads')
           : t('dash.kpi.activeOpportunities', { count: performanceReport.summary.activeLeads }),
-      accent: 'bg-brand-400',
+      accent: 'bg-gradient-to-l from-brand-500/40 via-brand-400 to-brand-300/50',
     },
     {
       key: 'new',
@@ -163,7 +163,7 @@ export function OverviewPage({
       format: intFormat,
       fallback: '—',
       sub: t('dash.kpi.stageNew'),
-      accent: 'bg-sky-400',
+      accent: 'bg-gradient-to-l from-brand-500/40 via-brand-400 to-brand-300/50',
     },
     {
       key: 'qualified',
@@ -174,7 +174,7 @@ export function OverviewPage({
       sub: t('dash.kpi.shareOfTotal', {
         percent: Math.round((qualifiedLeads / Math.max(totalLeads, 1)) * 100),
       }),
-      accent: 'bg-violet-500',
+      accent: 'bg-gradient-to-l from-brand-500/40 via-brand-400 to-brand-300/50',
     },
     {
       key: 'conversion',
@@ -186,7 +186,7 @@ export function OverviewPage({
         won: performanceReport.summary.wonLeads,
         lost: performanceReport.summary.lostLeads,
       }),
-      accent: 'bg-emerald-500',
+      accent: 'bg-gradient-to-l from-brand-500/40 via-brand-400 to-brand-300/50',
     },
     {
       key: 'budget',
@@ -195,7 +195,7 @@ export function OverviewPage({
       format: currencyFormat,
       fallback: '—',
       sub: t('dash.kpi.onWonLeads'),
-      accent: 'bg-amber-500',
+      accent: 'bg-gradient-to-l from-brand-500/40 via-brand-400 to-brand-300/50',
     },
   ];
 
@@ -259,7 +259,7 @@ export function OverviewPage({
               className="group card card-interactive relative overflow-hidden p-4 sm:p-5"
             >
               <span
-                className={`absolute inset-x-0 top-0 h-1 ${kpi.accent}`}
+                className={`absolute inset-x-0 top-0 h-[3px] ${kpi.accent}`}
                 aria-hidden="true"
               />
               <p className="stat-label">{kpi.label}</p>

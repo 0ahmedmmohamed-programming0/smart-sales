@@ -39,18 +39,107 @@ function toIsoRequired(value: unknown): string {
   return toIsoOrNull(value) ?? new Date().toISOString();
 }
 
+export function deriveActivitySummaryI18n(
+  summary: string,
+  type: ActivityType
+): { summaryI18nKey?: string; summaryI18nParams?: Record<string, string | number> } {
+  const trimmed = summary.trim();
+  if (!trimmed) return {};
+
+  const createdForMatch = /^Lead created in stage ([^.]+?) for (.+?)\.?$/.exec(trimmed);
+  if (createdForMatch) {
+    return {
+      summaryI18nKey: 'actFeed.leadCreatedFor',
+      summaryI18nParams: {
+        stage: createdForMatch[1].trim(),
+        account: createdForMatch[2].trim(),
+      },
+    };
+  }
+
+  const createdMatch = /^Lead created in stage ([^.]+?)\.?$/.exec(trimmed);
+  if (createdMatch) {
+    return {
+      summaryI18nKey: 'actFeed.leadCreated',
+      summaryI18nParams: { stage: createdMatch[1].trim() },
+    };
+  }
+
+  const movedMatch = /^Moved pipeline stage from (.+?) to (.+?)\.?$/.exec(trimmed);
+  if (movedMatch) {
+    return {
+      summaryI18nKey: 'actFeed.stageMoved',
+      summaryI18nParams: { from: movedMatch[1].trim(), to: movedMatch[2].trim() },
+    };
+  }
+
+  const assignedMatch = /^Assigned lead to (.+?)\.?$/.exec(trimmed);
+  if (assignedMatch) {
+    return {
+      summaryI18nKey: 'actFeed.assigned',
+      summaryI18nParams: { name: assignedMatch[1].trim() },
+    };
+  }
+
+  const scheduledMatch = /^Scheduled (call|demo|proposal|email) for (\d{4}-\d{2}-\d{2}) \(([^)]+)\): (.+)$/i.exec(trimmed);
+  if (scheduledMatch) {
+    return {
+      summaryI18nKey: 'actFeed.followUpScheduled',
+      summaryI18nParams: {
+        type: scheduledMatch[1].toLowerCase(),
+        date: scheduledMatch[2],
+        time: scheduledMatch[3],
+        title: scheduledMatch[4].trim(),
+      },
+    };
+  }
+
+  if (type === 'call' && /^Call logged\.?$/i.test(trimmed)) {
+    return { summaryI18nKey: 'actFeed.callLogged' };
+  }
+  if (type === 'meeting' && /^Meeting logged\.?$/i.test(trimmed)) {
+    return { summaryI18nKey: 'actFeed.meetingLogged' };
+  }
+  if (type === 'note' && /^Note logged\.?$/i.test(trimmed)) {
+    return { summaryI18nKey: 'actFeed.noteLogged' };
+  }
+
+  return {};
+}
+
+export function formatActivitySummary(
+  activity: Pick<ActivityEvent, 'summary' | 'summaryI18nKey' | 'summaryI18nParams'>,
+  t: (key: never, vars?: Record<string, string | number>) => string
+): string {
+  if (!activity.summaryI18nKey) return activity.summary;
+  const params: Record<string, string | number> = { ...(activity.summaryI18nParams ?? {}) };
+  for (const stageKey of ['stage', 'from', 'to']) {
+    if (typeof params[stageKey] === 'string') {
+      params[stageKey] = t(('stage.' + params[stageKey]) as never);
+    }
+  }
+  if (typeof params.type === 'string') {
+    params.type = t(('actFeed.fuType.' + params.type.toLowerCase()) as never);
+  }
+  return t(activity.summaryI18nKey as never, params);
+}
+
 function mapActivity(
   data: Record<string, unknown>,
   id: string,
   companyId: string
 ): ActivityEvent {
+  const type = (data.type as ActivityType) ?? 'note';
+  const summary = String(data.summary ?? '');
+  const i18n = deriveActivitySummaryI18n(summary, type);
   return {
     id: String(data.id ?? id),
     companyId: String(data.companyId ?? companyId),
     leadId: String(data.leadId ?? ''),
     leadName: String(data.leadName ?? 'Lead'),
-    type: (data.type as ActivityType) ?? 'note',
-    summary: String(data.summary ?? ''),
+    type,
+    summary,
+    ...i18n,
     previousStatus: String(data.previousStatus ?? ''),
     newStatus: String(data.newStatus ?? ''),
     leadAssignedTo: String(data.leadAssignedTo ?? ''),

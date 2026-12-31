@@ -52,6 +52,7 @@ import {
 import { ExtensionSlotHost } from '../marketplace/ExtensionSlotHost';
 import { Avatar } from '../ui/Avatar';
 import { useI18n } from '../../i18n';
+import { formatActivitySummary } from '../../services/activitiesService';
 
 export type DrawerActionIntent = Exclude<
   RecommendedActionType,
@@ -1014,7 +1015,7 @@ export function LeadDetailDrawer({
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                      {item.summary}
+                      {formatActivitySummary(item, t)}
                     </p>
                   </div>
                 ))}

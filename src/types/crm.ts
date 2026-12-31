@@ -113,6 +113,8 @@ export interface ActivityEvent {
   leadName: string;
   type: ActivityType;
   summary: string;
+  summaryI18nKey?: string;
+  summaryI18nParams?: Record<string, string | number>;
   previousStatus: string;
   newStatus: string;
   leadAssignedTo: string;

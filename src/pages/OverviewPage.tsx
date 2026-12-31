@@ -46,6 +46,7 @@ import { PredictiveIntelligenceSection } from '../components/dashboard/Predictiv
 import { SalesPerformanceDashboard } from '../components/dashboard/SalesPerformanceDashboard';
 import { ExtensionSlotHost } from '../components/marketplace/ExtensionSlotHost';
 import { useI18n } from '../i18n/index.tsx';
+import { formatActivitySummary } from '../services/activitiesService';
 import { Avatar } from '../components/ui/Avatar';
 import { TableLoadingSkeleton } from '../components/ui/DataState';
 
@@ -611,7 +612,7 @@ export function OverviewPage({
               <h2 className="font-display text-base font-semibold text-slate-900">
                 {t('d2.upcomingFollowUps')}
               </h2>
-              <p className="text-xs text-slate-500">Scheduled calls, demos &amp; proposals</p>
+              <p className="text-xs text-slate-500">{t('d2.upcomingFollowUpsSub')}</p>
             </div>
             <button
               type="button"
@@ -711,7 +712,7 @@ export function OverviewPage({
                           {activity.createdByName}
                         </span>{' '}
                         · <span className="font-medium text-slate-900">{activity.leadName}</span>:{' '}
-                        {activity.summary}
+                        {formatActivitySummary(activity, t)}
                       </p>
                       <p className="mt-0.5 font-mono text-[11px] text-slate-400">
                         {formatRelativeTime(activity.createdAt)}

@@ -263,16 +263,32 @@ export function OverviewPage({
                 aria-hidden="true"
               />
               <p className="stat-label">{kpi.label}</p>
-              <p className="stat-value mt-2 whitespace-nowrap text-lg leading-tight text-fg sm:text-xl xl:text-2xl">
-                {kpi.raw !== null && Number.isFinite(kpi.raw) ? (
-                  <CountUp value={kpi.raw} format={kpi.format} fallback={kpi.fallback} />
-                ) : (
-                  kpi.fallback
-                )}
-              </p>
-              <p className="mt-2 text-[11px] font-medium leading-snug text-fg-subtle sm:text-xs">
-                {kpi.sub}
-              </p>
+              {loading ? (
+                <>
+                  <span className="sr-only">{t('dash.kpi.loading')}</span>
+                  <div
+                    aria-hidden="true"
+                    className="mt-2 h-6 w-20 animate-pulse rounded-md bg-surface-muted sm:h-7 sm:w-24"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="mt-2.5 h-3 w-28 animate-pulse rounded bg-surface-muted"
+                  />
+                </>
+              ) : (
+                <>
+                  <p className="stat-value mt-2 whitespace-nowrap text-lg leading-tight text-fg sm:text-xl xl:text-2xl">
+                    {kpi.raw !== null && Number.isFinite(kpi.raw) ? (
+                      <CountUp value={kpi.raw} format={kpi.format} fallback={kpi.fallback} />
+                    ) : (
+                      kpi.fallback
+                    )}
+                  </p>
+                  <p className="mt-2 text-[11px] font-medium leading-snug text-fg-subtle sm:text-xs">
+                    {kpi.sub}
+                  </p>
+                </>
+              )}
             </StaggerItem>
           ))}
         </Stagger>

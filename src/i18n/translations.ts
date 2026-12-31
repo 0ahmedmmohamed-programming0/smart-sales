@@ -1228,6 +1228,7 @@ export const AR: Record<TranslationKey, string> = {
   'dash.months6': '٦ شهور',
   'dash.months8': '٨ شهور',
   'dash.kpi.totalLeads': 'إجمالي العملاء',
+  'dash.kpi.loading': 'جارٍ تحميل المؤشر',
   'dash.kpi.newLeads': 'عملاء جدد',
   'dash.kpi.qualified': 'مؤهل وأكثر',
   'dash.kpi.conversion': 'نسبة التحويل',

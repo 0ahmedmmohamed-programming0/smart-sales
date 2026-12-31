@@ -16,6 +16,11 @@ interface I18nContextValue {
 }
 
 const STORAGE_KEY = 'smartsales.locale';
+const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+
+function toArabicIndicDigits(value: string): string {
+  return value.replace(/\d/g, (digit) => ARABIC_INDIC_DIGITS[Number(digit)]);
+}
 
 const I18nContext = createContext<I18nContextValue | null>(null);
 
@@ -62,7 +67,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
           text = text.split(`{${name}}`).join(String(value));
         }
       }
-      return text;
+      return locale === 'ar' ? toArabicIndicDigits(text) : text;
     },
     [locale]
   );

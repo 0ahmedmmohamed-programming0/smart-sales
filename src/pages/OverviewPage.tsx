@@ -277,7 +277,7 @@ export function OverviewPage({
                 </>
               ) : (
                 <>
-                  <p className="stat-value mt-2 whitespace-nowrap text-lg leading-tight text-fg sm:text-xl xl:text-2xl">
+                  <p className="stat-hero mt-2 whitespace-nowrap text-[22px] leading-tight sm:text-2xl xl:text-[28px]">
                     {kpi.raw !== null && Number.isFinite(kpi.raw) ? (
                       <CountUp value={kpi.raw} format={kpi.format} fallback={kpi.fallback} />
                     ) : (

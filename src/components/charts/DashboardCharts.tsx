@@ -71,8 +71,8 @@ export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
       >
         <defs>
           <linearGradient id="leadsAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#2563EB" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#2563EB" stopOpacity="0.01" />
+            <stop offset="0%" stopColor="#c9a961" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="#c9a961" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -83,7 +83,7 @@ export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
               y1={line.y}
               x2={width - padRight}
               y2={line.y}
-              stroke="#E2E8F0"
+              stroke="rgba(247,244,239,0.09)"
               strokeDasharray="3 3"
               strokeWidth="1"
             />
@@ -91,7 +91,7 @@ export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
               x={padLeft - 8}
               y={line.y + 4}
               textAnchor="end"
-              className="fill-slate-400 text-[10px] font-mono"
+              fill="#7d7364" className="text-[10px] font-mono"
             >
               {line.label}
             </text>
@@ -102,7 +102,7 @@ export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
 
         <polyline
           fill="none"
-          stroke="#2563EB"
+          stroke="#e6cd8a"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -111,7 +111,7 @@ export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
 
         <polyline
           fill="none"
-          stroke="#1E293B"
+          stroke="#8b8070"
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -138,7 +138,7 @@ export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
                   y1={padTop}
                   x2={cx}
                   y2={padTop + chartH}
-                  stroke="#94A3B8"
+                  stroke="#8b8070"
                   strokeWidth="1"
                 />
               )}
@@ -146,16 +146,16 @@ export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
                 cx={cx}
                 cy={cyNew}
                 r={isHovered ? 5 : 3.5}
-                fill="#FFFFFF"
-                stroke="#2563EB"
+                fill="#0b0a08"
+                stroke="#e6cd8a"
                 strokeWidth="2"
               />
               <circle
                 cx={cx}
                 cy={cyQual}
                 r={isHovered ? 4.5 : 3}
-                fill="#FFFFFF"
-                stroke="#1E293B"
+                fill="#0b0a08"
+                stroke="#8b8070"
                 strokeWidth="2"
               />
               <text
@@ -163,7 +163,7 @@ export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
                 y={height - 8}
                 textAnchor="middle"
                 className={`text-[11px] font-medium ${
-                  isHovered ? 'fill-slate-900' : 'fill-slate-500'
+                  isHovered ? 'fill-[#f7f4ef]' : 'fill-[#8b8070]'
                 }`}
               >
                 {d.month}
@@ -260,7 +260,7 @@ export function SalesPerformanceChart({
               y1={line.y}
               x2={width - padRight}
               y2={line.y}
-              stroke="#E2E8F0"
+              stroke="rgba(247,244,239,0.09)"
               strokeDasharray="3 3"
               strokeWidth="1"
             />
@@ -268,7 +268,7 @@ export function SalesPerformanceChart({
               x={padLeft - 8}
               y={line.y + 4}
               textAnchor="end"
-              className="fill-slate-400 text-[10px] font-mono"
+              fill="#7d7364" className="text-[10px] font-mono"
             >
               {line.label}
             </text>
@@ -295,7 +295,7 @@ export function SalesPerformanceChart({
                   width={barW * 2 + 16}
                   height={chartH}
                   rx="6"
-                  fill="#F1F5F9"
+                  fill="rgba(247,244,239,0.05)"
                 />
               )}
               <rect
@@ -304,7 +304,7 @@ export function SalesPerformanceChart({
                 width={barW}
                 height={targetH}
                 rx="3"
-                fill="#CBD5E1"
+                fill="rgba(247,244,239,0.18)"
               />
               <rect
                 x={groupCenter + 2}
@@ -312,14 +312,14 @@ export function SalesPerformanceChart({
                 width={barW}
                 height={revH}
                 rx="3"
-                fill={isHovered ? '#1D4ED8' : '#2563EB'}
+                fill={isHovered ? '#f0d68c' : '#c9a961'}
               />
               <text
                 x={groupCenter}
                 y={height - 8}
                 textAnchor="middle"
                 className={`text-[11px] font-medium ${
-                  isHovered ? 'fill-slate-900' : 'fill-slate-500'
+                  isHovered ? 'fill-[#f7f4ef]' : 'fill-[#8b8070]'
                 }`}
               >
                 {d.month}

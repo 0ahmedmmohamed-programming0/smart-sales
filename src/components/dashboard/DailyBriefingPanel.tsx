@@ -143,7 +143,7 @@ export function DailyBriefingPanel({
                     {t('brief.attention')}
                   </p>
                   <ul className="mt-2 space-y-1.5 text-xs text-rose-700/90">
-                    {(briefing.warningItems && briefing.warningItems.length > 0 ? briefing.warningItems.map((it) => t(it.key as never, it.params)) : briefing.warnings).map((w, i) => (
+                    {(briefing.warningItems && briefing.warningItems.length > 0 ? briefing.warningItems.map((it) => t(it.key as never, it.key === 'brief.warn.bottleneck' && it.params && it.params.stage ? { ...it.params, stage: t(('stage.' + String(it.params.stage)) as never) } : it.params)) : briefing.warnings).map((w, i) => (
                       <li key={i} className="leading-relaxed">
                         · {w}
                       </li>

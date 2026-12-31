@@ -5,7 +5,10 @@ import {
   Building2,
   CheckCircle2,
   KeyRound,
+  Loader2,
+  Lock,
   LogOut,
+  Mail,
   MailCheck,
   RefreshCw,
   ShieldCheck,
@@ -27,6 +30,9 @@ import {
   registerCompanyAndAdmin,
 } from '../../services/companyService';
 import { useI18n } from '../../i18n';
+import { SpaceBackground } from '../ui/SpaceBackground';
+import { TerminalPanel } from '../ui/TerminalPanel';
+import type { TerminalLine } from '../ui/TerminalPanel';
 import { auth, getFirebaseIntegrationStatus } from '../../services/firebaseConfig';
 import { formatFirebaseError } from '../../services/firestoreError';
 
@@ -109,6 +115,25 @@ export function AuthPortalView({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const authTerminalLines: TerminalLine[] = (() => {
+    if (busy) {
+      return [
+        { id: 'await', tone: 'info', text: '[INFO] Credentials received.' },
+        { id: 'verify', tone: 'pending', text: '[PENDING] Verifying JWT token...' },
+      ];
+    }
+    if (error) {
+      return [
+        { id: 'verify', tone: 'pending', text: '[PENDING] Verifying JWT token...' },
+        { id: 'denied', tone: 'pending', text: '[ERROR] Authentication rejected.' },
+      ];
+    }
+    if (notice) {
+      return [{ id: 'ok', tone: 'success', text: '[SUCCESS] Request accepted.' }];
+    }
+    return [{ id: 'idle', tone: 'idle', text: 'System ready. Awaiting credentials...' }];
+  })();
+
   const handleLogin = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -179,86 +204,27 @@ export function AuthPortalView({
   };
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col lg:flex-row">
-      {/* Left dark-navy brand panel */}
-      <div className="hidden lg:flex lg:w-[440px] xl:w-[480px] shrink-0 flex-col justify-between bg-ink-950 text-slate-100 p-10">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-400 text-ink-950">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M4 17L9.5 11.5L13.5 15.5L20 8"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M15.5 8H20V12.5"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-          <span className="font-display text-lg font-bold tracking-tight text-white">
-            SmartSales AI
-          </span>
-        </div>
+    <div className="relative min-h-screen overflow-y-auto bg-[#0b0a08]">
+      <SpaceBackground />
+      <div className="relative flex min-h-screen flex-col items-center justify-center gap-5 px-4 py-10 sm:px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-md rounded-[26px] border border-white/12 bg-white/[0.055] p-6 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.95)] backdrop-blur-2xl sm:p-7"
+        >
+            {connectionError && (
+              <div
+                role="alert"
+                className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-400/25 bg-amber-400/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-200"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+                <span>{connectionError}</span>
+              </div>
+            )}
 
-        <div className="space-y-6">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-white leading-tight">
-            {t('auth.heroTagline')}
-          </h1>
-          <p className="text-sm text-ink-200 leading-relaxed">
-            {t('auth.heroBody')}
-          </p>
-          <div className="space-y-3 border-t border-white/8 pt-6 text-xs text-ink-200">
-            <div className="flex items-center gap-2.5">
-              <ShieldCheck className="h-4 w-4 text-brand-300 shrink-0" />
-              <span>{t('auth.f1')}</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <Users className="h-4 w-4 text-brand-300 shrink-0" />
-              <span>{t('auth.f2')}</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <Building2 className="h-4 w-4 text-brand-300 shrink-0" />
-              <span>{t('auth.f3')}</span>
-            </div>
-          </div>
-        </div>
-
-        <p className="text-xs text-fg-subtle">
-          {t('auth.secured')}
-        </p>
-      </div>
-
-      {/* Right Auth Card */}
-      <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-        <div className="w-full max-w-md space-y-6">
-          <div className="lg:hidden">
-            <BrandHeader />
-          </div>
-
-          {connectionError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
-            >
-              <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
-              <span>{connectionError}</span>
-            </div>
-          )}
-
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="card-elevated p-6 sm:p-8 space-y-6"
-          >
             {/* Mode Switcher */}
-            <div className="grid grid-cols-3 rounded-lg border border-hairline bg-canvas p-1">
+            <div className="grid grid-cols-3 rounded-full border border-white/10 bg-black/30 p-1">
               {(
                 [
                   { id: 'login', label: t('auth.tabsSignIn') },
@@ -274,10 +240,10 @@ export function AuthPortalView({
                     setError(null);
                     setNotice(null);
                   }}
-                  className={`rounded-md py-1.5 text-xs font-medium transition-colors ${
+                  className={`rounded-full py-1.5 text-xs font-medium transition-all duration-200 ${
                     tab === item.id
-                      ? 'bg-surface text-fg shadow-xs'
-                      : 'text-fg-muted hover:text-fg'
+                      ? 'bg-gradient-to-r from-[#f0d68c] to-[#c9a961] text-[#1a1408] shadow-[0_6px_18px_-8px_rgba(201,169,97,0.9)]'
+                      : 'text-white/45 hover:text-white/80'
                   }`}
                 >
                   {item.label}
@@ -286,7 +252,16 @@ export function AuthPortalView({
             </div>
 
             <div>
-              <h2 className="font-display text-xl font-bold text-fg">
+              {tab === 'login' && (
+                <h2 className="mb-1 text-[30px] font-extrabold leading-[1.05] tracking-tight text-[#f7f4ef] sm:text-[34px]">
+                  {t('splash.welcome.line1')}
+                  <br />
+                  <span className="bg-gradient-to-r from-[#f0d68c] via-[#c9a961] to-[#9a7c3f] bg-clip-text text-transparent">
+                    {t('splash.welcome.line2')}
+                  </span>
+                </h2>
+              )}
+              <h2 className={`font-display text-xl font-bold text-fg ${tab === 'login' ? 'sr-only' : ''}`}>
                 {tab === 'login'
                   ? t('auth.signInTitle')
                   : tab === 'register'
@@ -305,7 +280,7 @@ export function AuthPortalView({
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+                className="flex items-start gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-rose-200"
               >
                 <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
                 <span>{error}</span>
@@ -315,7 +290,7 @@ export function AuthPortalView({
             {notice && (
               <div
                 role="status"
-                className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800"
+                className="flex items-start gap-2 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-emerald-200"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 mt-0.5" />
                 <span>{notice}</span>
@@ -324,19 +299,22 @@ export function AuthPortalView({
 
             {tab === 'login' && (
               <form onSubmit={handleLogin} className="space-y-4">
-                <div>
-                  <label htmlFor="login-email" className="block text-xs font-medium text-fg-muted mb-1">
+                <div className="group">
+                  <label htmlFor="login-email" className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-white/45">
                     {t('auth.workEmail')}
                   </label>
-                  <input
-                    id="login-email"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="name@company.com"
-                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
-                  />
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35 transition-colors group-focus-within:text-brand-300" />
+                    <input
+                      id="login-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@company.com"
+                      className="w-full rounded-full border border-white/12 bg-white/[0.04] py-3 pe-4 ps-10 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15 focus:shadow-[0_0_24px_-6px_rgba(201,169,97,0.55)]"
+                    />
+                  </div>
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1">
@@ -354,23 +332,30 @@ export function AuthPortalView({
                       {t('auth.forgot')}
                     </button>
                   </div>
-                  <input
-                    id="login-password"
-                    type="password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={t('auth.passwordPlaceholder')}
-                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
-                  />
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+                    <input
+                      id="login-password"
+                      type="password"
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t('auth.passwordPlaceholder')}
+                      className="w-full rounded-full border border-white/12 bg-white/[0.04] py-3 pe-4 ps-10 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15 focus:shadow-[0_0_24px_-6px_rgba(201,169,97,0.55)]"
+                    />
+                  </div>
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f0d68c] via-[#d8bb74] to-[#b8912f] px-4 py-3 text-sm font-bold text-[#1a1408] shadow-[0_10px_30px_-10px_rgba(201,169,97,0.8)] transition-all duration-200 hover:brightness-110 hover:shadow-[0_14px_40px_-10px_rgba(201,169,97,0.95)] disabled:opacity-70"
                 >
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ArrowRight className="h-4 w-4" />
+                  )}
                   {busy ? t('auth.signingIn') : t('auth.tabsSignIn')}
-                  <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
             )}
@@ -388,7 +373,7 @@ export function AuthPortalView({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Claire Mercer"
-                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                    className="w-full rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
                   />
                 </div>
                 <div>
@@ -402,7 +387,7 @@ export function AuthPortalView({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                    className="w-full rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
                   />
                 </div>
                 <div>
@@ -417,13 +402,13 @@ export function AuthPortalView({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Create a strong password"
-                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                    className="w-full rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f0d68c] via-[#d8bb74] to-[#b8912f] px-4 py-3 text-sm font-bold text-[#1a1408] shadow-[0_10px_30px_-10px_rgba(201,169,97,0.8)] transition-all duration-200 hover:brightness-110 disabled:opacity-70"
                 >
                   {busy ? 'Creating account...' : 'Create Account'}
                   <ArrowRight className="h-4 w-4" />
@@ -444,13 +429,13 @@ export function AuthPortalView({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                    className="w-full rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f0d68c] via-[#d8bb74] to-[#b8912f] px-4 py-3 text-sm font-bold text-[#1a1408] shadow-[0_10px_30px_-10px_rgba(201,169,97,0.8)] transition-all duration-200 hover:brightness-110 disabled:opacity-70"
                 >
                   <KeyRound className="h-4 w-4" />
                   {busy ? 'Sending email...' : 'Send Password Reset Email'}
@@ -460,10 +445,10 @@ export function AuthPortalView({
 
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-hairline" />
+                <div className="w-full border-t border-white/10" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-surface px-2.5 text-fg-subtle">{t('auth.orContinue')}</span>
+                <span className="bg-[#14110e] px-2.5 text-white/35">{t('auth.orContinue')}</span>
               </div>
             </div>
 
@@ -471,7 +456,7 @@ export function AuthPortalView({
               type="button"
               onClick={handleGoogleSignIn}
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-hairline bg-surface px-4 py-2.5 text-sm font-medium text-fg-muted hover:bg-canvas disabled:opacity-60 transition-colors"
+              className="flex w-full items-center justify-center gap-2.5 rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm font-medium text-white/70 transition-colors hover:border-brand-400/40 hover:bg-white/[0.08] hover:text-white disabled:opacity-60"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -493,7 +478,10 @@ export function AuthPortalView({
               </svg>
               {t('auth.google')}
             </button>
-          </motion.div>
+        </motion.div>
+
+        <div className="w-full max-w-md">
+          <TerminalPanel lines={authTerminalLines} />
         </div>
       </div>
     </div>
@@ -585,7 +573,7 @@ export function EmailVerificationView({
             type="button"
             disabled={busy}
             onClick={handleCheckVerified}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f0d68c] via-[#d8bb74] to-[#b8912f] px-4 py-3 text-sm font-bold text-[#1a1408] shadow-[0_10px_30px_-10px_rgba(201,169,97,0.8)] transition-all duration-200 hover:brightness-110 disabled:opacity-70"
           >
             <RefreshCw className="h-4 w-4" />
             {busy ? 'Checking...' : "I've Verified My Email"}
@@ -731,7 +719,7 @@ export function CompanyOnboardingView({
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+            className="flex items-start gap-2 rounded-xl border border-rose-400/25 bg-rose-500/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-rose-200"
           >
             <AlertCircle className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
             <span>{error}</span>
@@ -791,7 +779,7 @@ export function CompanyOnboardingView({
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f0d68c] via-[#d8bb74] to-[#b8912f] px-4 py-3 text-sm font-bold text-[#1a1408] shadow-[0_10px_30px_-10px_rgba(201,169,97,0.8)] transition-all duration-200 hover:brightness-110 disabled:opacity-70"
             >
               {busy ? 'Initializing workspace...' : 'Initialize Company Workspace'}
               <ArrowRight className="h-4 w-4" />
@@ -832,7 +820,7 @@ export function CompanyOnboardingView({
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f0d68c] via-[#d8bb74] to-[#b8912f] px-4 py-3 text-sm font-bold text-[#1a1408] shadow-[0_10px_30px_-10px_rgba(201,169,97,0.8)] transition-all duration-200 hover:brightness-110 disabled:opacity-70"
             >
               {busy ? 'Joining company...' : 'Accept Invite & Join Workspace'}
               <ArrowRight className="h-4 w-4" />

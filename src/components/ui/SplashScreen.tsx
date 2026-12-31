@@ -1,35 +1,54 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '../../i18n';
+import { SpaceBackground } from './SpaceBackground.tsx';
+import { TerminalPanel } from './TerminalPanel.tsx';
+import { bootLines, getBootStage, subscribeBootStage } from './bootProgress.ts';
+import type { BootStage } from './bootProgress.ts';
 
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
-const HOLD_MS = 2600;
+/** Longest the welcome can hold the screen before handing over to the app. */
+const MAX_HOLD_MS = 14000;
+/** How long the finished panel stays before it fades onto the app. */
+const SETTLE_MS = 900;
 
 /**
- * Welcome screen: the product name settles in, one gold sheen passes over it,
- * then the whole screen fades onto the app. Click, tap or any key skips it.
- * Shown on every open, and skipped entirely when the person asked their system
- * for reduced motion.
+ * Welcome screen: the app boots in front of the person. Stars drift behind a
+ * glass card, and the terminal underneath prints the stages the app has really
+ * reached - modules, session restore, the Firestore handshake, membership
+ * verification - then hands over once the dashboard is actually ready.
+ * Click, tap or any key skips it.
  */
 export function SplashScreen() {
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const [visible, setVisible] = useState(() => !reduce);
+  const [visible, setVisible] = useState(true);
+  const [stage, setStage] = useState<BootStage>(() => getBootStage());
 
-  const dismiss = useCallback(() => {
-    setVisible(false);
+  const dismiss = useCallback(() => setVisible(false), []);
+
+  useEffect(() => {
+    const unsubscribe = subscribeBootStage((next) => setStage(next));
+    return unsubscribe;
   }, []);
 
   useEffect(() => {
     if (!visible) return;
-    const timer = window.setTimeout(dismiss, HOLD_MS);
     const onKeyDown = () => dismiss();
     window.addEventListener('keydown', onKeyDown);
+    const maxTimer = window.setTimeout(dismiss, MAX_HOLD_MS);
     return () => {
-      window.clearTimeout(timer);
       window.removeEventListener('keydown', onKeyDown);
+      window.clearTimeout(maxTimer);
     };
   }, [visible, dismiss]);
+
+  // Hand over as soon as the app reports the dashboard is up.
+  useEffect(() => {
+    if (!visible || stage !== 'ready') return;
+    const timer = window.setTimeout(dismiss, SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [stage, visible, dismiss]);
 
   return (
     <AnimatePresence>
@@ -40,97 +59,71 @@ export function SplashScreen() {
           onClick={dismiss}
           initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.4, ease: EASE }}
-          className="fixed inset-0 z-[200] flex items-center justify-center overflow-hidden bg-ink-950"
+          exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 1.04 }}
+          transition={{ duration: reduce ? 0.2 : 0.55, ease: EASE }}
+          className="fixed inset-0 z-[200] overflow-y-auto bg-[#0b0a08]"
         >
-          {/* gold aurora + hairline horizon */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(58% 48% at 50% 40%, rgba(212,175,55,0.18) 0%, rgba(212,175,55,0.06) 42%, transparent 72%)',
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/50 to-transparent"
-          />
+          <SpaceBackground />
 
-          <div className="relative flex flex-col items-center gap-5 px-6 text-center -mt-14">
+          <div className="relative flex min-h-full flex-col items-center justify-center gap-6 px-5 py-10">
             <motion.div
-              initial={{ opacity: 0, scale: 0.94 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.45, ease: EASE }}
-              className="flex h-14 w-14 items-center justify-center rounded-2xl border border-brand-400/30 bg-brand-400/10"
+              initial={reduce ? false : { opacity: 0, y: 14, rotate: -1.2 }}
+              animate={{ opacity: 1, y: 0, rotate: -0.6 }}
+              transition={{ duration: reduce ? 0.15 : 0.7, ease: EASE }}
+              className="w-full max-w-sm rounded-[26px] border border-white/12 bg-white/[0.055] p-7 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
             >
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path
-                  d="M4 17L9.5 11.5L13.5 15.5L20 8"
-                  stroke="#d4af37"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M15.5 8H20V12.5"
-                  stroke="#d4af37"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <div className="mb-6 flex h-11 w-11 items-center justify-center rounded-xl border border-brand-400/35 bg-brand-400/10">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M4 17L9.5 11.5L13.5 15.5L20 8"
+                    stroke="#c9a961"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M15.5 8H20V12.5"
+                    stroke="#c9a961"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+
+              <h1 className="text-[34px] font-extrabold leading-[1.05] tracking-tight text-[#f7f4ef]">
+                {t('splash.welcome.line1')}
+                <br />
+                <span className="bg-gradient-to-r from-[#f0d68c] via-[#c9a961] to-[#9a7c3f] bg-clip-text text-transparent">
+                  {t('splash.welcome.line2')}
+                </span>
+              </h1>
+              <p className="mt-3 text-[13px] leading-relaxed text-white/55">{t('app.tagline')}</p>
+
+              <div className="mt-6 flex items-center gap-2">
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent via-brand-400/40 to-transparent" />
+                <span className="font-mono text-[10px] tracking-[0.25em] text-white/35">SMARTSALES AI</span>
+                <span className="h-px flex-1 bg-gradient-to-r from-transparent via-brand-400/40 to-transparent" />
+              </div>
             </motion.div>
 
-            <div className="relative overflow-hidden">
-              <motion.h1
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.12, ease: EASE }}
-                className="bg-gradient-to-b from-brand-100 via-brand-300 to-brand-600 bg-clip-text font-display text-4xl font-bold tracking-tight text-transparent sm:text-5xl"
-              >
-                {t('app.name')}
-              </motion.h1>
-              <motion.span
-                aria-hidden="true"
-                initial={{ x: '-130%' }}
-                animate={{ x: '130%' }}
-                transition={{ duration: 0.9, delay: 0.55, ease: 'easeInOut' }}
-                className="pointer-events-none absolute inset-y-0 left-0 w-1/2"
-                style={{
-                  background:
-                    'linear-gradient(100deg, transparent 15%, rgba(255,246,219,0.9) 50%, transparent 85%)',
-                  mixBlendMode: 'overlay',
-                }}
-              />
-            </div>
-
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.4, ease: EASE }}
-              className="max-w-xs text-sm leading-relaxed text-ink-300"
+            <motion.div
+              initial={reduce ? false : { opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduce ? 0.15 : 0.6, delay: reduce ? 0 : 0.18, ease: EASE }}
+              className="w-full max-w-sm"
             >
-              {t('app.tagline')}
-            </motion.p>
+              <TerminalPanel lines={bootLines(stage)} />
+            </motion.div>
 
-            <motion.span
-              aria-hidden="true"
-              initial={{ opacity: 0, scaleX: 0.4 }}
-              animate={{ opacity: 1, scaleX: 1 }}
-              transition={{ duration: 0.5, delay: 0.55, ease: EASE }}
-              className="mt-1 h-px w-24 bg-gradient-to-r from-transparent via-brand-400/50 to-transparent"
-            />
+            <button
+              type="button"
+              onClick={dismiss}
+              className="rounded-full border border-white/12 px-4 py-1.5 text-[11px] font-medium text-white/45 transition-colors hover:border-brand-400/40 hover:text-brand-200"
+            >
+              {t('splash.skip')}
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={dismiss}
-            className="absolute bottom-8 rounded-full border border-white/10 px-4 py-1.5 text-[11px] font-medium text-ink-400 transition-colors hover:border-brand-400/40 hover:text-brand-200"
-          >
-            {t('splash.skip')}
-          </button>
         </motion.div>
       )}
     </AnimatePresence>

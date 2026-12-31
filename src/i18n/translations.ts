@@ -14,6 +14,8 @@ export const EN = {
   'app.name': 'SmartSales AI',
   'app.tagline': 'Multi-tenant revenue CRM',
   'splash.skip': 'Skip',
+  'splash.welcome.line1': 'WELCOME',
+  'splash.welcome.line2': 'BACK',
 
   'nav.dashboard': 'Dashboard',
   'nav.leads': 'Leads',
@@ -1190,6 +1192,8 @@ export const AR: Record<TranslationKey, string> = {
   'app.name': 'سمارت سيلز',
   'app.tagline': 'نظام إدارة علاقات العملاء للفرق',
   'splash.skip': 'تخطي',
+  'splash.welcome.line1': 'أهلاً',
+  'splash.welcome.line2': 'بعودتك',
 
   'nav.dashboard': 'الرئيسية',
   'nav.leads': 'العملاء المحتملون',

@@ -9,6 +9,7 @@ import {
 import { Sidebar } from './components/layout/Sidebar';
 import { PageTransition } from './components/ui/motion';
 import { AppBootSkeleton } from './components/layout/AppBootSkeleton';
+import { setBootStage } from './components/ui/bootProgress';
 import { Topbar } from './components/layout/Topbar';
 import { LeadDetailDrawer } from './components/leads/LeadDetailDrawer';
 import type { DrawerActionIntent } from './components/leads/LeadDetailDrawer';
@@ -146,6 +147,34 @@ export default function App() {
     session.user?.uid ?? null,
     effectiveRole
   );
+
+  // Drive the welcome terminal from the app's real boot state, so every line
+  // it prints is something that actually happened.
+  useEffect(() => {
+    if (!session.authReady) return;
+    if (!session.user) {
+      setBootStage('granted');
+      setBootStage('rendering');
+      const timer = window.setTimeout(() => setBootStage('ready'), 400);
+      return () => window.clearTimeout(timer);
+    }
+    if (session.membershipError) {
+      setBootStage('error');
+      return;
+    }
+    if (session.membershipLoading) {
+      setBootStage('jwt');
+      return;
+    }
+    if (session.membership) setBootStage('granted');
+  }, [session.authReady, session.user, session.membershipLoading, session.membershipError, session.membership]);
+
+  useEffect(() => {
+    if (!session.user || crm.loading) return;
+    setBootStage('rendering');
+    const timer = window.setTimeout(() => setBootStage('ready'), 500);
+    return () => window.clearTimeout(timer);
+  }, [session.user, crm.loading]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);

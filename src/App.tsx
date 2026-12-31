@@ -7,6 +7,7 @@ import {
   FirebaseSetupRequiredView,
 } from './components/auth/AuthScreens';
 import { Sidebar } from './components/layout/Sidebar';
+import { SilkBackground } from './components/ui/SilkBackground';
 import { PageTransition } from './components/ui/motion';
 import { AppBootSkeleton } from './components/layout/AppBootSkeleton';
 import { setBootStage } from './components/ui/bootProgress';
@@ -1035,7 +1036,8 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="flex min-h-screen bg-canvas text-fg">
+    <div className="relative flex min-h-screen bg-transparent text-fg">
+      <SilkBackground />
       <Sidebar
         activeRoute={activeRoute}
         onSelectRoute={handleNavigate}

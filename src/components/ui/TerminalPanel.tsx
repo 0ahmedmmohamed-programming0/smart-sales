@@ -61,31 +61,26 @@ export function TerminalPanel({
       timerRef.current = null;
     }
 
-    if (reduce) {
-      setTyped(visible.map((l) => ({ id: l.id, text: l.text })));
+    const last = visible[visible.length - 1];
+    if (!last) {
+      setTyped([]);
       return;
     }
 
-    // Type the newest line, keep the ones already on screen.
-    setTyped((prev) => {
-      const keep = prev.filter((p) => visible.some((v) => v.id === p.id));
-      return keep.length === visible.length && visible.every((v) => keep.some((k) => k.id === v.id))
-        ? keep
-        : visible.map((v) => {
-            const already = keep.find((k) => k.id === v.id);
-            return already ?? { id: v.id, text: '' };
-          });
-    });
+    if (reduce) {
+      setTyped(visible.map((v) => ({ id: v.id, text: v.text })));
+      return;
+    }
 
-    const last = visible[visible.length - 1];
-    if (!last) return;
+    // Everything older is already history: show it complete. Only the newest
+    // line types, so a fast boot never leaves blank rows behind.
+    setTyped(visible.map((v) => ({ id: v.id, text: v.id === last.id ? '' : v.text })));
+
     let index = 0;
     timerRef.current = window.setInterval(() => {
       index += 1;
-      setTyped((prev) => {
-        const next = prev.map((p) => (p.id === last.id ? { ...p, text: last.text.slice(0, index) } : p));
-        return next;
-      });
+      const slice = last.text.slice(0, index);
+      setTyped((prev) => prev.map((p) => (p.id === last.id ? { id: p.id, text: slice } : p)));
       if (index >= last.text.length && timerRef.current) {
         window.clearInterval(timerRef.current);
         timerRef.current = null;

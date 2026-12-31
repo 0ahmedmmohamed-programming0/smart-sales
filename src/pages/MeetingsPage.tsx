@@ -284,7 +284,11 @@ export function MeetingsPage({
     allowOverlapOverride = false
   ) => {
     e.preventDefault();
-    if (!title.trim() || !assignedEmployeeUid || savingMeeting) return;
+    if (savingMeeting) return;
+    if (!title.trim() || !assignedEmployeeUid) {
+      setError(t('me.err.required'));
+      return;
+    }
     setSavingMeeting(true);
     setError(null);
     try {

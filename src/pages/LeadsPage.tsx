@@ -607,9 +607,18 @@ export function LeadsPage({
                                 className={`mt-0.5 w-1 shrink-0 rounded-full ${tempMeta ? tempMeta.barClass : 'bg-slate-200'}`}
                               />
                               <div className="min-w-0">
-                                <p className="font-medium text-slate-900 whitespace-nowrap">
-                                  {lead.fullName}
-                                </p>
+                                <div className="flex items-center gap-2">
+                                  <p className="font-medium text-slate-900 whitespace-nowrap">
+                                    {lead.fullName}
+                                  </p>
+                                  {tempMeta && intel ? (
+                                    <span
+                                      className={`shrink-0 rounded-full border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold ${tempMeta.textClass}`}
+                                    >
+                                      {tempLabel(intel.temperature)}
+                                    </span>
+                                  ) : null}
+                                </div>
                                 <p className="text-xs text-slate-500 whitespace-nowrap">
                                   {lead.accountName || lead.interestedProduct || lead.email}
                                 </p>

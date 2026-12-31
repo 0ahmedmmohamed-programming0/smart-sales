@@ -148,24 +148,24 @@ export function PipelinePage({
                   if (dropTargetStage === stage) setDropTargetStage(null);
                 }}
                 onDrop={(e) => handleDrop(e, stage)}
-                className={`flex flex-col rounded-xl border transition-colors min-h-[540px] ${
+                className={`flex flex-col rounded-xl border backdrop-blur-xl transition-colors min-h-[540px] ${
                   isDropTarget
-                    ? 'border-blue-400 bg-blue-50/40'
-                    : 'border-slate-200 bg-slate-100/70'
+                    ? 'border-[#c9a961]/60 bg-[#c9a961]/[0.08]'
+                    : 'border-ink-50/12 bg-ink-50/[0.035]'
                 }`}
               >
                 {/* Column Header */}
-                <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-white/80 px-4 py-3 rounded-t-xl">
+                <div className="flex items-center justify-between gap-2 rounded-t-xl border-b border-ink-50/10 bg-ink-50/[0.05] px-4 py-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h2 className={`text-sm font-semibold ${meta.textClass}`}>
                         {t(('stage.' + String(stage)) as never)}
                       </h2>
-                      <span className="font-mono text-xs text-slate-400 tabular-nums">
+                      <span className="font-mono text-xs text-ink-400 tabular-nums">
                         {stageLeads.length}
                       </span>
                     </div>
-                    <p className="mt-0.5 font-mono text-xs text-slate-600 tabular-nums">
+                    <p className="mt-0.5 font-mono text-xs text-ink-300 tabular-nums">
                       {formatCurrency(stageValue, currency)}
                     </p>
                   </div>
@@ -173,7 +173,7 @@ export function PipelinePage({
                     type="button"
                     onClick={() => onAddLeadInStage(stage)}
                     aria-label={`Add lead to ${stage}`}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-400 hover:bg-ink-50/10 hover:text-ink-100"
                   >
                     <Plus className="h-4 w-4" />
                   </button>
@@ -182,7 +182,7 @@ export function PipelinePage({
                 {/* Cards List */}
                 <div className="flex-1 space-y-2.5 p-3">
                   {stageLeads.length === 0 ? (
-                    <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-slate-300/80 px-4 text-center text-xs text-slate-400">
+                    <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-ink-50/15 px-4 text-center text-xs text-ink-500">
                       Drop lead here
                     </div>
                   ) : (

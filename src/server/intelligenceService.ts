@@ -865,7 +865,7 @@ export async function generateDailySalesBriefing(params: {
       ? `${overdueFollowUpsList.length} overdue follow-ups and ${upcomingMeetings.length} upcoming meetings need attention today.`
       : `${newLeadsToday} new leads today · ${upcomingMeetings.length} upcoming meetings · ${pendingFollowUpsList.length} open follow-ups.`;
 
-  const headlineItem =
+  const headlineItem: { key: string; params: Record<string, string | number> } =
     warnings.length > 0
       ? { key: 'brief.headline.attention', params: { overdue: overdueFollowUpsList.length, meetings: upcomingMeetings.length } }
       : { key: 'brief.headline.summary', params: { leads: newLeadsToday, meetings: upcomingMeetings.length, followUps: pendingFollowUpsList.length } };

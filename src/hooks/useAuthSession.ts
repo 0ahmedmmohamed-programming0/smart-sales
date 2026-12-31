@@ -42,14 +42,22 @@ export function useAuthSession(): AuthSessionState {
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
   const [, setSessionTick] = useState(0);
 
+  // The connection probe forces a server round trip. Running it while the
+  // session is still restoring jams the shared transport with an unauthenticated
+  // read and delays the membership lookup by tens of seconds, so it only runs
+  // once we know there is no signed-in user to diagnose.
   useEffect(() => {
-    if (!configured) return;
+    if (!configured || !authReady || user) return;
+    let cancelled = false;
     testFirestoreConnection().then((res) => {
-      if (!res.ok && res.error) {
+      if (!cancelled && !res.ok && res.error) {
         setConnectionError(res.error);
       }
     });
-  }, [configured]);
+    return () => {
+      cancelled = true;
+    };
+  }, [configured, authReady, user]);
 
   const loadMembership = useCallback(async (currentUser: User | null) => {
     if (!currentUser || !currentUser.emailVerified) {

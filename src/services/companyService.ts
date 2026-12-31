@@ -113,16 +113,23 @@ export interface ResolvedMembership {
 export async function resolveUserMembership(uid: string): Promise<ResolvedMembership> {
   const firestore = requireDb();
 
-  let superAdmin = false;
-  try {
-    const superSnap = await getDoc(
-      doc(firestore, FIRESTORE_COLLECTIONS.superAdmins, uid)
-    );
-    superAdmin = superSnap.exists();
-  } catch {
-    // Normal users do not have superAdmins doc; permission denied or not found means false
-    superAdmin = false;
-  }
+  // Both reads are independent; running them together saves a full round trip
+  // on a cold connection, which is the difference between two waits and one.
+  const dirPath = `${FIRESTORE_COLLECTIONS.userDirectory}/${uid}`;
+  const [superAdminResult, dirResult] = await Promise.all([
+    getDoc(doc(firestore, FIRESTORE_COLLECTIONS.superAdmins, uid))
+      .then((snap) => snap.exists())
+      // Normal users do not have a superAdmins doc; permission denied or not found means false
+      .catch(() => false),
+    getDoc(doc(firestore, FIRESTORE_COLLECTIONS.userDirectory, uid))
+      .then((snap) => snap)
+      .catch((error) => {
+        handleFirestoreError(error, OperationType.GET, dirPath);
+        return null;
+      }),
+  ]);
+
+  const superAdmin = superAdminResult;
 
   if (superAdmin) {
     // Option 1 Zero-Trust: Platform Owners never query tenant company or userDirectory docs via Client SDK.
@@ -134,24 +141,17 @@ export async function resolveUserMembership(uid: string): Promise<ResolvedMember
     };
   }
 
-  const dirPath = `${FIRESTORE_COLLECTIONS.userDirectory}/${uid}`;
   let directory: UserDirectoryEntry | null = null;
-  try {
-    const dirSnap = await getDoc(
-      doc(firestore, FIRESTORE_COLLECTIONS.userDirectory, uid)
-    );
-    if (dirSnap.exists()) {
-      const raw = dirSnap.data();
-      directory = {
-        uid: String(raw.uid),
-        companyId: String(raw.companyId),
-        role: raw.role as UserRole,
-        email: String(raw.email),
-        createdAt: toIsoString(raw.createdAt),
-      };
-    }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, dirPath);
+  const dirSnap = dirResult;
+  if (dirSnap && dirSnap.exists()) {
+    const raw = dirSnap.data();
+    directory = {
+      uid: String(raw.uid),
+      companyId: String(raw.companyId),
+      role: raw.role as UserRole,
+      email: String(raw.email),
+      createdAt: toIsoString(raw.createdAt),
+    };
   }
 
   if (!directory) {

@@ -2,37 +2,22 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '../../i18n';
 
-const SESSION_KEY = 'smartsales.splash.seen';
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const HOLD_MS = 2600;
 
-function alreadySeen(): boolean {
-  try {
-    return window.sessionStorage.getItem(SESSION_KEY) === '1';
-  } catch {
-    // Storage can be unavailable (private mode); showing it once more is harmless.
-    return false;
-  }
-}
-
 /**
- * First-open welcome: the product name settles in, one gold sheen passes over
- * it, then the whole screen fades onto the app. Click, tap or any key skips it.
- * Shown at most once per browser session, and skipped entirely when the person
- * asked their system for reduced motion.
+ * Welcome screen: the product name settles in, one gold sheen passes over it,
+ * then the whole screen fades onto the app. Click, tap or any key skips it.
+ * Shown on every open, and skipped entirely when the person asked their system
+ * for reduced motion.
  */
 export function SplashScreen() {
   const { t } = useI18n();
   const reduce = useReducedMotion();
-  const [visible, setVisible] = useState(() => !alreadySeen() && !reduce);
+  const [visible, setVisible] = useState(() => !reduce);
 
   const dismiss = useCallback(() => {
     setVisible(false);
-    try {
-      window.sessionStorage.setItem(SESSION_KEY, '1');
-    } catch {
-      // Non-fatal: the splash may appear again next session.
-    }
   }, []);
 
   useEffect(() => {

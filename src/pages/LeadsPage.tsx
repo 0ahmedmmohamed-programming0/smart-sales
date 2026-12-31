@@ -736,7 +736,7 @@ export function LeadsPage({
                                 <div className="flex items-center gap-1.5 text-[11px]">
                                   <span className={`font-semibold ${nbaMeta.textClass}`}>
                                     {intel.nextBestAction.priority === 'None'
-                                      ? 'Closed'
+                                      ? t('leadDetail.closedStage')
                                       : nbaPriorityLabel(intel.nextBestAction.priority)}
                                   </span>
                                   <span aria-hidden="true" className="text-slate-300">

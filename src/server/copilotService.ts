@@ -10,6 +10,18 @@ import {
   runGeminiToolChat,
   sanitizeForPrompt,
 } from './geminiClient.ts';
+import type { GeminiToolChatResult } from './geminiClient.ts';
+import type { SavedBriefingDigest } from './aiCache.ts';
+import {
+  buildCacheScopeKey,
+  buildCrmFingerprint,
+  getDateKeyInTimezone,
+  invalidateCopilotResponseCache,
+  normalizeCacheQuestion,
+  readCopilotCache,
+  readDailyAnalytics,
+  writeCopilotCache,
+} from './aiCache.ts';
 import { createOrUpdateMeeting, listCompanyMeetings } from './meetingService.ts';
 import { evaluateLeadsMap } from '../services/leadIntelligence.ts';
 import { evaluatePerformanceIntelligence } from '../services/salesPerformanceIntelligence.ts';
@@ -149,6 +161,88 @@ async function loadCompanyCrmSnapshot(
   });
 
   return { leads, activities, followUps, teamMembers };
+}
+
+/**
+ * Compact, already-computed company context placed in the system instruction.
+ *
+ * The model used to spend up to five calls per question (one per tool round)
+ * re-reading numbers the server can compute for free. This digest carries the
+ * aggregated numbers plus a short top-lead list instead of raw data rows, so
+ * most questions are answered in a single model call.
+ */
+function buildCompanyContextDigest(params: {
+  leads: Lead[];
+  intelMap: ReturnType<typeof evaluateLeadsMap>;
+  perf: ReturnType<typeof evaluatePerformanceIntelligence>;
+  meetingsCount: number;
+  savedBriefing: SavedBriefingDigest | null;
+}): string {
+  const { perf } = params;
+  const lines: string[] = [
+    'VERIFIED COMPANY SNAPSHOT (measured from Firestore on the server just now):',
+  ];
+  const conversion =
+    perf.summary.overallConversionRate === null
+      ? 'n/a'
+      : `${perf.summary.overallConversionRate}%`;
+  lines.push(
+    `- Leads: ${perf.summary.totalLeads} total · ${perf.summary.activeLeads} active · ${perf.summary.wonLeads} won · ${perf.summary.lostLeads} lost · conversion ${conversion}`
+  );
+  const stageCounts = perf.pipeline.stages
+    .map((s) => `${s.stage} ${s.count}`)
+    .join(' · ');
+  if (stageCounts) lines.push(`- Stage counts: ${stageCounts}`);
+  lines.push(
+    `- Estimated active pipeline budget: $${Math.round(
+      perf.revenue.estimatedActivePipelineBudget
+    ).toLocaleString('en-US')} (sum of lead budgets, estimated)`
+  );
+  lines.push(
+    `- Overdue follow-ups: ${perf.summary.overdueFollowUps} · meetings in the next 48h: ${params.meetingsCount}`
+  );
+  const topLeads = [...params.leads]
+    .sort(
+      (a, b) =>
+        (params.intelMap.get(b.id)?.score ?? 0) - (params.intelMap.get(a.id)?.score ?? 0)
+    )
+    .slice(0, 5);
+  if (topLeads.length > 0) {
+    lines.push(
+      `- Top ${topLeads.length} leads by score: ${topLeads
+        .map(
+          (l) =>
+            `${l.fullName} (${l.status}, ${l.priority}, $${Math.round(l.budget).toLocaleString(
+              'en-US'
+            )}, score ${params.intelMap.get(l.id)?.score ?? 0})`
+        )
+        .join(' · ')}`
+    );
+  }
+  const reps = perf.teamPerformance.slice(0, 3);
+  if (reps.length > 0) {
+    lines.push(
+      `- Team (top ${reps.length} by assigned leads): ${reps
+        .map(
+          (r) =>
+            `${r.fullName} ${r.totalAssignedLeads} leads / ${r.wonLeads} won / ${r.overdueFollowUps} overdue`
+        )
+        .join(' · ')}`
+    );
+  }
+  const bottleneck = perf.pipeline.bottlenecks[0];
+  if (bottleneck) {
+    lines.push(
+      `- Main bottleneck: ${bottleneck.stage} (${bottleneck.stuckCount} of ${bottleneck.leadCount} stalled)`
+    );
+  }
+  if (params.savedBriefing?.headline) {
+    lines.push(`- Saved briefing for today: ${params.savedBriefing.headline}`);
+  }
+  if (params.savedBriefing?.aiNarrative) {
+    lines.push(`- Saved briefing narrative: ${params.savedBriefing.aiNarrative}`);
+  }
+  return lines.join('\n');
 }
 
 const COPILOT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
@@ -295,6 +389,7 @@ export async function sendEnterpriseCopilotTurn(params: {
   conversation: CopilotConversation;
   userMessage: CopilotMessage;
   assistantMessage: CopilotMessage;
+  cacheHit?: boolean;
 }> {
   const safeCompanyId = assertValidFirestoreId(params.companyId, 'companyId');
 
@@ -408,6 +503,39 @@ export async function sendEnterpriseCopilotTurn(params: {
 
   const proposedActions: CopilotProposedAction[] = [];
 
+  // --- Gemini quota guards -------------------------------------------------
+  // 1) Reuse today's saved analytics as pre-verified context so the model does
+  //    not spend tool rounds re-reading numbers the server already computed.
+  const cacheDateKey = getDateKeyInTimezone(new Date(now), params.timezone);
+  const cacheScopeKey = buildCacheScopeKey({
+    actorUid: params.actorUid,
+    actorRole: params.actorRole,
+  });
+  const normalizedQuestion = normalizeCacheQuestion(cleanText);
+  const crmFingerprint = buildCrmFingerprint({
+    scopeKey: cacheScopeKey,
+    leads: crm.leads,
+    followUps: crm.followUps,
+    meetings,
+  });
+  const savedBriefing = await readDailyAnalytics<SavedBriefingDigest>({
+    db: params.db,
+    companyId: safeCompanyId,
+    kind: 'briefing',
+    dateKey: cacheDateKey,
+    scopeKey: cacheScopeKey,
+    nowIso: userIso,
+  });
+  const companyDigest = buildCompanyContextDigest({
+    leads: crm.leads,
+    intelMap,
+    perf,
+    meetingsCount: meetings.filter(
+      (m) => m.status !== 'cancelled' && new Date(m.startAtIso).getTime() >= now
+    ).length,
+    savedBriefing,
+  });
+
   const agentPersona =
     params.agentId === 'meeting_coordinator'
       ? 'You are the Meeting Organization Agent for a B2B sales team. Your job is to make every meeting happen properly: who must attend, what the agenda is, whether the time actually works, what conflicts exist, what must be prepared beforehand, and what the follow-through is afterwards. Always ground the meeting list and attendee facts in your CRM tools before answering.'
@@ -425,9 +553,30 @@ export async function sendEnterpriseCopilotTurn(params: {
     '3. Never fabricate customer names, closed deals, or metrics that were not returned by your tools.',
     '4. Use structured Markdown headings, tables, and concrete scripts/playbooks when valuable.',
     '5. If the user asks to create a follow-up, meeting, or note in the CRM, call propose_crm_action instead of claiming it is already saved.',
+    '6. The verified snapshot below is already computed from Firestore on the server. Answer from it directly and call a CRM tool only for detail it does not contain (a specific lead search, lead notes, or a propose_crm_action call). Never re-read numbers that are already below.',
+    companyDigest,
   ].join('\n');
 
-  const geminiResult = await runGeminiToolChat({
+  // 2) Same question, same agent, same company-local day, unchanged CRM:
+  //    serve the stored answer instead of paying for another model call.
+  const cachedAnswer = await readCopilotCache({
+    db: params.db,
+    companyId: safeCompanyId,
+    agentId: params.agentId,
+    normalizedQuestion,
+    dateKey: cacheDateKey,
+    scopeKey: cacheScopeKey,
+    fingerprint: crmFingerprint,
+    nowIso: userIso,
+  });
+
+  let cacheHit = false;
+  let geminiResult: GeminiToolChatResult;
+  if (cachedAnswer) {
+    cacheHit = true;
+    geminiResult = { text: cachedAnswer.text, toolsUsed: cachedAnswer.toolsUsed };
+  } else {
+    geminiResult = await runGeminiToolChat({
     apiKeyOverride: params.geminiApiKeyOverride,
     systemInstruction,
     history: existingMessages.map((m) => ({
@@ -467,7 +616,7 @@ export async function sendEnterpriseCopilotTurn(params: {
         const status = typeof args.status === 'string' ? args.status : '';
         const priority = typeof args.priority === 'string' ? args.priority : '';
         const q = typeof args.queryText === 'string' ? args.queryText.toLowerCase() : '';
-        const lim = Math.min(25, Math.max(1, Number(args.limit ?? 10)));
+        const lim = Math.min(10, Math.max(1, Number(args.limit ?? 6)));
         const filtered = crm.leads
           .filter((l) => {
             if (status && l.status.toLowerCase() !== status.toLowerCase()) return false;
@@ -503,7 +652,7 @@ export async function sendEnterpriseCopilotTurn(params: {
       if (name === 'get_upcoming_meetings_and_followups') {
         const upcomingMeetings = meetings
           .filter((m) => m.status !== 'cancelled' && new Date(m.startAtIso).getTime() >= now - 3600_000)
-          .slice(0, 12)
+          .slice(0, 8)
           .map((m) => ({
             id: m.id,
             title: m.title,
@@ -514,7 +663,7 @@ export async function sendEnterpriseCopilotTurn(params: {
           }));
         const pendingFollowUps = crm.followUps
           .filter((f) => !f.completed)
-          .slice(0, 15)
+          .slice(0, 10)
           .map((f) => ({
             id: f.id,
             title: f.title,
@@ -573,7 +722,25 @@ export async function sendEnterpriseCopilotTurn(params: {
       }
       return { error: `Unknown tool: ${name}` };
     },
-  });
+    });
+
+    // Cache only answers without a pending proposal: a cached card could not be
+    // confirmed afterwards, so those turns always go to the model.
+    if (proposedActions.length === 0) {
+      await writeCopilotCache({
+        db: params.db,
+        companyId: safeCompanyId,
+        agentId: params.agentId,
+        normalizedQuestion,
+        dateKey: cacheDateKey,
+        scopeKey: cacheScopeKey,
+        fingerprint: crmFingerprint,
+        text: geminiResult.text,
+        toolsUsed: geminiResult.toolsUsed,
+        nowMs: now,
+      });
+    }
+  }
 
   // Attach crisp structured summary widgets strictly from verified CRM state when relevant
   const metrics: CopilotStructuredMetric[] = [];
@@ -728,7 +895,7 @@ export async function sendEnterpriseCopilotTurn(params: {
   );
   await batch.commit();
 
-  return { conversation, userMessage, assistantMessage };
+  return { conversation, userMessage, assistantMessage, cacheHit };
 }
 
 export async function executeConfirmedCopilotAction(params: {
@@ -928,6 +1095,10 @@ export async function executeConfirmedCopilotAction(params: {
     executionResult,
   };
   await msgRef.set({ proposedActions: actions }, { merge: true });
+
+  // A confirmed action changed company data, so drop this company's cached
+  // copilot answers (best effort: the CRM fingerprint also guards staleness).
+  await invalidateCopilotResponseCache(params.db, safeCompanyId);
 
   return { ok: true, executionResult, createdId };
 }

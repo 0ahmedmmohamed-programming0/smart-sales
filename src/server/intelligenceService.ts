@@ -12,6 +12,14 @@ import {
   DEFAULT_COMPANY_TIMEZONE,
   listCompanyMeetings,
 } from './meetingService.ts';
+import {
+  getDateKeyInTimezone,
+  hashKey,
+  normalizeCacheQuestion,
+  readDailyAnalytics,
+  writeDailyAnalytics,
+} from './aiCache.ts';
+import type { SavedBriefingDigest } from './aiCache.ts';
 import { evaluateLeadsMap } from '../services/leadIntelligence.ts';
 import { evaluatePerformanceIntelligence } from '../services/salesPerformanceIntelligence.ts';
 import type {
@@ -326,19 +334,6 @@ export async function listEnterpriseAuditEntries(params: {
     .limit(params.limitCount ?? 50)
     .get();
   return snap.docs.map((d) => d.data() as unknown as EnterpriseAuditEntry);
-}
-
-function getDateKeyInTimezone(date: Date, timezone: string): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
-  const y = parts.find((p) => p.type === 'year')?.value ?? '1970';
-  const m = parts.find((p) => p.type === 'month')?.value ?? '01';
-  const d = parts.find((p) => p.type === 'day')?.value ?? '01';
-  return `${y}-${m}-${d}`;
 }
 
 function resolvePeriodBounds(params: {
@@ -881,8 +876,24 @@ export async function generateDailySalesBriefing(params: {
   if (upcomingMeetings.length > 0) nextActionItems.push({ key: 'brief.next.meeting', params: { title: upcomingMeetings[0].title } });
   if (nextActionItems.length === 0) nextActionItems.push({ key: 'brief.next.pacing' });
 
+  const scopeKey =
+    params.actorRole === 'sales_rep' ? `rep:${params.actorUid}` : 'company';
+  const nowIso = new Date(now).toISOString();
   let aiNarrative: string | undefined;
-  if (isServerGeminiConfigured(params.geminiApiKeyOverride) && data.leads.length > 0) {
+  // Reuse today's saved briefing narrative when it exists: the deterministic
+  // numbers above stay live, only the two model-written sentences are reused,
+  // which removes the model call on every repeat visit during the same day.
+  const savedBriefing = await readDailyAnalytics<SavedBriefingDigest>({
+    db: params.db,
+    companyId: safeId,
+    kind: 'briefing',
+    dateKey,
+    scopeKey,
+    nowIso,
+  });
+  if (savedBriefing?.aiNarrative) {
+    aiNarrative = savedBriefing.aiNarrative;
+  } else if (isServerGeminiConfigured(params.geminiApiKeyOverride) && data.leads.length > 0) {
     try {
       const synth = await generateGeminiStructuredJson<{ brief: string }>({
         apiKeyOverride: params.geminiApiKeyOverride,
@@ -907,6 +918,31 @@ export async function generateDailySalesBriefing(params: {
         timeoutMs: 8000,
       });
       aiNarrative = synth.brief;
+      if (aiNarrative) {
+        // Saved for the rest of the day: the copilot reads this digest as
+        // pre-verified context instead of spending its own model calls.
+        await writeDailyAnalytics<SavedBriefingDigest>({
+          db: params.db,
+          companyId: safeId,
+          kind: 'briefing',
+          dateKey,
+          scopeKey,
+          payload: {
+            headline,
+            aiNarrative,
+            metrics: {
+              newLeadsToday,
+              activitiesToday,
+              pendingFollowUps: pendingFollowUpsList.length,
+              overdueFollowUps: overdueFollowUpsList.length,
+              upcomingMeetingsCount: upcomingMeetings.length,
+              uncontactedHighPriorityCount: uncontactedHighPriority.length,
+            },
+            warnings,
+          },
+          nowMs: now,
+        });
+      }
     } catch {
       // Non-fatal: deterministic briefing always succeeds even if live narrative call times out
     }
@@ -1185,7 +1221,24 @@ export async function executeNlCrmQuery(params: {
     );
   }
 
-  const parsedSpec = await generateGeminiStructuredJson<NlCrmQueryFilterSpec>({
+  const nlConfig = await getEnterpriseWorkspaceConfig(params.db, safeId);
+  const nlDateKey = getDateKeyInTimezone(new Date(now), nlConfig.timezone);
+  const nlScopeKey =
+    params.actorRole === 'sales_rep' ? `rep:${params.actorUid}` : 'company';
+  const nlVariant = hashKey([normalizeCacheQuestion(cleanQuery)]);
+  const cachedSpec = await readDailyAnalytics<NlCrmQueryFilterSpec>({
+    db: params.db,
+    companyId: safeId,
+    kind: 'nl_query',
+    dateKey: nlDateKey,
+    scopeKey: nlScopeKey,
+    variant: nlVariant,
+    nowIso: new Date(now).toISOString(),
+  });
+
+  const parsedSpec = cachedSpec
+    ? cachedSpec
+    : await generateGeminiStructuredJson<NlCrmQueryFilterSpec>({
     apiKeyOverride: params.geminiApiKeyOverride,
     systemInstruction: [
       'Translate the user CRM question (Arabic or English) into a strictly read-only structured query filter.',
@@ -1218,6 +1271,21 @@ export async function executeNlCrmQuery(params: {
       required: ['collection', 'limit', 'sortBy', 'sortDir', 'explanation'],
     },
   });
+
+  if (!cachedSpec) {
+    // Same question, same day: reuse the parsed filter instead of another
+    // model call. Rows are still read live from Firestore below.
+    await writeDailyAnalytics<NlCrmQueryFilterSpec>({
+      db: params.db,
+      companyId: safeId,
+      kind: 'nl_query',
+      dateKey: nlDateKey,
+      scopeKey: nlScopeKey,
+      variant: nlVariant,
+      payload: parsedSpec,
+      nowMs: now,
+    });
+  }
 
   const validatedSpec: NlCrmQueryFilterSpec = {
     collection:

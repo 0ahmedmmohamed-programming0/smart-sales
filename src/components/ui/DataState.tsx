@@ -71,7 +71,11 @@ export function ErrorBanner({ message, onRetry }: ErrorBannerProps) {
   const { t } = useI18n();
   const [showDetails, setShowDetails] = useState(false);
   const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
-  const adminSdkFriendly = message.indexOf('ADMIN_SDK_UNAVAILABLE') >= 0 && isRtl;
+  const adminSdkFriendly =
+    (message.indexOf('ADMIN_SDK_UNAVAILABLE') >= 0 ||
+      message.indexOf('Firestore Admin SDK') >= 0 ||
+      message.indexOf('rate-limit store') >= 0) &&
+    isRtl;
   if (adminSdkFriendly) {
     return (
       <div

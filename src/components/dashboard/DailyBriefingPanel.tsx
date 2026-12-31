@@ -24,7 +24,7 @@ export function DailyBriefingPanel({
   onRefresh,
   onNavigate,
 }: DailyBriefingPanelProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <motion.section
       initial={{ opacity: 0, y: 6 }}
@@ -42,7 +42,7 @@ export function DailyBriefingPanel({
             </h2>
             {briefing && (
               <span className="font-mono text-xs text-slate-500">
-                · {briefing.dateKey} ({briefing.timezone})
+                · {locale === 'ar' && briefing.dateKey ? new Date(briefing.dateKey).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }) : briefing.dateKey} ({briefing.timezone})
               </span>
             )}
           </div>

@@ -11,6 +11,8 @@ const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const MAX_HOLD_MS = 14000;
 /** How long the finished panel stays before it fades onto the app. */
 const SETTLE_MS = 900;
+/** Shortest time the welcome holds the screen, so it reads as a moment. */
+const MIN_HOLD_MS = 3200;
 
 /**
  * Welcome screen: the app boots in front of the person. Stars drift behind a
@@ -24,6 +26,12 @@ export function SplashScreen() {
   const reduce = useReducedMotion();
   const [visible, setVisible] = useState(true);
   const [stage, setStage] = useState<BootStage>(() => getBootStage());
+  const [minHoldDone, setMinHoldDone] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setMinHoldDone(true), reduce ? 900 : MIN_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [reduce]);
 
   const dismiss = useCallback(() => setVisible(false), []);
 
@@ -43,12 +51,13 @@ export function SplashScreen() {
     };
   }, [visible, dismiss]);
 
-  // Hand over as soon as the app reports the dashboard is up.
+  // Hand over once the app reports the dashboard is up AND the welcome has had
+  // its moment on screen.
   useEffect(() => {
-    if (!visible || stage !== 'ready') return;
+    if (!visible || stage !== 'ready' || !minHoldDone) return;
     const timer = window.setTimeout(dismiss, SETTLE_MS);
     return () => window.clearTimeout(timer);
-  }, [stage, visible, dismiss]);
+  }, [stage, visible, minHoldDone, dismiss]);
 
   return (
     <AnimatePresence>

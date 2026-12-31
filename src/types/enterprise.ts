@@ -223,6 +223,8 @@ export interface CopilotConversation {
 export type ReportingPeriodPreset = 'today' | '7d' | '30d' | '90d' | 'custom';
 
 export interface ExplainableInsight {
+  keyPrefix?: string;
+  params?: Record<string, string | number>;
   id: string;
   title: string;
   severity: 'info' | 'warning' | 'critical' | 'positive';

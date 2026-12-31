@@ -517,6 +517,8 @@ export async function generateEnterpriseIntelligenceReport(params: {
   if (perf.summary.overdueFollowUps > 0) {
     insights.push({
       id: 'ins_overdue_followups',
+      keyPrefix: 'ins.overdue',
+      params: { count: perf.summary.overdueFollowUps, active: perf.summary.activeLeads },
       title: 'Overdue Follow-Up Discipline Gap',
       severity: perf.summary.overdueFollowUps >= 5 ? 'critical' : 'warning',
       whatHappened: `${perf.summary.overdueFollowUps} scheduled follow-up tasks are past their due date across your active pipeline.`,
@@ -537,6 +539,8 @@ export async function generateEnterpriseIntelligenceReport(params: {
   if (uncontactedHighPriorityLeads > 0) {
     insights.push({
       id: 'ins_uncontacted_high',
+      keyPrefix: 'ins.uncontacted',
+      params: { count: uncontactedHighPriorityLeads },
       title: 'High-Priority Leads Awaiting First Touch',
       severity: 'critical',
       whatHappened: `${uncontactedHighPriorityLeads} High-priority New leads have zero recorded outreach activity.`,
@@ -557,6 +561,8 @@ export async function generateEnterpriseIntelligenceReport(params: {
     const stageMetric = perf.pipeline.stages.find((s) => s.stage === b.stage);
     insights.push({
       id: `ins_bottleneck_${b.stage}`,
+      keyPrefix: 'ins.bottleneck',
+      params: { count: b.stuckCount, total: b.leadCount, stage: b.stage },
       title: `Pipeline Bottleneck at ${b.stage}`,
       severity: 'warning',
       whatHappened: `${b.stuckCount} of ${b.leadCount} deals in "${b.stage}" have stalled without recent contact.`,
@@ -577,6 +583,8 @@ export async function generateEnterpriseIntelligenceReport(params: {
   if (decliningReps.length > 0) {
     insights.push({
       id: 'ins_rep_decline',
+      keyPrefix: 'ins.decline',
+      params: { names: decliningReps.map((r) => r.fullName).join('، ') },
       title: 'Rep Conversion or Activity Decline Detected',
       severity: 'warning',
       whatHappened: `${decliningReps.map((r) => r.fullName).join(', ')} show declining recent conversion or follow-up momentum.`,
@@ -600,6 +608,13 @@ export async function generateEnterpriseIntelligenceReport(params: {
     const leader = topSources[0];
     insights.push({
       id: 'ins_source_attribution',
+      keyPrefix: 'ins.source',
+      params: {
+        source: leader.source,
+        count: leader.count,
+        won: leader.wonCount,
+        budget: '$' + Math.round(leader.estimatedBudget).toLocaleString('en-US'),
+      },
       title: `Top Lead Source Momentum: ${leader.source}`,
       severity: leader.wonCount > 0 ? 'positive' : 'info',
       whatHappened: `${leader.source} accounts for ${leader.count} leads with ${leader.wonCount} Won deals and $${Math.round(leader.estimatedBudget).toLocaleString('en-US')} in tracked estimated budget.`,
@@ -624,6 +639,13 @@ export async function generateEnterpriseIntelligenceReport(params: {
     const negotiationStage = stageDistribution.find((s) => s.stage === 'Negotiation');
     insights.push({
       id: 'ins_active_pipeline_focus',
+      keyPrefix: 'ins.pipeline',
+      params: {
+        active: perf.summary.activeLeads,
+        budget: '$' + Math.round(perf.revenue.estimatedActivePipelineBudget).toLocaleString('en-US'),
+        negotiation: negotiationStage?.count ?? 0,
+        meetings: periodMeetings.length,
+      },
       title: 'Active Pipeline Closing Concentration',
       severity: 'info',
       whatHappened: `${perf.summary.activeLeads} active pipeline leads represent $${Math.round(perf.revenue.estimatedActivePipelineBudget).toLocaleString('en-US')} in estimated pipeline budget (${negotiationStage?.count ?? 0} in Negotiation).`,
@@ -645,6 +667,8 @@ export async function generateEnterpriseIntelligenceReport(params: {
   if (insights.length === 0) {
     insights.push({
       id: 'ins_healthy_baseline',
+      keyPrefix: 'ins.healthy',
+      params: { newLeads: newLeadsInPeriod, meetings: periodMeetings.length },
       title: 'Pipeline Operating Within Normal Guardrails',
       severity: 'positive',
       whatHappened: `${newLeadsInPeriod} new leads and ${periodMeetings.length} non-cancelled meetings tracked in selected period.`,

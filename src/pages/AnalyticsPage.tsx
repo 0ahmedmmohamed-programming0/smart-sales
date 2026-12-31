@@ -75,6 +75,18 @@ const LEAD_SOURCES: LeadSource[] = [
   'Product Trial',
 ];
 
+function insightParams(
+  ins: { keyPrefix?: string; params?: Record<string, string | number> },
+  t: (key: never, params?: Record<string, string | number>) => string
+): Record<string, string | number> {
+  const params: Record<string, string | number> = { ...(ins.params || {}) };
+  if (ins.keyPrefix === 'ins.bottleneck' && params.stage) {
+    params.stage = t(('stage.' + String(params.stage)) as never);
+  }
+  return params;
+}
+
+
 export function AnalyticsPage({
   companyName = 'SmartSales AI',
   currentUserRole = 'sales_rep',
@@ -327,49 +339,48 @@ export function AnalyticsPage({
               <div className="space-y-5">
                 {/* 5-Part Explainable Intelligence Insights */}
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                  {intelReport.insights.map((ins) => (
-                    <div
-                      key={ins.id}
-                      className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-2 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-semibold text-slate-900">
+                  {intelReport.insights.map((ins) => {
+                    const p = insightParams(ins, t);
+                    const tx = (suffix: string, fallback: string) =>
+                      ins.keyPrefix ? t(((ins.keyPrefix + '.' + suffix) as never), p) : fallback;
+                    return (
+                      <div
+                        key={ins.id}
+                        className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5 text-xs"
+                      >
+                        <div className="flex items-start gap-2">
                           {ins.severity === 'critical' || ins.severity === 'warning' ? (
                             <AlertTriangle
-                              className={`h-3.5 w-3.5 ${
-                                ins.severity === 'critical'
-                                  ? 'text-rose-600'
-                                  : 'text-amber-600'
+                              className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                                ins.severity === 'critical' ? 'text-rose-600' : 'text-amber-600'
                               }`}
                             />
                           ) : (
-                            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                            <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
                           )}
-                          {ins.title}
-                        </span>
-                        <span className="font-mono text-[10px] text-slate-500">
-                          {ins.basis}
-                        </span>
+                          <p className="font-semibold leading-relaxed text-slate-900">{tx('title', ins.title)}</p>
+                        </div>
+                        <div className="space-y-2">
+                          <div>
+                            <span className="block text-[11px] font-semibold text-slate-500">{t('an.whatHappened')}</span>
+                            <p className="mt-0.5 leading-relaxed text-slate-700">{tx('what', ins.whatHappened)}</p>
+                          </div>
+                          <div>
+                            <span className="block text-[11px] font-semibold text-slate-500">{t('an.why')}</span>
+                            <p className="mt-0.5 leading-relaxed text-slate-600">{tx('why', ins.whyItHappened)}</p>
+                          </div>
+                          <div>
+                            <span className="block text-[11px] font-semibold text-slate-500">{t('an.attention')}</span>
+                            <p className="mt-0.5 leading-relaxed text-slate-700">{tx('attention', ins.managementAttention)}</p>
+                          </div>
+                          <div>
+                            <span className="block text-[11px] font-semibold text-slate-500">{t('an.nextActionLabel')}</span>
+                            <p className="mt-0.5 leading-relaxed font-medium text-blue-700">{tx('action', ins.recommendedNextAction)}</p>
+                          </div>
+                        </div>
                       </div>
-                      <p className="text-slate-700">
-                        <strong className="text-slate-900">{t('an.whatHappened')}</strong>{' '}
-                        {ins.whatHappened}
-                      </p>
-                      <p className="text-slate-600">
-                        <strong className="text-slate-800">{t('an.why')}</strong> {ins.whyItHappened}
-                      </p>
-                      <p className="font-mono text-[11px] text-slate-600">
-                        {ins.supportingMetrics.join(' · ')}
-                      </p>
-                      <p className="text-slate-700">
-                        <strong className="text-slate-900">{t('an.attention')}</strong>{' '}
-                        {ins.managementAttention}
-                      </p>
-                      <p className="font-medium text-blue-700">
-                        Next Action: {ins.recommendedNextAction}
-                      </p>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {/* Employee Comparison Table */}
@@ -378,7 +389,7 @@ export function AnalyticsPage({
                     <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-800">
                       {currentUserRole === 'sales_rep'
                         ? `My Performance Summary (${intelReport.period.toUpperCase()})`
-                        : `Employee Performance Comparison (${intelReport.period.toUpperCase()})`}
+                        : t('an.empCompare', { days: intelReport.period.replace(/[^0-9]/g, '') })}
                     </div>
                     <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
@@ -386,7 +397,7 @@ export function AnalyticsPage({
                           <tr className="border-b border-slate-100 text-[11px] font-semibold text-slate-500">
                             <th className="py-2.5 pl-4 pr-3">{t('an.employee')}</th>
                             <th className="py-2.5 px-3 text-right">{t('an.totalLeads')}</th>
-                            <th className="py-2.5 px-3 text-right">Won</th>
+                            <th className="py-2.5 px-3 text-right">{t('an.wonShort')}</th>
                             <th className="py-2.5 px-3 text-right">{t('an.winRate')}</th>
                             <th className="py-2.5 px-3 text-right">{t('an.meetings')}</th>
                             <th className="py-2.5 px-3 text-right">{t('an.overdue')}</th>

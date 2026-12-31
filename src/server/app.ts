@@ -11,7 +11,10 @@ import {
   validateFirebaseProjectAlignment,
 } from './agentGovernance.ts';
 import type { AgentGovernanceOptions } from './agentGovernance.ts';
-import { DEFAULT_FIRESTORE_DATABASE_ID } from './adminGovernancePersistence.ts';
+import {
+  DEFAULT_FIRESTORE_DATABASE_ID,
+  probeAdminFirestoreAccess,
+} from './adminGovernancePersistence.ts';
 import type { AdminFirestoreLike } from './adminGovernancePersistence.ts';
 import { AdminSdkPlatformDelegationStore } from './adminPlatformDelegation.ts';
 import {
@@ -310,6 +313,35 @@ export async function createProductionApp(
 
   app.use('/api/integrations/gmail', createGmailIntegrationRouter(sharedEnterpriseOptions));
   app.use('/api/enterprise', createEnterpriseApiRouter(sharedEnterpriseOptions));
+
+  // TEMPORARY DIAGNOSTIC (remove once the production Admin SDK failure is
+  // identified): reports which environment variable NAMES exist at runtime and
+  // the real Admin SDK probe result. It never returns a secret value.
+  app.get('/api/debug/env', async (_req: Request, res: Response) => {
+    const projectId = (process.env['FIREBASE_PROJECT_ID'] ?? '').trim();
+    let probe: unknown;
+    try {
+      probe = await probeAdminFirestoreAccess({ projectId });
+    } catch (err) {
+      probe = {
+        ok: false,
+        error: err instanceof Error ? err.message : 'probe threw',
+      };
+    }
+    res.json({
+      ok: true,
+      envNames: Object.keys(process.env).sort(),
+      hasFirebaseProjectId: Boolean(projectId),
+      hasViteProjectId: Boolean((process.env['VITE_FIREBASE_PROJECT_ID'] ?? '').trim()),
+      hasGoogleApplicationCredentials: Boolean(process.env['GOOGLE_APPLICATION_CREDENTIALS']),
+      hasServiceAccountJson: Boolean(
+        process.env['FIREBASE_SERVICE_ACCOUNT_JSON'] || process.env['GOOGLE_SERVICE_ACCOUNT_JSON']
+      ),
+      hasAgentGovernanceSecret: Boolean((process.env['AGENT_GOVERNANCE_SECRET'] ?? '').trim()),
+      nodeEnv: process.env['NODE_ENV'] ?? null,
+      probe,
+    });
+  });
 
   // Strict JSON 404 handler for unmatched /api/* routes (never fall through to HTML SPA fallback)
   app.use('/api', (_req: Request, res: Response) => {

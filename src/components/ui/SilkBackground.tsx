@@ -21,7 +21,7 @@ export function SilkBackground({ className = '' }: { className?: string }) {
         className="absolute -inset-[25%] opacity-90 will-change-transform"
         style={{
           background:
-            'radial-gradient(48% 32% at 18% 12%, rgba(201,169,97,0.16) 0%, rgba(201,169,97,0) 62%), radial-gradient(42% 30% at 82% 6%, rgba(240,214,140,0.1) 0%, rgba(240,214,140,0) 60%)',
+            'radial-gradient(48% 32% at 18% 12%, rgba(201,169,97,0.3) 0%, rgba(201,169,97,0) 62%), radial-gradient(42% 30% at 82% 6%, rgba(240,214,140,0.18) 0%, rgba(240,214,140,0) 60%)',
           animation: drift,
         }}
       />
@@ -29,16 +29,16 @@ export function SilkBackground({ className = '' }: { className?: string }) {
         className="absolute -inset-[30%] opacity-80 will-change-transform"
         style={{
           background:
-            'radial-gradient(52% 26% at 72% 78%, rgba(150,96,42,0.14) 0%, rgba(150,96,42,0) 64%), radial-gradient(40% 24% at 8% 88%, rgba(201,169,97,0.1) 0%, rgba(201,169,97,0) 66%)',
+            'radial-gradient(52% 26% at 72% 78%, rgba(150,96,42,0.26) 0%, rgba(150,96,42,0) 64%), radial-gradient(40% 24% at 8% 88%, rgba(201,169,97,0.18) 0%, rgba(201,169,97,0) 66%)',
           animation: driftSlow,
         }}
       />
       {/* Two thin light streaks, the "silk" itself. */}
       <div
-        className="absolute inset-0 opacity-[0.35] will-change-transform"
+        className="absolute inset-0 opacity-[0.6] will-change-transform"
         style={{
           background:
-            'linear-gradient(115deg, transparent 34%, rgba(240,214,140,0.055) 44%, rgba(240,214,140,0.02) 49%, transparent 58%), linear-gradient(155deg, transparent 58%, rgba(201,169,97,0.05) 68%, transparent 78%)',
+            'linear-gradient(115deg, transparent 34%, rgba(240,214,140,0.1) 44%, rgba(240,214,140,0.035) 49%, transparent 58%), linear-gradient(155deg, transparent 58%, rgba(201,169,97,0.09) 68%, transparent 78%)',
           animation: driftSlow,
         }}
       />
@@ -46,7 +46,7 @@ export function SilkBackground({ className = '' }: { className?: string }) {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(120% 90% at 50% -10%, rgba(27,23,18,0.55) 0%, rgba(11,10,8,0.82) 55%, #0b0a08 100%)',
+            'radial-gradient(120% 90% at 50% -10%, rgba(27,23,18,0.18) 0%, rgba(11,10,8,0.5) 55%, rgba(11,10,8,0.82) 100%)',
         }}
       />
     </div>

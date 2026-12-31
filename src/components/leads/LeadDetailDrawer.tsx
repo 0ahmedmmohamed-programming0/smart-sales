@@ -671,7 +671,7 @@ export function LeadDetailDrawer({
               )}
 
               {/* Explainable Score Factors */}
-              <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+              <div className="order-5 rounded-xl border border-slate-200 bg-white overflow-hidden">
                 <div className="border-b border-slate-100 px-4 py-2.5 flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-900">
                     {t('leadDetail.scoringExplanation')}

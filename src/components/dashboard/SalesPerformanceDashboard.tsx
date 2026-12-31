@@ -451,7 +451,7 @@ export function SalesPerformanceDashboard({
                     <tr key={t(('source.' + src.source) as never)} className="hover:bg-slate-50/70">
                       <td className="py-3 pl-5 pr-3">
                         <p className="font-semibold text-slate-900 whitespace-nowrap">
-                          {src.source}
+                          {t(('source.' + src.source) as never)}
                         </p>
                         <p className="font-mono text-[11px] text-slate-500 tabular-nums">
                           {t('perf.wonEst', { amount: formatCurrency(src.estimatedWonBudget, currency, true) })}

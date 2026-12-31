@@ -8,6 +8,7 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
+import { useI18n } from '../i18n';
 import { motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -37,16 +38,17 @@ interface AiWorkspacePageProps {
 
 const ENTERPRISE_AGENTS: Array<{
   id: EnterpriseAgentId;
-  name: string;
-  subtitle: string;
+  nameKey: string;
+  subtitleKey: string;
   icon: typeof Sparkles;
   managerialOnly: boolean;
   quickPrompts: string[];
+  quickPromptsAr: string[];
 }> = [
   {
     id: 'follow_up',
-    name: 'Follow-Up & Scheduling',
-    subtitle: 'Overdue follow-ups, revenue risk and the next step booked for every lead',
+    nameKey: 'ai.agent.followUp.name',
+    subtitleKey: 'ai.agent.followUp.sub',
     icon: ListChecks,
     managerialOnly: true,
     quickPrompts: [
@@ -54,11 +56,16 @@ const ENTERPRISE_AGENTS: Array<{
       'Schedule the next follow-up for every lead that has gone quiet this week.',
       'مين متأخر النهاردة وإيه اللي محتاج متابعة قبل آخر اليوم؟',
     ],
+    quickPromptsAr: [
+      'مين متأخر النهاردة، إيه اللي في خطر، وإيه اللي أجدوله بعد كده؟',
+      'جدول المتابعة الجاية لكل عميل سكت الأسبوع ده.',
+      'مين متأخر النهاردة وإيه اللي محتاج متابعة قبل آخر اليوم؟',
+    ],
   },
   {
     id: 'meeting_coordinator',
-    name: 'Meeting Organizer',
-    subtitle: 'Agendas, attendees, conflicts and follow-through for every meeting',
+    nameKey: 'ai.agent.meeting.name',
+    subtitleKey: 'ai.agent.meeting.sub',
     icon: Users,
     managerialOnly: true,
     quickPrompts: [
@@ -66,16 +73,26 @@ const ENTERPRISE_AGENTS: Array<{
       'Find the conflicts in our upcoming meetings and propose fixed times.',
       'جهز أجندة اجتماعات الأسبوع ده وقولي مين ناقص.',
     ],
+    quickPromptsAr: [
+      'أنهي اجتماعات الأسبوع ده محتاجة أجندة، ومين ناقص فيها؟',
+      'لاقي التعارضات في الاجتماعات الجاية واقترح مواعيد بديلة.',
+      'جهز أجندة اجتماعات الأسبوع ده وقولي مين ناقص.',
+    ],
   },
   {
     id: 'sales_marketing_copilot',
-    name: 'Sales Expert',
-    subtitle: 'A senior sales coach for any deal: what to say to this customer, and why',
+    nameKey: 'ai.agent.sales.name',
+    subtitleKey: 'ai.agent.sales.sub',
     icon: Sparkles,
     managerialOnly: false,
     quickPrompts: [
       'A customer says our price is too high compared to a competitor. What do I say?',
       'This deal is stuck in negotiation. Walk me through the next conversation.',
+      'العميل بيقول السعر عالي ومش شايف القيمة. أرد عليه إزاي؟',
+    ],
+    quickPromptsAr: [
+      'العميل بيقول سعرنا أعلى من المنافس. أرد عليه إزاي؟',
+      'الصفقة واقفة في التفاوض. مشي معايا المحادثة الجاية خطوة خطوة.',
       'العميل بيقول السعر عالي ومش شايف القيمة. أرد عليه إزاي؟',
     ],
   },
@@ -88,6 +105,7 @@ export function AiWorkspacePage({
   onNavigate,
   onNotify,
 }: AiWorkspacePageProps) {
+  const { t } = useI18n();
   const isManagerOrAdmin =
     currentUserRole === 'company_admin' || currentUserRole === 'sales_manager';
 
@@ -138,7 +156,7 @@ export function AiWorkspacePage({
         setConversations(list);
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : 'Unable to load AI conversations.'
+          err instanceof Error ? err.message : t('ai.err.loadConvs' as never)
         );
       } finally {
         setLoadingThreads(false);
@@ -181,7 +199,7 @@ export function AiWorkspacePage({
       const msgs = await fetchCopilotMessages(convId);
       setMessages(msgs);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load messages.');
+      setError(err instanceof Error ? err.message : t('ai.err.loadMsgs' as never));
     } finally {
       setLoadingMessages(false);
     }
@@ -208,7 +226,7 @@ export function AiWorkspacePage({
     } catch (err) {
       setInput(trimmed);
       setError(
-        err instanceof Error ? err.message : 'Failed to reach Enterprise AI Copilot.'
+        err instanceof Error ? err.message : t('ai.err.reach' as never)
       );
     } finally {
       setSending(false);
@@ -244,7 +262,7 @@ export function AiWorkspacePage({
       onNotify(res.executionResult);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Failed to execute confirmed action.'
+        err instanceof Error ? err.message : t('ai.err.action' as never)
       );
     } finally {
       setConfirmingActionId(null);
@@ -281,16 +299,16 @@ export function AiWorkspacePage({
                   <Icon
                     className={`h-4 w-4 ${active ? 'text-blue-600' : 'text-slate-500'}`}
                   />
-                  {agent.name}
+                  {t(agent.nameKey as never)}
                 </span>
                 {active && (
                   <span className="text-[11px] font-semibold text-blue-700">
-                    Active
+                    {t('ai.active' as never)}
                   </span>
                 )}
               </div>
               <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
-                {agent.subtitle}
+                {t(agent.subtitleKey as never)}
               </p>
             </button>
           );
@@ -303,7 +321,7 @@ export function AiWorkspacePage({
         <aside className="lg:col-span-3 rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <h2 className="text-xs font-semibold text-slate-900">
-              Saved Threads
+              {t('ai.savedThreads' as never)}
             </h2>
             <button
               type="button"
@@ -315,17 +333,17 @@ export function AiWorkspacePage({
               className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-blue-700"
             >
               <MessageSquarePlus className="h-3 w-3" />
-              New Chat
+              {t('ai.newChat' as never)}
             </button>
           </div>
           <div className="max-h-[540px] divide-y divide-slate-100 overflow-y-auto">
             {loadingThreads ? (
               <p className="px-4 py-6 text-center text-xs text-slate-500">
-                Loading conversations...
+                {t('ai.loadingConvs' as never)}
               </p>
             ) : conversations.length === 0 ? (
               <p className="px-4 py-6 text-center text-xs text-slate-500">
-                No saved conversations for {activeAgentMeta.name} yet.
+                {t('ai.noConvs' as never, { agent: t(activeAgentMeta.nameKey as never) })}
               </p>
             ) : (
               conversations.map((conv) => (
@@ -344,7 +362,7 @@ export function AiWorkspacePage({
                     {conv.lastMessagePreview}
                   </p>
                   <p className="mt-1 font-mono text-[10px] text-slate-400">
-                    {formatRelativeTime(conv.updatedAt)} · {conv.messageCount} msgs
+                    {formatRelativeTime(conv.updatedAt)} · {t('ai.msgs' as never, { n: conv.messageCount })}
                   </p>
                 </button>
               ))
@@ -357,10 +375,10 @@ export function AiWorkspacePage({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
             <div>
               <h2 className="font-display text-sm font-semibold text-slate-900">
-                {activeAgentMeta.name} · {companyName}
+                {t(activeAgentMeta.nameKey as never)} · {companyName}
               </h2>
               <p className="text-[11px] text-slate-500">
-                Server-grounded via Gemini + Cloud Firestore CRM tools · Bilingual EN / AR · Confirmation-gated mutations
+                {t('ai.subtitleLine' as never)}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -370,7 +388,7 @@ export function AiWorkspacePage({
                   onClick={() => onNavigate('meetings')}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-50"
                 >
-                  Open Scheduler <ArrowRight className="h-3 w-3" />
+                  {t('ai.openScheduler' as never)} <ArrowRight className="h-3 w-3" />
                 </button>
               )}
               {selectedAgent === 'follow_up' && (
@@ -379,7 +397,7 @@ export function AiWorkspacePage({
                   onClick={() => onNavigate('follow-ups')}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-50"
                 >
-                  Open Follow-Ups <ArrowRight className="h-3 w-3" />
+                  {t('ai.openFollowUps' as never)} <ArrowRight className="h-3 w-3" />
                 </button>
               )}
             </div>
@@ -388,23 +406,23 @@ export function AiWorkspacePage({
           <div className="flex-1 overflow-y-auto p-5 space-y-5 max-h-[540px]">
             {loadingMessages ? (
               <p className="py-12 text-center text-xs text-slate-500">
-                Loading thread messages...
+                {t('ai.loadingMsgs' as never)}
               </p>
             ) : messages.length === 0 ? (
               <div className="py-6 space-y-5">
                 <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-5">
                   <p className="text-sm font-semibold text-slate-900">
-                    Start a strategy or diagnostics session with {activeAgentMeta.name}
+                    {t('ai.startSession' as never, { agent: t(activeAgentMeta.nameKey as never) })}
                   </p>
                   <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                    Every insight separates Measured Firestore Facts, Estimated Budgets/Projections, and Strategic Recommendations. CRM write actions always pause for your explicit confirmation.
+                    {t('ai.groundingNote' as never)}
                   </p>
                   <div className="mt-4 space-y-2">
                     <p className="text-[11px] font-semibold text-slate-500">
-                      Recommended Prompts:
+                      {t('ai.recommendedPrompts' as never)}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {activeAgentMeta.quickPrompts.map((p) => (
+                      {(document.documentElement.dir === 'rtl' ? activeAgentMeta.quickPromptsAr : activeAgentMeta.quickPrompts).map((p) => (
                         <button
                           key={p}
                           type="button"
@@ -619,7 +637,7 @@ export function AiWorkspacePage({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={`Message ${activeAgentMeta.name} in English or Arabic...`}
+              placeholder={`Message ${t(activeAgentMeta.nameKey as never)} in English or Arabic...`}
               className="flex-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
             />
             <button

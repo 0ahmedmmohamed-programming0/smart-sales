@@ -308,15 +308,15 @@ export class FirestoreRateLimiter implements RateLimiter {
       }
 
       if (!failClosed) {
+        // Degrade to an in-memory limiter with the same window and limits so that
+        // read/chat traffic keeps working when the durable store is unavailable.
+        // The response is flagged durable:false so callers can surface the degraded mode.
+        const fallbackLimiter = new InMemoryRateLimiter({ nowMs: () => Date.now() });
+        const fallback = await fallbackLimiter.checkAndConsume(input);
         return {
-          allowed: true,
+          ...fallback,
           unavailable: true,
-          count: 0,
-          limit: maxRequests,
-          remaining: maxRequests,
-          resetAtMs: windowEndMs,
-          bucketId,
-          durable: true,
+          durable: false,
           error: safeError,
         };
       }

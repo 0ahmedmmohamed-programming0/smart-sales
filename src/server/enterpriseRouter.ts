@@ -764,11 +764,16 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
       action: opts.rateAction,
       uid: identity.uid,
       maxRequests: opts.maxRate ?? maxStandardPerMin,
-      failClosed: true,
+      // Read and chat traffic may degrade to the in-memory limiter (same window and
+      // limits) when the durable store is unavailable; mutations keep failing closed.
+      failClosed: opts.operation !== 'read',
     });
     res.setHeader('X-RateLimit-Limit', String(decision.limit));
     res.setHeader('X-RateLimit-Remaining', String(decision.remaining));
-    if (decision.unavailable) {
+    if (decision.durable === false) {
+      res.setHeader('X-RateLimit-Durable', 'false');
+    }
+    if (decision.unavailable && !decision.allowed) {
       res.status(503).json({
         ok: false,
         code: 'RATE_LIMITER_UNAVAILABLE',

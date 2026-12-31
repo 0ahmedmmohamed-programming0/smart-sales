@@ -1,5 +1,4 @@
-import { AlertCircle, Inbox, Info, RefreshCw } from 'lucide-react';
-import { useState } from 'react';
+import { AlertCircle, Inbox, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n';
 
@@ -69,40 +68,12 @@ interface ErrorBannerProps {
 
 export function ErrorBanner({ message, onRetry }: ErrorBannerProps) {
   const { t } = useI18n();
-  const [showDetails, setShowDetails] = useState(false);
   const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
-  const adminSdkFriendly =
-    (message.indexOf('ADMIN_SDK_UNAVAILABLE') >= 0 ||
-      message.indexOf('Firestore Admin SDK') >= 0 ||
-      message.indexOf('rate-limit store') >= 0) &&
-    isRtl;
-  if (adminSdkFriendly) {
-    return (
-      <div
-        role="status"
-        className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
-      >
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-2.5">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <span className="font-semibold leading-6">
-              {isRtl ? 'وضع محلي: البيانات بتتحفظ على الجهاز بس، لسه مش متصلة بقاعدة بيانات. مشتركين الفريق مش هيشوفوا نفس البيانات.' : 'Local mode: data is saved on this device only and is not connected to a database yet. Team members will not see the same data.'}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowDetails((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-white px-3 py-1.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 whitespace-nowrap shrink-0"
-          >
-            {isRtl ? 'التفاصيل' : 'Details'}
-          </button>
-        </div>
-        {showDetails && (
-          <p className="mt-2 break-words text-[11px] leading-5 text-amber-800/80">{message}</p>
-        )}
-      </div>
-    );
-  }
+  const friendly =
+    (message.indexOf('ADMIN_SDK_UNAVAILABLE') >= 0 || message.indexOf('Firestore Admin SDK') >= 0) &&
+    isRtl
+      ? t('err.adminSdk')
+      : null;
   return (
     <div
       role="alert"
@@ -110,7 +81,7 @@ export function ErrorBanner({ message, onRetry }: ErrorBannerProps) {
     >
       <div className="flex items-center gap-2.5">
         <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
-        <span>{message}</span>
+        <span className="font-semibold">{friendly ?? message}</span>
       </div>
       {onRetry && (
         <button

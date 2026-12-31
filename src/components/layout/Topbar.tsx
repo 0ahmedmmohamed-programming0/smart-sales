@@ -54,7 +54,6 @@ export function Topbar({
   const titleText = pageTitle.startsWith('nav.') ? t(pageTitle as never) : pageTitle;
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [localOpen, setLocalOpen] = useState(false);
 
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
@@ -120,21 +119,7 @@ export function Topbar({
 
       {/* Right: Search + Language + Notifications + Profile */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-        <div className="relative shrink-0">
-          <button
-            type="button"
-            onClick={() => setLocalOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 transition-colors hover:bg-amber-100 whitespace-nowrap"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            {locale === 'ar' ? 'وضع محلي' : 'Local mode'}
-          </button>
-          {localOpen && (
-            <div className="absolute end-0 top-full z-40 mt-2 w-64 rounded-xl border border-amber-200 bg-white p-3 text-[11px] leading-5 text-slate-600 shadow-lg">
-              {locale === 'ar' ? 'البيانات بتتحفظ على الجهاز بس، لسه مش متصلة بقاعدة بيانات. مشتركين الفريق مش هيشوفوا نفس البيانات.' : 'Data is saved on this device only and is not connected to a database yet. Team members will not see the same data.'}
-            </div>
-          )}
-        </div>
+
         <button
           type="button"
           onClick={toggleLocale}

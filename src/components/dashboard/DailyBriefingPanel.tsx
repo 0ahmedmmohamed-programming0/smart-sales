@@ -228,7 +228,7 @@ export function DailyBriefingPanel({
                     {briefing.employeeHighlights.slice(0, 3).map((emp) => (
                       <p key={emp.uid} className="text-[11px] text-slate-600 truncate">
                         <span className="font-semibold text-slate-800">{emp.fullName}:</span>{' '}
-                        {emp.summary}
+                        {emp.summaryItem ? t(emp.summaryItem.key as never, emp.summaryItem.params) : emp.summary}
                       </p>
                     ))}
                   </div>

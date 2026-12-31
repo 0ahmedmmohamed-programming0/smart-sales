@@ -769,6 +769,7 @@ export async function generateDailySalesBriefing(params: {
         fullName: rep.fullName,
         tone: needsAttention ? 'attention' : 'positive',
         summary: `${rep.totalAssignedLeads} assigned · ${rep.wonLeads} Won · ${rep.overdueFollowUps} overdue follow-ups`,
+        summaryItem: { key: 'brief.emp.summary', params: { assigned: rep.totalAssignedLeads, won: rep.wonLeads, overdue: rep.overdueFollowUps } },
       };
     });
 
@@ -790,6 +791,23 @@ export async function generateDailySalesBriefing(params: {
   if (opportunities.length === 0) {
     opportunities.push('Capture and qualify new leads to populate near-term closing opportunities.');
   }
+
+  const opportunityItems: { key: string; params?: Record<string, string | number> }[] = [];
+  if (hotNegotiation.length > 0) {
+    const topOpp = [...hotNegotiation].sort((a, b) => b.budget - a.budget)[0];
+    opportunityItems.push({
+      key: 'brief.opp.negotiation',
+      params: {
+        count: hotNegotiation.length,
+        name: topOpp.fullName,
+        account: topOpp.accountName ? ` (${topOpp.accountName})` : '',
+      },
+    });
+  }
+  if (upcomingMeetings.length > 0) {
+    opportunityItems.push({ key: 'brief.opp.meetings', params: { count: upcomingMeetings.length } });
+  }
+  if (opportunityItems.length === 0) opportunityItems.push({ key: 'brief.opp.default' });
 
   const warnings: string[] = [];
   if (overdueFollowUpsList.length > 0) {
@@ -895,6 +913,7 @@ export async function generateDailySalesBriefing(params: {
     })),
     employeeHighlights,
     opportunities,
+    opportunityItems,
     warnings,
     nextActions,
     headlineItem,

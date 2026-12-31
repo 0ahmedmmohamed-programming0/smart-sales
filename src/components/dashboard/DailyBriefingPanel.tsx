@@ -224,9 +224,12 @@ export function DailyBriefingPanel({
           </div>
         </div>
       ) : (
-        <div className="px-5 py-6">
+        <div className="px-5 py-4">
           {loading ? (
-            <p className="text-xs text-fg-subtle">{t('brief.loadingPanel')}</p>
+            <div className="flex items-center gap-2.5">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-400" />
+              <p className="text-xs text-fg-subtle">{t('brief.loadingPanel')}</p>
+            </div>
           ) : (
             <div className="flex items-start gap-3 rounded-xl bg-surface-muted p-4">
               <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-400/10 text-brand-300">

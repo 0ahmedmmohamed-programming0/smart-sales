@@ -56,33 +56,33 @@ export const LEAD_STATUS_META: Record<
   { textClass: string; borderClass: string; surfaceClass: string; description: string }
 > = {
   New: {
-    textClass: 'text-blue-700',
-    borderClass: 'border-blue-200',
-    surfaceClass: 'bg-blue-50/60',
+    textClass: 'text-[#f0d68c]',
+    borderClass: 'border-[#c9a961]/45',
+    surfaceClass: 'bg-[#c9a961]/12',
     description: 'Newly captured inbound or outbound inquiry',
   },
   Contacted: {
-    textClass: 'text-slate-700',
-    borderClass: 'border-slate-200',
-    surfaceClass: 'bg-slate-50',
+    textClass: 'text-ink-300',
+    borderClass: 'border-ink-50/18',
+    surfaceClass: 'bg-ink-50/[0.06]',
     description: 'Initial outreach sent or discovery scheduled',
   },
   Qualified: {
-    textClass: 'text-indigo-700',
-    borderClass: 'border-indigo-200',
-    surfaceClass: 'bg-indigo-50/60',
+    textClass: 'text-[#e2c98d]',
+    borderClass: 'border-[#c9a961]/30',
+    surfaceClass: 'bg-[#c9a961]/[0.07]',
     description: 'Budget, authority, and timeline confirmed',
   },
   Negotiation: {
-    textClass: 'text-amber-700',
-    borderClass: 'border-amber-200',
-    surfaceClass: 'bg-amber-50/60',
+    textClass: 'text-ink-200',
+    borderClass: 'border-ink-50/22',
+    surfaceClass: 'bg-ink-50/[0.09]',
     description: 'Commercial proposal and legal terms under review',
   },
   Won: {
-    textClass: 'text-emerald-700',
-    borderClass: 'border-emerald-200',
-    surfaceClass: 'bg-emerald-50/60',
+    textClass: 'text-[#1a1408]',
+    borderClass: 'border-[#c9a961]/60',
+    surfaceClass: 'bg-[#c9a961]',
     description: 'Signed agreement and handoff to onboarding',
   },
   Lost: {

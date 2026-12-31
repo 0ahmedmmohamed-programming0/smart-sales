@@ -601,16 +601,24 @@ export function LeadsPage({
                           className="cursor-pointer hover:bg-slate-50/90 transition-colors align-top"
                         >
                           <td className="py-2.5 pl-4 pr-2">
-                            <p className="font-medium text-slate-900 whitespace-nowrap">
-                              {lead.fullName}
-                            </p>
-                            <p className="text-xs text-slate-500 whitespace-nowrap">
-                              {lead.accountName || lead.interestedProduct || lead.email}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-slate-400 whitespace-nowrap">
-                              {sourceLabel(lead.source)} · {shortDate(lead.createdAt)}
-                              {provenance ? ` · Synced (${provenance.providerName})` : ''}
-                            </p>
+                            <div className="flex items-stretch gap-2.5">
+                              <span
+                                aria-hidden="true"
+                                className={`mt-0.5 w-1 shrink-0 rounded-full ${tempMeta ? tempMeta.barClass : 'bg-slate-200'}`}
+                              />
+                              <div className="min-w-0">
+                                <p className="font-medium text-slate-900 whitespace-nowrap">
+                                  {lead.fullName}
+                                </p>
+                                <p className="text-xs text-slate-500 whitespace-nowrap">
+                                  {lead.accountName || lead.interestedProduct || lead.email}
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-slate-400 whitespace-nowrap">
+                                  {sourceLabel(lead.source)} · {shortDate(lead.createdAt)}
+                                  {provenance ? ` · ${t('leads.syncedFrom', { provider: provenance.providerName })}` : ''}
+                                </p>
+                              </div>
+                            </div>
                           </td>
 
                           <td className="py-2.5 px-2 min-w-[165px]">
@@ -675,7 +683,7 @@ export function LeadsPage({
                                         {convPred.predictedProbabilityPercent}%
                                       </span>{' '}
                                       <span className="font-sans text-[11px] text-slate-500">
-                                        win est.
+                                        {t('leads.winEst')}
                                       </span>
                                     </>
                                   ) : (
@@ -871,7 +879,7 @@ export function LeadsPage({
                                 </p>
                                 {intel.needsManagerIntervention && (
                                   <span className="text-xs font-medium text-rose-700">
-                                    Manager Intervention: {intel.interventionReasons.join(' · ')}
+                                    {t('drawer.managerIntervention')}: {intel.interventionReasons.join(' · ')}
                                   </span>
                                 )}
                               </div>

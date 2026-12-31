@@ -2049,7 +2049,7 @@ export const AR: Record<TranslationKey, string> = {
   'auth.workEmail': 'إيميل العمل',
   'auth.password': 'الباسورد',
   'auth.forgot': 'نسيت الباسورد؟',
-  'auth.orContinue': 'أو الدخول باستخدام',
+  'auth.orContinue': 'أو',
   'auth.google': 'الدخول بحساب Google',
   'auth.fullName': 'الاسم بالكامل',
   'auth.passwordMin': 'الباسورد (6 حروف على الأقل)',

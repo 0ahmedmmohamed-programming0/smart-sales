@@ -2,7 +2,7 @@
 
 FROM oven/bun:1.4.5 AS bun-bin
 
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 WORKDIR /app
 COPY --from=bun-bin /usr/local/bin/bun /usr/local/bin/bun
 
@@ -33,13 +33,13 @@ RUN bun install --frozen-lockfile
 COPY . .
 RUN npm run build
 
-FROM node:22-slim AS prod-deps
+FROM node:24-slim AS prod-deps
 WORKDIR /app
 COPY --from=bun-bin /usr/local/bin/bun /usr/local/bin/bun
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 
-FROM node:22-slim AS runner
+FROM node:24-slim AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production \

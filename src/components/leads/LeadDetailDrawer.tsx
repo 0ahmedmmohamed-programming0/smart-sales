@@ -468,8 +468,8 @@ export function LeadDetailDrawer({
 
           {/* Lead Intelligence Analysis */}
           {intelligence && tempMeta && healthMeta && nbaMeta && (
-            <section aria-label="Lead intelligence analysis" className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
+            <section aria-label="Lead intelligence analysis" className="flex flex-col space-y-4">
+              <div className="order-1 flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-slate-900">
                   {t('leadDetail.intelligence')}
                 </h3>
@@ -479,11 +479,11 @@ export function LeadDetailDrawer({
               </div>
 
               {/* Score + Temperature + Follow-up Health Strip */}
-              <div className="grid grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-white p-4">
+              <div className="order-3 grid grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-white p-4">
                 <div>
                   <p className="text-[11px] text-slate-500">{t('leadDetail.priorityScore')}</p>
                   <div className="mt-1 flex items-baseline gap-1">
-                    <span className="font-mono text-xl font-bold text-slate-900 tabular-nums">
+                    <span className="font-mono text-sm font-bold text-slate-900 tabular-nums">
                       {intelligence.score}
                     </span>
                     <span className="font-mono text-xs text-slate-400 tabular-nums">
@@ -500,9 +500,9 @@ export function LeadDetailDrawer({
 
                 <div>
                   <p className="text-[11px] text-slate-500">{t('leadDetail.classification')}</p>
-                  <p className={`mt-1.5 text-xs font-semibold ${tempMeta.textClass}`}>
+                  <span className={`mt-1.5 inline-flex items-center rounded-full border border-current px-2 py-0.5 text-[11px] font-bold ${tempMeta.textClass}`}>
                     {intelligence.temperatureI18nKey ? t(intelligence.temperatureI18nKey as never) : intelligence.temperature}
-                  </p>
+                  </span>
                   <p className="mt-0.5 text-[11px] text-slate-500">
                     {intelligence.isClosed ? t('leadDetail.closedWith', { status: lead.status }) : t('leadDetail.activePipeline')}
                   </p>
@@ -523,7 +523,7 @@ export function LeadDetailDrawer({
 
               {/* Manager Intervention Alert if applicable */}
               {intelligence.needsManagerIntervention && (
-                <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3 text-xs text-rose-900">
+                <div className="order-4 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-2 text-[11px] text-rose-900">
                   <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
                   <div>
                     <p className="font-semibold">{t('leadDetail.intervention')}</p>
@@ -539,7 +539,7 @@ export function LeadDetailDrawer({
               )}
 
               {/* Next Best Action */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5">
+              <div className="order-2 rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-slate-500">
                     {t('leadDetail.nba')}

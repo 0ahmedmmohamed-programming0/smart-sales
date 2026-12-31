@@ -4,6 +4,12 @@ import {
   inspectAndSanitizeUntrustedText,
   sanitizeModelOutputText,
 } from '../services/agents/promptGuard.ts';
+import {
+  buildGeminiCacheKey,
+  readGeminiCache,
+  writeGeminiCache,
+  retryOnceOnQuota,
+} from './geminiCache.ts';
 
 export const ENTERPRISE_GEMINI_MODEL = 'gemini-4-hydrogen';
 const DEFAULT_GEMINI_TIMEOUT_MS = 25_000;
@@ -80,28 +86,42 @@ export async function generateGeminiStructuredJson<T>(params: {
   apiKeyOverride?: string | null;
 }): Promise<T> {
   const ai = createServerGeminiClient(params.apiKeyOverride);
+  const userPrompt = params.userPrompt.length > 16000
+    ? `${params.userPrompt.slice(0, 16000)}\n[truncated for length]`
+    : params.userPrompt;
+  const cacheKey = buildGeminiCacheKey([
+    ENTERPRISE_GEMINI_MODEL,
+    params.systemInstruction,
+    userPrompt,
+    JSON.stringify(params.responseSchema ?? {}),
+  ]);
+  const cached = readGeminiCache<T>(cacheKey);
+  if (cached !== null) return cached;
   try {
-    const response = await withTimeout(
-      ai.models.generateContent({
-        model: ENTERPRISE_GEMINI_MODEL,
-        contents: [{ role: 'user', parts: [{ text: params.userPrompt }] }],
-        config: {
-          systemInstruction: params.systemInstruction,
-          responseMimeType: 'application/json',
-          responseSchema: params.responseSchema,
-          thinkingConfig: {
-            thinkingLevel: params.thinkingLevel ?? ThinkingLevel.LOW,
+    const response = await retryOnceOnQuota(() =>
+      withTimeout(
+        ai.models.generateContent({
+          model: ENTERPRISE_GEMINI_MODEL,
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          config: {
+            systemInstruction: params.systemInstruction,
+            responseMimeType: 'application/json',
+            responseSchema: params.responseSchema,
+            thinkingConfig: {
+              thinkingLevel: params.thinkingLevel ?? ThinkingLevel.LOW,
+            },
           },
-        },
-      }),
-      params.timeoutMs ?? DEFAULT_GEMINI_TIMEOUT_MS
+        }),
+        params.timeoutMs ?? DEFAULT_GEMINI_TIMEOUT_MS
+      )
     );
-
     const rawText = (response.text ?? '').trim();
     if (!rawText) {
       throw new Error('Empty JSON response returned by Gemini.');
     }
-    return JSON.parse(rawText) as T;
+    const parsed = JSON.parse(rawText) as T;
+    writeGeminiCache(cacheKey, parsed);
+    return parsed;
   } catch (err) {
     if (err instanceof GeminiUnavailableError) throw err;
     const msg =
@@ -153,19 +173,21 @@ export async function runGeminiToolChat(params: {
 
   try {
     for (let round = 0; round < maxRounds; round += 1) {
-      const response = await withTimeout(
-        ai.models.generateContent({
-          model: ENTERPRISE_GEMINI_MODEL,
-          contents,
-          config: {
-            systemInstruction: params.systemInstruction,
-            tools,
-            thinkingConfig: {
-              thinkingLevel: params.thinkingLevel ?? ThinkingLevel.LOW,
+      const response = await retryOnceOnQuota(() =>
+        withTimeout(
+          ai.models.generateContent({
+            model: ENTERPRISE_GEMINI_MODEL,
+            contents,
+            config: {
+              systemInstruction: params.systemInstruction,
+              tools,
+              thinkingConfig: {
+                thinkingLevel: params.thinkingLevel ?? ThinkingLevel.LOW,
+              },
             },
-          },
-        }),
-        params.timeoutMs ?? DEFAULT_GEMINI_TIMEOUT_MS
+          }),
+          params.timeoutMs ?? DEFAULT_GEMINI_TIMEOUT_MS
+        )
       );
 
       const candidateContent = response.candidates?.[0]?.content;

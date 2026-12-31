@@ -54,6 +54,7 @@ export const EN = {
   'dash.months6': '6 months',
   'dash.months8': '8 months',
   'dash.kpi.totalLeads': 'Total leads',
+  'dash.kpi.loading': 'Loading metric',
   'dash.kpi.newLeads': 'New leads',
   'dash.kpi.qualified': 'Qualified+',
   'dash.kpi.conversion': 'Conversion rate',

@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
  * Durations stay inside 150–300ms, easing always decelerates, nothing bounces.
  * Every primitive honours the user's reduced-motion setting.
  */
-export const MOTION_EASE = [0.22, 1, 0.36, 1] as const;
+export const MOTION_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 export const MOTION_FAST = 0.15;
 export const MOTION_BASE = 0.22;
 export const MOTION_SLOW = 0.3;

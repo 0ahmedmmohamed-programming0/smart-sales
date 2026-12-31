@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useI18n } from '../../i18n';
 
 const SESSION_KEY = 'smartsales.splash.seen';
-const EASE = [0.22, 1, 0.36, 1] as const;
+const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const HOLD_MS = 2600;
 
 function alreadySeen(): boolean {

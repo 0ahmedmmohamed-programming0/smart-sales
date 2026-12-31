@@ -646,7 +646,7 @@ export function AiWorkspacePage({
               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60 shrink-0"
             >
               <Send className="h-3.5 w-3.5" />
-              Send
+              {t('ai.send')}
             </button>
           </form>
         </section>

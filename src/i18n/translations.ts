@@ -1145,6 +1145,7 @@ export const EN = {
   'dash.rawBaseRate': 'Raw base rate: {value}%',
   'common.insufficientData': 'Insufficient Data',
   'risk.moderate': 'Moderate Risk',
+  'ai.send': 'Send',
 } as const;
 
 export type TranslationKey = keyof typeof EN;
@@ -2283,4 +2284,5 @@ export const AR: Record<TranslationKey, string> = {
   'dash.rawBaseRate': 'المعدل الأساسي: {value}%',
   'common.insufficientData': 'بيانات مش كفاية',
   'risk.moderate': 'خطورة متوسطة',
+  'ai.send': 'ابعت',
 };

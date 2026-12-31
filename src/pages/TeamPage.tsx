@@ -293,7 +293,7 @@ export function TeamPage({
                     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                        {member.region}
+                        {member.region === 'Global' ? t('dash.allBranches') : member.region}
                       </span>
                       <span className="inline-flex items-center gap-1 truncate">
                         <Mail className="h-3.5 w-3.5 text-slate-400" />
@@ -398,7 +398,7 @@ export function TeamPage({
                       <div>
                         <p className="font-semibold text-slate-900">{inv.fullName}</p>
                         <p className="text-slate-500">
-                          {inv.email} · {roleLabelOf(inv.role)} · {inv.region}
+                          {inv.email} · {roleLabelOf(inv.role)} · {inv.region === 'Global' ? t('dash.allBranches') : inv.region}
                         </p>
                       </div>
                       <span
@@ -437,7 +437,7 @@ export function TeamPage({
                       {selectedMember.fullName}
                     </h2>
                     <p className="text-xs text-slate-500">
-                      {roleLabelOf(selectedMember.role)} · {selectedMember.region}
+                      {roleLabelOf(selectedMember.role)} · {selectedMember.region === 'Global' ? t('dash.allBranches') : selectedMember.region}
                     </p>
                   </div>
                 </div>

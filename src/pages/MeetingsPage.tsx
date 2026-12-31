@@ -408,7 +408,7 @@ export function MeetingsPage({
 
       {/* Gmail Readiness Header Strip */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4">
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-blue-600">
             <Mail className="h-4 w-4" />
           </div>
@@ -416,7 +416,7 @@ export function MeetingsPage({
             <p className="text-xs font-semibold text-slate-900">
               {t('me.agentHeader', { timezone })}
             </p>
-            <p className="text-xs text-slate-500 truncate">
+            <p className="text-xs text-slate-500 leading-relaxed break-words">
               {isRep
                 ? 'Personal meeting coordination scope — meetings save to Cloud Firestore (company Gmail integration reserved for Admins/Managers)'
                 : gmailStatus?.connected

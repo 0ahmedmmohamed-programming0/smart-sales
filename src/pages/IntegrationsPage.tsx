@@ -49,6 +49,21 @@ import type {
 } from '../types/integrations';
 import { formatCurrency, formatRelativeTime, formatShortDate } from '../utils/formatters';
 
+const ACT_TEXT_KEYS: Record<string, string> = {
+  'No active sales action required': 'act.noAction',
+  'Assign a sales representative': 'act.assignRep',
+  'Follow up immediately': 'act.followUpNow',
+  'Call lead for initial discovery': 'act.initialCall',
+  'Schedule closing meeting or proposal review': 'act.scheduleClosing',
+  'Log proposal check-in or stakeholder meeting': 'act.logProposal',
+  'Send proposal update or advance closing terms': 'act.sendProposal',
+  'Follow up to re-engage prospect': 'act.reengage',
+  'Complete budget and qualification notes': 'act.completeBudget',
+  'Prepare for scheduled follow-up': 'act.prepareFollowUp',
+  'Create a follow-up for demo or proposal': 'act.createFollowUpDemo',
+  'Create a follow-up task': 'act.createFollowUpTask',
+};
+
 interface IntegrationsPageProps {
   companyId: string;
   currentUserUid: string;
@@ -1278,10 +1293,14 @@ export function IntegrationsPage({
                             {formatCurrency(row.budget, currency)}
                           </td>
                           <td className="px-3 py-2 text-right font-mono tabular-nums text-slate-900">
-                            {row.intelligence.score} · {row.intelligence.temperature}
+                            {row.intelligence.score} · {row.intelligence.temperatureI18nKey ? t(row.intelligence.temperatureI18nKey as never) : row.intelligence.temperature}
                           </td>
                           <td className="px-3 py-2 text-slate-700">
-                            {row.intelligence.nextBestAction.action}
+                            {ACT_TEXT_KEYS[row.intelligence.nextBestAction.action]
+                              ? t(ACT_TEXT_KEYS[row.intelligence.nextBestAction.action] as never)
+                              : row.intelligence.nextBestAction.i18nKey
+                                ? t(row.intelligence.nextBestAction.i18nKey as never, row.intelligence.nextBestAction.i18nParams)
+                                : row.intelligence.nextBestAction.action}
                           </td>
                         </tr>
                       ))}
@@ -1298,7 +1317,7 @@ export function IntegrationsPage({
                         <p className="text-[11px] text-slate-500">{row.email} · {row.status}</p>
                         <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
                           <span>{t('ig.thScore')}: <span className="font-mono font-semibold">{row.intelligence.score}</span></span>
-                          <span>{t('ig.thNext')}: <span className="font-semibold">{row.intelligence.nextBestAction.action}</span></span>
+                          <span>{t('ig.thNext')}: <span className="font-semibold">{ACT_TEXT_KEYS[row.intelligence.nextBestAction.action] ? t(ACT_TEXT_KEYS[row.intelligence.nextBestAction.action] as never) : row.intelligence.nextBestAction.i18nKey ? t(row.intelligence.nextBestAction.i18nKey as never, row.intelligence.nextBestAction.i18nParams) : row.intelligence.nextBestAction.action}</span></span>
                         </div>
                       </div>
                     ))}

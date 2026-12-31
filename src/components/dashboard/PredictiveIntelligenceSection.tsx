@@ -44,6 +44,24 @@ const RISK_TEXT_CLASS: Record<SalesRiskCategory, string> = {
   'Critical Loss Risk': 'text-rose-700',
 };
 
+const REC_TEXT_KEYS: Record<string, string> = {
+  'Review onboarding & post-sale records': 'pi.rec.reviewOnboarding',
+  'Archive outcome reason for future model calibration': 'pi.rec.archiveOutcome',
+  'Assign lead owner and log initial discovery call': 'pi.rec.assignOwnerDiscovery',
+  'Log first outreach activity to build interaction history': 'pi.rec.logFirstOutreach',
+  'Progress qualification and record outcome milestones when closed': 'pi.rec.progressQualification',
+  'Resolve overdue follow-ups before advancing deal stage': 'pi.rec.resolveOverdue',
+  'Assign an owner to establish outreach accountability': 'pi.rec.assignOwnerAccountability',
+  'Prioritize stage progression toward proposal/closing': 'pi.rec.prioritizeProposal',
+  'Schedule discovery call to validate buyer intent': 'pi.rec.scheduleDiscovery',
+  'Deepen qualification around budget and decision timeline': 'pi.rec.deepenQualification',
+  'Assign representative immediately to avoid unworked abandonment': 'pi.rec.assignImmediately',
+  'Complete overdue follow-up task and re-confirm buyer timeline': 'pi.rec.completeOverdue',
+  'Re-engage decision maker or perform manager pipeline review (lead remains active — never auto-closed)': 'pi.rec.reengageDecisionMaker',
+  'Schedule concrete next follow-up milestone': 'pi.rec.scheduleMilestone',
+  'Maintain scheduled cadence': 'pi.rec.maintainCadence',
+};
+
 function formatMetric(value: number | null): string {
   if (value === null) return 'N/A';
   return value.toFixed(3);
@@ -375,9 +393,13 @@ export function PredictiveIntelligenceSection({
 
                           <td className="py-3 px-3 text-slate-600 max-w-[260px] hidden md:table-cell">
                             <p className="line-clamp-2">
-                              {risk && risk.riskScore >= 50
-                                ? risk.recommendedIntervention
-                                : conv.recommendedNextAction}
+                              {(() => {
+                                const raw =
+                                  risk && risk.riskScore >= 50
+                                    ? risk.recommendedIntervention
+                                    : conv.recommendedNextAction;
+                                return REC_TEXT_KEYS[raw] ? t(REC_TEXT_KEYS[raw] as never) : raw;
+                              })()}
                             </p>
                           </td>
 

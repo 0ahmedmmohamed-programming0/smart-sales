@@ -545,7 +545,7 @@ export function OverviewPage({
                             <span className="font-mono font-semibold text-slate-900 tabular-nums">
                               {intel.score}{' '}
                               <span className={`font-sans ${tempMeta.textClass}`}>
-                                · {intel.temperature}
+                                · {intel.temperatureI18nKey ? t(intel.temperatureI18nKey as never) : intel.temperature}
                               </span>
                             </span>
                           ) : (

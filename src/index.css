@@ -12,17 +12,17 @@
      ink    : the neutral ramp (8–10 considered steps, cool and quiet)
      status : semantic colors, used only for state, never for decoration
      ------------------------------------------------------------------ */
-  --color-brand-50: #fbf7ec;
-  --color-brand-100: #f6ebc8;
-  --color-brand-200: #eedc9f;
-  --color-brand-300: #e3c877;
-  --color-brand-400: #d4af37;
-  --color-brand-500: #c39a2b;
-  --color-brand-600: #a87f22;
-  --color-brand-700: #86621c;
-  --color-brand-800: #5f4514;
-  --color-brand-900: #3d2c0d;
-  --color-brand-950: #221806;
+  --color-brand-50: #faf7ef;
+  --color-brand-100: #f3ebd6;
+  --color-brand-200: #e8d9af;
+  --color-brand-300: #dcc489;
+  --color-brand-400: #c9a961;
+  --color-brand-500: #b8954f;
+  --color-brand-600: #9a7a3e;
+  --color-brand-700: #7a5f30;
+  --color-brand-800: #574424;
+  --color-brand-900: #382b17;
+  --color-brand-950: #1f180d;
 
   --color-ink-50: #f7f4ef;
   --color-ink-100: #ede7dd;
@@ -301,4 +301,56 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   COMPATIBILITY LAYER
+   Parts of the app still spell colors with the old default palette names
+   (slate / blue / white). These remaps point those names at the identity
+   above, so a palette change lands everywhere without touching every file.
+   The neutral ramp is inverted on purpose: in this app the low steps are
+   backgrounds and the high steps are text.
+   ══════════════════════════════════════════════════════════════════ */
+:root {
+  --color-white: #191613;
+  --color-slate-50: #12100e;
+  --color-slate-100: #100e0c;
+  --color-slate-200: #211d19;
+  --color-slate-300: #2c2620;
+  --color-slate-400: #6a6153;
+  --color-slate-500: #8b8070;
+  --color-slate-600: #a99f90;
+  --color-slate-700: #b4a995;
+  --color-slate-800: #241f1a;
+  --color-slate-900: #f2ede4;
+  --color-slate-950: #0b0a08;
+  --color-blue-50: #2a2110;
+  --color-blue-100: #3a2c12;
+  --color-blue-200: #5f4514;
+  --color-blue-300: #a87f22;
+  --color-blue-400: #e3c877;
+  --color-blue-500: #d4af37;
+  --color-blue-600: #d4af37;
+  --color-blue-700: #e3c877;
+}
+
+/* White text stays light; dark chips that used to be slate-900 become gold. */
+.text-white {
+  color: #f7f4ef;
+}
+
+.bg-slate-900 {
+  background-color: var(--color-brand-400);
+  color: var(--color-ink-950);
+}
+
+/* Gold reads as metal, not flat mustard: a light-to-dark sheen on every
+   gold surface (buttons, badges, the active nav item). */
+.bg-brand-400 {
+  background-image: linear-gradient(
+    180deg,
+    rgb(255 255 255 / 0.22) 0%,
+    rgb(255 255 255 / 0.04) 42%,
+    rgb(0 0 0 / 0.14) 100%
+  );
 }

@@ -30,6 +30,43 @@ export interface AuthSessionState {
   refreshSession: () => Promise<void>;
 }
 
+/**
+ * A transient network failure should not cost the person their session.
+ * Membership resolution is retried a couple of times before the error screen
+ * is allowed to appear; only errors that will not fix themselves (permission,
+ * invalid argument, unauthenticated) fail straight through.
+ */
+const NON_TRANSIENT_CODES = [
+  'permission-denied',
+  'unauthenticated',
+  'invalid-argument',
+  'failed-precondition',
+  'not-found',
+];
+
+function isTransientMembershipError(err: unknown): boolean {
+  const code = String((err as { code?: unknown })?.code ?? '').toLowerCase();
+  if (code && NON_TRANSIENT_CODES.some((c) => code.includes(c))) return false;
+  const message = err instanceof Error ? err.message : String(err ?? '');
+  if (/permission|unauth|invalid|not-found/i.test(message)) return false;
+  return true;
+}
+
+async function resolveMembershipWithRetry(uid: string) {
+  const delays = [800, 2000];
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+    try {
+      return await resolveUserMembership(uid);
+    } catch (err) {
+      lastError = err;
+      if (attempt === delays.length || !isTransientMembershipError(err)) break;
+      await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+    }
+  }
+  throw lastError;
+}
+
 export function useAuthSession(): AuthSessionState {
   const configured = isFirebaseConfigured();
   const [authReady, setAuthReady] = useState(!configured);
@@ -72,7 +109,7 @@ export function useAuthSession(): AuthSessionState {
     setMembershipLoading(true);
     setMembershipError(null);
     try {
-      const resolved = await resolveUserMembership(currentUser.uid);
+      const resolved = await resolveMembershipWithRetry(currentUser.uid);
       setMembership(resolved);
 
       if (resolved.isSuperAdmin) {

@@ -517,8 +517,15 @@ export default function App() {
           />
           <button
             type="button"
+            onClick={() => session.refreshSession()}
+            className="w-full rounded-lg border border-brand-400/40 bg-brand-400/10 px-4 py-2.5 text-sm font-semibold text-brand-200 transition-colors hover:bg-brand-400/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/60"
+          >
+            {t('common.retry')}
+          </button>
+          <button
+            type="button"
             onClick={() => signOutUser()}
-            className="w-full rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-medium text-fg-muted hover:bg-canvas"
+            className="w-full rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-medium text-fg-muted transition-colors hover:bg-canvas"
           >
             Sign Out
           </button>

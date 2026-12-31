@@ -224,7 +224,7 @@ export function AuthPortalView({
             )}
 
             {/* Mode Switcher */}
-            <div className="grid grid-cols-3 rounded-full border border-ink-50/10 bg-black/30 p-1">
+            <div className="mb-7 grid grid-cols-3 rounded-full border border-ink-50/10 bg-black/30 p-1">
               {(
                 [
                   { id: 'login', label: t('auth.tabsSignIn') },

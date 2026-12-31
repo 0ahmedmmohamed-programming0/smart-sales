@@ -59,15 +59,15 @@ export function SpaceBackground({ className = '' }: { className?: string }) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       // Density follows the surface area, capped so a large monitor stays cheap.
-      const density = reduced ? 0.00004 : 0.00016;
-      const count = Math.min(reduced ? 70 : 260, Math.round(width * height * density));
+      const density = reduced ? 0.00009 : 0.00038;
+      const count = Math.min(reduced ? 150 : 620, Math.round(width * height * density));
       stars = Array.from({ length: count }, () => {
         const warm = Math.random() < 0.72;
         return {
           x: Math.random() * width,
           y: Math.random() * height,
-          r: 0.4 + Math.random() * (reduced ? 1.1 : 1.7),
-          baseAlpha: 0.18 + Math.random() * 0.6,
+          r: 0.5 + Math.random() * (reduced ? 1.3 : 2.1),
+          baseAlpha: 0.3 + Math.random() * 0.62,
           twinklePhase: Math.random() * Math.PI * 2,
           twinkleSpeed: 0.15 + Math.random() * 0.5,
           driftX: (Math.random() - 0.5) * (reduced ? 0.02 : 0.09),
@@ -77,9 +77,10 @@ export function SpaceBackground({ className = '' }: { className?: string }) {
       });
 
       nebulae = [
-        { x: width * 0.22, y: height * 0.18, r: Math.max(width, height) * 0.55, hue: 'gold', alpha: 0.16, phase: 0 },
-        { x: width * 0.82, y: height * 0.34, r: Math.max(width, height) * 0.42, hue: 'ember', alpha: 0.1, phase: 1.7 },
-        { x: width * 0.5, y: height * 0.88, r: Math.max(width, height) * 0.6, hue: 'smoke', alpha: 0.12, phase: 3.1 },
+        { x: width * 0.22, y: height * 0.18, r: Math.max(width, height) * 0.58, hue: 'gold', alpha: 0.34, phase: 0 },
+        { x: width * 0.84, y: height * 0.3, r: Math.max(width, height) * 0.46, hue: 'ember', alpha: 0.24, phase: 1.7 },
+        { x: width * 0.5, y: height * 0.9, r: Math.max(width, height) * 0.62, hue: 'smoke', alpha: 0.2, phase: 3.1 },
+        { x: width * 0.12, y: height * 0.72, r: Math.max(width, height) * 0.4, hue: 'gold', alpha: 0.16, phase: 4.4 },
       ];
     };
 
@@ -91,6 +92,11 @@ export function SpaceBackground({ className = '' }: { className?: string }) {
       const pulse = reduced ? 1 : 1 + Math.sin(t * 0.0006) * 0.12;
 
       for (const n of nebulae) {
+        if (!reduced) {
+          n.phase += 0.0016;
+          n.x += Math.cos(n.phase) * 0.09;
+          n.y += Math.sin(n.phase * 0.8) * 0.07;
+        }
         const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
         const a = n.alpha * pulse;
         g.addColorStop(0, `rgba(${nebulaColor(n.hue)},${a})`);
@@ -171,7 +177,7 @@ export function SpaceBackground({ className = '' }: { className?: string }) {
         className="absolute inset-0"
         style={{
           background:
-            'radial-gradient(60% 40% at 50% 55%, rgba(201,169,97,0.06) 0%, transparent 70%)',
+            'radial-gradient(62% 42% at 50% 55%, rgba(201,169,97,0.1) 0%, transparent 72%)',
         }}
       />
     </div>

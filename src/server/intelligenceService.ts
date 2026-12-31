@@ -823,6 +823,22 @@ export async function generateDailySalesBriefing(params: {
       ? `${overdueFollowUpsList.length} overdue follow-ups and ${upcomingMeetings.length} upcoming meetings need attention today.`
       : `${newLeadsToday} new leads today · ${upcomingMeetings.length} upcoming meetings · ${pendingFollowUpsList.length} open follow-ups.`;
 
+  const headlineItem =
+    warnings.length > 0
+      ? { key: 'brief.headline.attention', params: { overdue: overdueFollowUpsList.length, meetings: upcomingMeetings.length } }
+      : { key: 'brief.headline.summary', params: { leads: newLeadsToday, meetings: upcomingMeetings.length, followUps: pendingFollowUpsList.length } };
+
+  const warningItems: { key: string; params?: Record<string, string | number> }[] = [];
+  if (overdueFollowUpsList.length > 0) warningItems.push({ key: 'brief.warn.overdue', params: { count: overdueFollowUpsList.length } });
+  if (uncontactedHighPriority.length > 0) warningItems.push({ key: 'brief.warn.uncontacted', params: { count: uncontactedHighPriority.length } });
+  if (perf.pipeline.bottlenecks.length > 0) warningItems.push({ key: 'brief.warn.bottleneck', params: { stage: perf.pipeline.bottlenecks[0].stage, stuck: perf.pipeline.bottlenecks[0].stuckCount } });
+
+  const nextActionItems: { key: string; params?: Record<string, string | number> }[] = [];
+  if (uncontactedHighPriority.length > 0) nextActionItems.push({ key: 'brief.next.outreach', params: { name: uncontactedHighPriority[0].fullName } });
+  if (overdueFollowUpsList.length > 0) nextActionItems.push({ key: 'brief.next.overdue', params: { title: overdueFollowUpsList[0].title, lead: overdueFollowUpsList[0].leadName } });
+  if (upcomingMeetings.length > 0) nextActionItems.push({ key: 'brief.next.meeting', params: { title: upcomingMeetings[0].title } });
+  if (nextActionItems.length === 0) nextActionItems.push({ key: 'brief.next.pacing' });
+
   let aiNarrative: string | undefined;
   if (isServerGeminiConfigured(params.geminiApiKeyOverride) && data.leads.length > 0) {
     try {
@@ -881,6 +897,9 @@ export async function generateDailySalesBriefing(params: {
     opportunities,
     warnings,
     nextActions,
+    headlineItem,
+    warningItems,
+    nextActionItems,
   };
 }
 

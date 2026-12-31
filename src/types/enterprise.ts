@@ -298,6 +298,11 @@ export interface EnterpriseIntelligenceReport {
   forecastingNotice: string;
 }
 
+export interface BriefingTextItem {
+  key: string;
+  params?: Record<string, string | number>;
+}
+
 export interface DailySalesBriefing {
   companyId: string;
   dateKey: string;
@@ -325,11 +330,16 @@ export interface DailySalesBriefing {
     uid: string;
     fullName: string;
     summary: string;
+    summaryItem?: BriefingTextItem;
     tone: 'positive' | 'attention';
   }>;
   opportunities: string[];
   warnings: string[];
   nextActions: string[];
+  headlineItem?: BriefingTextItem;
+  warningItems?: BriefingTextItem[];
+  nextActionItems?: BriefingTextItem[];
+  opportunityItems?: BriefingTextItem[];
 }
 
 export type AlertSeverity = 'info' | 'warning' | 'critical';

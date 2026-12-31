@@ -48,7 +48,7 @@ export function DailyBriefingPanel({
           </div>
           <p className="mt-1 text-xs text-slate-600">
             {briefing
-              ? briefing.aiNarrative || briefing.headline
+              ? briefing.aiNarrative || (briefing.headlineItem ? t(briefing.headlineItem.key as never, briefing.headlineItem.params) : briefing.headline)
               : loading
                 ? t('brief.loading')
                 : t('brief.sub')}
@@ -143,7 +143,7 @@ export function DailyBriefingPanel({
                   {t('brief.opportunities')}
                 </p>
                 <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
-                  {briefing.opportunities.map((op, i) => (
+                  {(briefing.opportunityItems && briefing.opportunityItems.length > 0 ? briefing.opportunityItems.map((it) => t(it.key as never, it.params)) : briefing.opportunities).map((op, i) => (
                     <li key={i} className="leading-relaxed">
                       · {op}
                     </li>
@@ -157,7 +157,7 @@ export function DailyBriefingPanel({
                     {t('brief.attention')}
                   </p>
                   <ul className="mt-2 space-y-1.5 text-xs text-rose-700/90">
-                    {briefing.warnings.map((w, i) => (
+                    {(briefing.warningItems && briefing.warningItems.length > 0 ? briefing.warningItems.map((it) => t(it.key as never, it.params)) : briefing.warnings).map((w, i) => (
                       <li key={i} className="leading-relaxed">
                         · {w}
                       </li>
@@ -214,7 +214,7 @@ export function DailyBriefingPanel({
                   {t('brief.nextActions')}
                 </p>
                 <ul className="mt-2 space-y-1.5 text-xs text-slate-700">
-                  {briefing.nextActions.map((act, i) => (
+                  {(briefing.nextActionItems && briefing.nextActionItems.length > 0 ? briefing.nextActionItems.map((it) => t(it.key as never, it.params)) : briefing.nextActions).map((act, i) => (
                     <li key={i} className="leading-relaxed">
                       {i + 1}. {act}
                     </li>

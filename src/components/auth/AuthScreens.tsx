@@ -211,7 +211,7 @@ export function AuthPortalView({
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="w-full max-w-md rounded-[26px] border border-white/12 bg-white/[0.055] p-6 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.95)] backdrop-blur-2xl sm:p-7"
+          className="w-full max-w-md rounded-[26px] border border-ink-50/12 bg-ink-50/[0.055] p-6 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.95)] backdrop-blur-2xl sm:p-7"
         >
             {connectionError && (
               <div
@@ -224,7 +224,7 @@ export function AuthPortalView({
             )}
 
             {/* Mode Switcher */}
-            <div className="grid grid-cols-3 rounded-full border border-white/10 bg-black/30 p-1">
+            <div className="grid grid-cols-3 rounded-full border border-ink-50/10 bg-black/30 p-1">
               {(
                 [
                   { id: 'login', label: t('auth.tabsSignIn') },
@@ -243,7 +243,7 @@ export function AuthPortalView({
                   className={`rounded-full py-1.5 text-xs font-medium transition-all duration-200 ${
                     tab === item.id
                       ? 'bg-gradient-to-r from-[#f0d68c] to-[#c9a961] text-[#1a1408] shadow-[0_6px_18px_-8px_rgba(201,169,97,0.9)]'
-                      : 'text-white/45 hover:text-white/80'
+                      : 'text-ink-50/45 hover:text-ink-50/80'
                   }`}
                 >
                   {item.label}
@@ -300,11 +300,11 @@ export function AuthPortalView({
             {tab === 'login' && (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="group">
-                  <label htmlFor="login-email" className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-white/45">
+                  <label htmlFor="login-email" className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-ink-50/45">
                     {t('auth.workEmail')}
                   </label>
                   <div className="relative">
-                    <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35 transition-colors group-focus-within:text-brand-300" />
+                    <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-50/35 transition-colors group-focus-within:text-brand-300" />
                     <input
                       id="login-email"
                       type="email"
@@ -312,7 +312,7 @@ export function AuthPortalView({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@company.com"
-                      className="w-full rounded-full border border-white/12 bg-white/[0.04] py-3 pe-4 ps-10 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15 focus:shadow-[0_0_24px_-6px_rgba(201,169,97,0.55)]"
+                      className="w-full rounded-full border border-ink-50/12 bg-ink-50/[0.04] py-3 pe-4 ps-10 text-sm text-[#f7f4ef] placeholder:text-ink-50/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-ink-50/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15 focus:shadow-[0_0_24px_-6px_rgba(201,169,97,0.55)]"
                     />
                   </div>
                 </div>
@@ -333,7 +333,7 @@ export function AuthPortalView({
                     </button>
                   </div>
                   <div className="relative">
-                    <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+                    <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-50/35" />
                     <input
                       id="login-password"
                       type="password"
@@ -341,7 +341,7 @@ export function AuthPortalView({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder={t('auth.passwordPlaceholder')}
-                      className="w-full rounded-full border border-white/12 bg-white/[0.04] py-3 pe-4 ps-10 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15 focus:shadow-[0_0_24px_-6px_rgba(201,169,97,0.55)]"
+                      className="w-full rounded-full border border-ink-50/12 bg-ink-50/[0.04] py-3 pe-4 ps-10 text-sm text-[#f7f4ef] placeholder:text-ink-50/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-ink-50/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15 focus:shadow-[0_0_24px_-6px_rgba(201,169,97,0.55)]"
                     />
                   </div>
                 </div>
@@ -353,7 +353,7 @@ export function AuthPortalView({
                   {busy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
                   )}
                   {busy ? t('auth.signingIn') : t('auth.tabsSignIn')}
                 </button>
@@ -373,7 +373,7 @@ export function AuthPortalView({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Claire Mercer"
-                    className="w-full rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
+                    className="w-full rounded-full border border-ink-50/12 bg-ink-50/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-ink-50/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-ink-50/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
                   />
                 </div>
                 <div>
@@ -387,7 +387,7 @@ export function AuthPortalView({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
+                    className="w-full rounded-full border border-ink-50/12 bg-ink-50/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-ink-50/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-ink-50/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
                   />
                 </div>
                 <div>
@@ -402,7 +402,7 @@ export function AuthPortalView({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Create a strong password"
-                    className="w-full rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
+                    className="w-full rounded-full border border-ink-50/12 bg-ink-50/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-ink-50/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-ink-50/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
                   />
                 </div>
                 <button
@@ -411,7 +411,7 @@ export function AuthPortalView({
                   className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f0d68c] via-[#d8bb74] to-[#b8912f] px-4 py-3 text-sm font-bold text-[#1a1408] shadow-[0_10px_30px_-10px_rgba(201,169,97,0.8)] transition-all duration-200 hover:brightness-110 disabled:opacity-70"
                 >
                   {busy ? 'Creating account...' : 'Create Account'}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
                 </button>
               </form>
             )}
@@ -429,7 +429,7 @@ export function AuthPortalView({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-white/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-white/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
+                    className="w-full rounded-full border border-ink-50/12 bg-ink-50/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-ink-50/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-ink-50/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
                   />
                 </div>
                 <button
@@ -443,20 +443,17 @@ export function AuthPortalView({
               </form>
             )}
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-white/10" />
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="bg-[#14110e] px-2.5 text-white/35">{t('auth.orContinue')}</span>
-              </div>
+            <div className="flex items-center gap-3">
+              <span className="h-px flex-1 bg-ink-50/10" />
+              <span className="text-[11px] uppercase tracking-wider text-ink-50/35">{t('auth.orContinue')}</span>
+              <span className="h-px flex-1 bg-ink-50/10" />
             </div>
 
             <button
               type="button"
               onClick={handleGoogleSignIn}
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2.5 rounded-full border border-white/12 bg-white/[0.04] px-4 py-3 text-sm font-medium text-white/70 transition-colors hover:border-brand-400/40 hover:bg-white/[0.08] hover:text-white disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2.5 rounded-full border border-ink-50/12 bg-ink-50/[0.04] px-4 py-3 text-sm font-medium text-ink-50/70 transition-colors hover:border-brand-400/40 hover:bg-ink-50/[0.08] hover:text-ink-50 disabled:opacity-60"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -782,7 +779,7 @@ export function CompanyOnboardingView({
               className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f0d68c] via-[#d8bb74] to-[#b8912f] px-4 py-3 text-sm font-bold text-[#1a1408] shadow-[0_10px_30px_-10px_rgba(201,169,97,0.8)] transition-all duration-200 hover:brightness-110 disabled:opacity-70"
             >
               {busy ? 'Initializing workspace...' : 'Initialize Company Workspace'}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
             </button>
           </form>
         ) : (
@@ -823,7 +820,7 @@ export function CompanyOnboardingView({
               className="flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#f0d68c] via-[#d8bb74] to-[#b8912f] px-4 py-3 text-sm font-bold text-[#1a1408] shadow-[0_10px_30px_-10px_rgba(201,169,97,0.8)] transition-all duration-200 hover:brightness-110 disabled:opacity-70"
             >
               {busy ? 'Joining company...' : 'Accept Invite & Join Workspace'}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
             </button>
           </form>
         )}

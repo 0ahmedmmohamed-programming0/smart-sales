@@ -100,15 +100,15 @@ export function TerminalPanel({
 
   return (
     <div
-      className={`w-full overflow-hidden rounded-2xl border border-white/10 bg-black/70 shadow-[0_18px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md ${className}`}
+      className={`w-full overflow-hidden rounded-2xl border border-ink-50/10 bg-black/70 shadow-[0_18px_60px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md ${className}`}
       aria-live="polite"
       aria-atomic="false"
     >
-      <div className="flex items-center gap-1.5 border-b border-white/5 px-3.5 py-2.5">
+      <div className="flex items-center gap-1.5 border-b border-ink-50/5 px-3.5 py-2.5">
         <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
         <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
-        <span className="ms-2 font-mono text-[10px] tracking-widest text-white/25">SMARTSALES · BOOT</span>
+        <span className="ms-2 font-mono text-[10px] tracking-widest text-ink-50/25">SMARTSALES · BOOT</span>
       </div>
       <div className="min-h-[124px] px-3.5 py-3 font-mono text-[11px] leading-[1.75] sm:text-[12px]" dir="ltr">
         {visible.map((line, i) => {

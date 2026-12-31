@@ -79,7 +79,7 @@ export function SplashScreen() {
               initial={reduce ? false : { opacity: 0, y: 14, rotate: -1.2 }}
               animate={{ opacity: 1, y: 0, rotate: -0.6 }}
               transition={{ duration: reduce ? 0.15 : 0.7, ease: EASE }}
-              className="w-full max-w-sm rounded-[26px] border border-white/12 bg-white/[0.055] p-7 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
+              className="w-full max-w-sm rounded-[26px] border border-ink-50/12 bg-ink-50/[0.055] p-7 shadow-[0_30px_90px_-30px_rgba(0,0,0,0.95)] backdrop-blur-2xl"
             >
               <div className="mb-6 flex h-11 w-11 items-center justify-center rounded-xl border border-brand-400/35 bg-brand-400/10">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -107,11 +107,11 @@ export function SplashScreen() {
                   {t('splash.welcome.line2')}
                 </span>
               </h1>
-              <p className="mt-3 text-[13px] leading-relaxed text-white/55">{t('app.tagline')}</p>
+              <p className="mt-3 text-[13px] leading-relaxed text-ink-50/55">{t('app.tagline')}</p>
 
               <div className="mt-6 flex items-center gap-2">
                 <span className="h-px flex-1 bg-gradient-to-r from-transparent via-brand-400/40 to-transparent" />
-                <span className="font-mono text-[10px] tracking-[0.25em] text-white/35">SMARTSALES AI</span>
+                <span className="font-mono text-[10px] tracking-[0.25em] text-ink-50/35">SMARTSALES AI</span>
                 <span className="h-px flex-1 bg-gradient-to-r from-transparent via-brand-400/40 to-transparent" />
               </div>
             </motion.div>
@@ -128,7 +128,7 @@ export function SplashScreen() {
             <button
               type="button"
               onClick={dismiss}
-              className="rounded-full border border-white/12 px-4 py-1.5 text-[11px] font-medium text-white/45 transition-colors hover:border-brand-400/40 hover:text-brand-200"
+              className="rounded-full border border-ink-50/12 px-4 py-1.5 text-[11px] font-medium text-ink-50/45 transition-colors hover:border-brand-400/40 hover:text-brand-200"
             >
               {t('splash.skip')}
             </button>

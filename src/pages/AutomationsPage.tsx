@@ -26,6 +26,7 @@ import {
   WORKFLOW_ACTION_MAP,
   WORKFLOW_TEMPLATES,
 } from '../services/workflowCatalog';
+import { useI18n } from '../i18n';
 import { formatRelativeTime } from '../utils/formatters';
 import { WorkflowBuilderView } from '../components/automations/WorkflowBuilderView';
 
@@ -68,6 +69,7 @@ export function AutomationsPage({
   onDeleteWorkflow,
   onDryRunWorkflow,
 }: AutomationsPageProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<AutomationsTab>('workflows');
   const [builderOpen, setBuilderOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<WorkflowRule | null>(null);
@@ -174,7 +176,7 @@ export function AutomationsPage({
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-slate-600">
-          Rule-based CRM workflow orchestration scoped to your company workspace.
+          {t('auto.subtitle')}
         </p>
         {allowManage ? (
           <button
@@ -183,7 +185,7 @@ export function AutomationsPage({
             className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" />
-            Create Workflow
+            {t('auto.create')}
           </button>
         ) : (
           <span className="text-xs font-medium text-slate-500">
@@ -206,9 +208,9 @@ export function AutomationsPage({
         <Info className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
         <p className="leading-relaxed">
           <strong className="font-semibold text-slate-800">
-            Execution &amp; Persistence Scope:
+            {t('auto.execScope')}
           </strong>{' '}
-          Triggered CRM mutations (follow-up tasks, lead assignments, priority updates, and internal notes) persist directly to Cloud Firestore. Workflow rule definitions and execution logs are stored locally per company in this browser session because adding dedicated Firestore automation collections or backend Cloud Functions is outside the current rules/schema boundary. External emails, SMS, and WhatsApp messages are not sent automatically.
+          {t('auto.execBody')}
         </p>
       </div>
 
@@ -218,31 +220,31 @@ export function AutomationsPage({
         className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4"
       >
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Configured Workflows</p>
+          <p className="text-xs font-medium text-slate-500">{t('auto.configured')}</p>
           <p className="mt-1.5 font-display text-2xl font-bold text-slate-900 tabular-nums">
             {dashboardMetrics.totalWorkflows}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Active Workflows</p>
+          <p className="text-xs font-medium text-slate-500">{t('auto.active')}</p>
           <p className="mt-1.5 font-display text-2xl font-bold text-emerald-700 tabular-nums">
             {dashboardMetrics.activeWorkflows}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Disabled Workflows</p>
+          <p className="text-xs font-medium text-slate-500">{t('auto.disabled')}</p>
           <p className="mt-1.5 font-display text-2xl font-bold text-slate-700 tabular-nums">
             {dashboardMetrics.disabledWorkflows}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Successful Runs</p>
+          <p className="text-xs font-medium text-slate-500">{t('auto.successful')}</p>
           <p className="mt-1.5 font-display text-2xl font-bold text-slate-900 tabular-nums">
             {dashboardMetrics.successfulExecutions}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Failed / Blocked</p>
+          <p className="text-xs font-medium text-slate-500">{t('auto.failed')}</p>
           <p
             className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
               dashboardMetrics.failedExecutions + dashboardMetrics.blockedExecutions > 0
@@ -254,7 +256,7 @@ export function AutomationsPage({
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Needs Attention</p>
+          <p className="text-xs font-medium text-slate-500">{t('auto.needsAttention')}</p>
           <p
             className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
               dashboardMetrics.workflowsRequiringAttention.length > 0
@@ -304,9 +306,9 @@ export function AutomationsPage({
         <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5">
           {(
             [
-              { id: 'workflows', label: `Workflows (${workflows.length})` },
-              { id: 'templates', label: `Templates (${WORKFLOW_TEMPLATES.length})` },
-              { id: 'history', label: `Execution History (${executions.length})` },
+              { id: 'workflows', label: t('auto.tabWorkflows', { count: workflows.length }) },
+              { id: 'templates', label: t('auto.tabTemplates', { count: WORKFLOW_TEMPLATES.length }) },
+              { id: 'history', label: t('auto.tabHistory', { count: executions.length }) },
             ] as const
           ).map((tab) => (
             <button
@@ -332,8 +334,8 @@ export function AutomationsPage({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter workflows..."
-                aria-label="Filter workflows"
+                placeholder={t('auto.filterPlaceholder')}
+                aria-label={t('auto.filterPlaceholder')}
                 className="h-8 rounded-lg border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
               />
             </div>
@@ -345,9 +347,9 @@ export function AutomationsPage({
               }
               className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700"
             >
-              <option value="all">All Statuses</option>
-              <option value="enabled">Active Only</option>
-              <option value="disabled">Disabled Only</option>
+              <option value="all">{t('auto.allStatuses')}</option>
+              <option value="enabled">{t('auto.activeOnly')}</option>
+              <option value="disabled">{t('auto.disabledOnly')}</option>
             </select>
           </div>
         )}
@@ -360,12 +362,12 @@ export function AutomationsPage({
             <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center">
               <p className="text-sm font-semibold text-slate-900">
                 {workflows.length === 0
-                  ? 'No workflows configured yet'
+                  ? t('auto.emptyTitle')
                   : 'No workflows match your current filter'}
               </p>
               <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
                 {workflows.length === 0
-                  ? 'Start from an editable workflow template or build a custom automation rule with triggers, conditions, and dry-run testing.'
+                  ? t('auto.emptyBody')
                   : 'Clear your search query or switch the status filter.'}
               </p>
               {workflows.length === 0 && (
@@ -375,7 +377,7 @@ export function AutomationsPage({
                     onClick={() => setActiveTab('templates')}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    Browse Templates
+                    {t('auto.browseTemplates')}
                   </button>
                   {allowManage && (
                     <button
@@ -384,7 +386,7 @@ export function AutomationsPage({
                       className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
                     >
                       <Plus className="h-4 w-4" />
-                      Create Workflow
+                      {t('auto.create')}
                     </button>
                   )}
                 </div>

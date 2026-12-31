@@ -106,6 +106,7 @@ function statusTextColor(status: IntegrationConnectionStatus): string {
   }
 }
 
+import { useI18n } from '../i18n';
 export function IntegrationsPage({
   companyId,
   currentUserUid,
@@ -128,6 +129,19 @@ export function IntegrationsPage({
   onInspectResource,
   onExecuteSync,
 }: IntegrationsPageProps) {
+  const { t } = useI18n();
+  const providerDescAr: Record<string, string> = {
+    salesforce: 'محوّل CRM للمؤسسات، متجهّز لاستقبال العملاء والفرص، ومؤشرات SOQL التدريجية، وOAuth 2.0 عبر Connected App.',
+    hubspot: 'محوّل متجهّز لواجهات HubSpot Contacts & Deals v3، وتوحيد مراحل دورة العميل، واستقبال Webhooks موقّعة.',
+    zoho_crm: 'محوّل Zoho CRM v6 متعدد المناطق، متجهّز لمطابقة حقول وحدة Leads والمزامنة التدريجية بالتعديلات.',
+    pipedrive: 'محوّل Pipedrive REST v1 متجهّز لمطابقة Deals وPersons ومراحل الـPipeline، مع أحداث Webhook.',
+    microsoft_dynamics_365: 'محوّل Dataverse Web API v9.2 متجهّز لـDynamics 365 Sales عبر OAuth 2.0 من Microsoft Entra ID.',
+    microsoft_excel_onedrive: 'محوّل Microsoft Graph v1.0 متجهّز لجداول Excel المحفوظة في OneDrive/SharePoint عبر OAuth من Entra ID.',
+    slack: 'تكامل Slack لتنبيهات مساحة العمل وغرف الصفقات، متجهّز لتنبيهات المراحل وتصعيدات المديرين.',
+    microsoft_teams: 'محوّل إشعارات قنوات Microsoft Teams، متجهّز لتصعيدات الـpipeline والتقارير التنفيذية الأسبوعية.',
+    google_sheets: 'اربط جداول Google Workspace بصلاحية، واستعرض التابات واربط الأعمدة واستورد أو حدّث العملاء جوه Smart Sales.',
+  };
+  const providerDesc = (id: string, fallback: string) => (typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? (providerDescAr[id] ?? fallback) : fallback);
   const [activeTab, setActiveTab] = useState<IntegrationTab>('center');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | IntegrationCategory>('all');
@@ -164,7 +178,7 @@ export function IntegrationsPage({
       if (categoryFilter !== 'all' && def.category !== categoryFilter) return false;
       if (statusFilter !== 'all' && conn?.status !== statusFilter) return false;
       if (q) {
-        const hay = `${def.name} ${def.vendor} ${def.description}`.toLowerCase();
+        const hay = `${def.name} ${def.vendor} ${providerDesc(def.id, def.description)}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -301,24 +315,24 @@ export function IntegrationsPage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="font-display text-lg font-semibold text-slate-900">
-            Universal CRM Integrations &amp; Ecosystem
+            {t('ig.title')}
           </h2>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
-            <span>Tenant: {companyId}</span>
+            <span>{t('ig.tenant')} {companyId}</span>
             <span aria-hidden="true">·</span>
-            <span>API Contract {INTEGRATION_API_VERSION}</span>
+            <span>{t('ig.apiContract')} {INTEGRATION_API_VERSION}</span>
             <span aria-hidden="true">·</span>
-            <span>Role: {ROLE_LABELS[currentUserRole]}</span>
+            <span>{t('ig.role')} {ROLE_LABELS[currentUserRole]}</span>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1">
           {(
             [
-              { id: 'center', label: 'Connection Center' },
-              { id: 'mapping', label: 'Field Mapping' },
-              { id: 'history', label: 'Sync History' },
-              { id: 'health', label: 'Health & API' },
+              { id: 'center', label: t('ig.center') },
+              { id: 'mapping', label: t('ig.mapping') },
+              { id: 'history', label: t('ig.history') },
+              { id: 'health', label: t('ig.health') },
             ] as const
           ).map((tab) => (
             <button
@@ -353,46 +367,46 @@ export function IntegrationsPage({
       {/* Top Integration Health Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Connected Integrations</p>
+          <p className="text-xs font-medium text-slate-500">{t('ig.connected')}</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {healthSummary.connectedCount}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
-            {healthSummary.requiresConfigCount} awaiting backend setup
+            {healthSummary.requiresConfigCount} {t('ig.awaitingBackend')}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Synced External Leads</p>
+          <p className="text-xs font-medium text-slate-500">{t('ig.synced')}</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {provenanceBreakdown.externalSyncedLeadsCount}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
-            {provenanceBreakdown.nativeLeadsCount} native CRM leads
+            {provenanceBreakdown.nativeLeadsCount} {t('ig.nativeLeads')}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Last Successful Sync</p>
+          <p className="text-xs font-medium text-slate-500">{t('ig.lastSync')}</p>
           <p className="mt-1.5 font-mono text-sm font-semibold text-slate-900 tabular-nums">
             {healthSummary.lastSuccessfulSyncAt
               ? formatShortDate(healthSummary.lastSuccessfulSyncAt)
-              : 'Never'}
+              : t('ig.never')}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
             {healthSummary.lastSuccessfulSyncAt
               ? formatRelativeTime(healthSummary.lastSuccessfulSyncAt)
-              : 'No committed imports yet'}
+              : t('ig.noImports')}
           </p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Duplicates &amp; Errors</p>
+          <p className="text-xs font-medium text-slate-500">{t('ig.dupes')}</p>
           <p className="mt-1.5 font-mono text-2xl font-semibold text-slate-900 tabular-nums">
             {healthSummary.totalDuplicatesDetected} / {healthSummary.totalFailedOperations}
           </p>
           <p className="mt-1 text-[11px] text-slate-500">
-            {healthSummary.totalConflictsDetected} conflict checks logged
+            {healthSummary.totalConflictsDetected} {t('ig.conflictChecks')}
           </p>
         </div>
       </div>
@@ -408,7 +422,7 @@ export function IntegrationsPage({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search CRM platforms or business apps..."
+                placeholder={t('ig.searchPlaceholder')}
                 className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-9 pr-3 text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
               />
             </div>
@@ -419,12 +433,12 @@ export function IntegrationsPage({
                 onChange={(e) =>
                   setCategoryFilter(e.target.value as 'all' | IntegrationCategory)
                 }
-                aria-label="Filter by integration category"
+                aria-label={t('ig.filterCat')}
                 className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700"
               >
-                <option value="all">All Categories</option>
-                <option value="crm">CRM Platforms</option>
-                <option value="business_app">Business Applications</option>
+                <option value="all">{t('ig.allCategories')}</option>
+                <option value="crm">{t('ig.crmPlatforms')}</option>
+                <option value="business_app">{t('ig.bizApps')}</option>
               </select>
 
               <select
@@ -434,15 +448,15 @@ export function IntegrationsPage({
                     e.target.value as 'all' | IntegrationConnectionStatus
                   )
                 }
-                aria-label="Filter by connection status"
+                aria-label={t('ig.filterStatus')}
                 className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700"
               >
-                <option value="all">All Statuses</option>
-                <option value="Connected">Connected</option>
-                <option value="Available">Available</option>
-                <option value="Requires Configuration">Requires Configuration</option>
-                <option value="Disconnected">Disconnected</option>
-                <option value="Error">Error</option>
+                <option value="all">{t('ig.allStatuses')}</option>
+                <option value="Connected">{t('ig.connectedOpt')}</option>
+                <option value="Available">{t('ig.available')}</option>
+                <option value="Requires Configuration">{t('ig.requiresConfig')}</option>
+                <option value="Disconnected">{t('ig.disconnectedOpt')}</option>
+                <option value="Error">{t('ig.errorOpt')}</option>
               </select>
             </div>
           </div>
@@ -451,7 +465,7 @@ export function IntegrationsPage({
             <div className="rounded-xl border border-slate-200 bg-white">
               <EmptyState
                 title="No matching integrations"
-                description="Clear your search query or filters to view all CRM and Business Application connectors."
+                description={t('ig.clearFilters')}
                 actionLabel="Reset Filters"
                 onAction={() => {
                   setSearchQuery('');
@@ -477,8 +491,8 @@ export function IntegrationsPage({
                         <div>
                           <p className="text-[11px] text-slate-500">
                             {def.category === 'crm'
-                              ? 'CRM Platform'
-                              : 'Business Application'}{' '}
+                              ? t('ig.crmPlatform')
+                              : t('ig.bizApplication')}{' '}
                             · {def.vendor}
                           </p>
                           <h3 className="mt-0.5 font-display text-base font-semibold text-slate-900">
@@ -491,30 +505,30 @@ export function IntegrationsPage({
                             conn.status
                           )}`}
                         >
-                          {conn.status}
+                          {t(('ig.st.' + conn.status) as never)}
                         </span>
                       </div>
 
                       <p className="text-xs leading-relaxed text-slate-600">
-                        {def.description}
+                        {providerDesc(def.id, def.description)}
                       </p>
 
                       <div className="border-t border-slate-100 pt-3 space-y-1.5 text-[11px] text-slate-500">
                         <div className="flex items-center justify-between gap-2">
-                          <span>Auth Flow</span>
+                          <span>{t('ig.authFlow')}</span>
                           <span className="font-medium text-slate-700 text-right">
                             {def.isLiveInCurrentRuntime
                               ? 'Firebase Google OAuth'
-                              : 'Backend OAuth Required'}
+                              : t('ig.backendOauthReq')}
                           </span>
                         </div>
 
                         <div className="flex items-center justify-between gap-2">
-                          <span>Last Sync</span>
+                          <span>{t('ig.lastSyncCol')}</span>
                           <span className="font-mono tabular-nums text-slate-700">
                             {conn.lastSuccessfulSyncAt
                               ? formatRelativeTime(conn.lastSuccessfulSyncAt)
-                              : 'Never'}
+                              : t('ig.never')}
                           </span>
                         </div>
 
@@ -546,7 +560,7 @@ export function IntegrationsPage({
                               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50 whitespace-nowrap shrink-0"
                             >
                               <FileSpreadsheet className="h-3.5 w-3.5" />
-                              {connecting ? 'Authorizing...' : 'Connect Google Sheets'}
+                              {connecting ? 'Authorizing...' : t('ig.connectSheets')}
                             </button>
                           ) : (
                             <>
@@ -566,7 +580,7 @@ export function IntegrationsPage({
                                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0"
                               >
                                 <Link2Off className="h-3.5 w-3.5" />
-                                Disconnect
+                                {t('ig.disconnect')}
                               </button>
                             </>
                           )}
@@ -582,7 +596,7 @@ export function IntegrationsPage({
                               className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100 disabled:opacity-50 whitespace-nowrap shrink-0"
                             >
                               <RefreshCw className="h-3.5 w-3.5" />
-                              Retry
+                              {t('ig.thRetry')}
                             </button>
                           )}
                         </>
@@ -593,7 +607,7 @@ export function IntegrationsPage({
                           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
                         >
                           <Server className="h-3.5 w-3.5" />
-                          View Architecture &amp; Requirements
+                          {t('ig.viewArch')}
                         </button>
                       )}
                     </div>
@@ -611,7 +625,7 @@ export function IntegrationsPage({
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
             <div>
               <p className="text-xs font-semibold text-slate-900">
-                Select Integration Schema
+                {t('ig.selectSchema')}
               </p>
               <p className="text-[11px] text-slate-500">
                 Inspect or customize field normalization rules per provider.
@@ -655,7 +669,7 @@ export function IntegrationsPage({
           <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
             <div className="border-b border-slate-200 px-5 py-4">
               <h3 className="font-display text-sm font-semibold text-slate-900">
-                Synchronization Operations Log
+                {t('ig.opsLog')}
               </h3>
               <p className="text-xs text-slate-500">
                 Actual dry-run previews and committed synchronization executions for tenant {companyId}.
@@ -665,22 +679,23 @@ export function IntegrationsPage({
             {syncHistory.length === 0 ? (
               <EmptyState
                 title="No synchronization history yet"
-                description="Connect Google Sheets and run a Dry-Run Preview or Import to record real synchronization summaries here."
+                description="{t('ig.connectSheets')} and run a Dry-Run Preview or Import to record real synchronization summaries here."
               />
             ) : (
-              <div className="overflow-x-auto">
+                <>
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                     <tr>
-                      <th className="px-4 py-2.5 font-semibold">Timestamp</th>
-                      <th className="px-4 py-2.5 font-semibold">Provider</th>
-                      <th className="px-4 py-2.5 font-semibold">Mode</th>
-                      <th className="px-4 py-2.5 font-semibold">Status</th>
-                      <th className="px-4 py-2.5 font-semibold text-right">Imported</th>
-                      <th className="px-4 py-2.5 font-semibold text-right">Updated</th>
-                      <th className="px-4 py-2.5 font-semibold text-right">Duplicates</th>
-                      <th className="px-4 py-2.5 font-semibold text-right">Errors</th>
-                      <th className="px-4 py-2.5 font-semibold text-right">Retry</th>
+                      <th className="px-4 py-2.5 font-semibold">{t('ig.thTime')}</th>
+                      <th className="px-4 py-2.5 font-semibold">{t('ig.thProvider')}</th>
+                      <th className="px-4 py-2.5 font-semibold">{t('ig.thMode')}</th>
+                      <th className="px-4 py-2.5 font-semibold">{t('ig.thStatus')}</th>
+                      <th className="px-4 py-2.5 font-semibold text-right">{t('ig.thImported')}</th>
+                      <th className="px-4 py-2.5 font-semibold text-right">{t('ig.thUpdated')}</th>
+                      <th className="px-4 py-2.5 font-semibold text-right">{t('ig.thDupes')}</th>
+                      <th className="px-4 py-2.5 font-semibold text-right">{t('ig.thErrors')}</th>
+                      <th className="px-4 py-2.5 font-semibold text-right">{t('ig.thRetry')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -696,7 +711,7 @@ export function IntegrationsPage({
                           </p>
                         </td>
                         <td className="px-4 py-3 text-slate-700 whitespace-nowrap">
-                          {op.dryRun ? 'Dry-Run Preview' : op.mode.replace('_', ' ')}
+                          {op.dryRun ? t('ig.dryRun') : op.mode.replace('_', ' ')}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
                           <span
@@ -731,7 +746,7 @@ export function IntegrationsPage({
                               className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                             >
                               <RefreshCw className="h-3 w-3" />
-                              Retry
+                              {t('ig.thRetry')}
                             </button>
                           ) : (
                             <span className="text-slate-400">—</span>
@@ -742,6 +757,24 @@ export function IntegrationsPage({
                   </tbody>
                 </table>
               </div>
+                  <div className="md:hidden divide-y divide-slate-100">
+                    {syncHistory.map((op) => (
+                      <div key={op.id} className="p-3 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-sm font-semibold text-slate-900">{op.providerName}</p>
+                          <span className={op.status === 'succeeded' ? 'text-[11px] font-semibold text-emerald-700' : op.status === 'partial' ? 'text-[11px] font-semibold text-amber-700' : 'text-[11px] font-semibold text-rose-700'}>{op.status}</span>
+                        </div>
+                        <p className="text-[11px] text-slate-500">{formatShortDate(op.completedAt)} · {op.resourceLabel}</p>
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+                          <span>{t('ig.thImported')}: <span className="font-mono font-semibold">{op.importedCount}</span></span>
+                          <span>{t('ig.thUpdated')}: <span className="font-mono font-semibold">{op.updatedCount}</span></span>
+                          <span>{t('ig.thDupes')}: <span className="font-mono font-semibold">{op.skippedDuplicateCount}</span></span>
+                          <span>{t('ig.thErrors')}: <span className="font-mono font-semibold text-rose-700">{op.failedCount}</span></span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  </>
             )}
           </div>
 
@@ -753,7 +786,7 @@ export function IntegrationsPage({
             </div>
             {activityLogs.length === 0 ? (
               <div className="px-5 py-6 text-xs text-slate-500">
-                No integration connection or mapping events recorded yet.
+                {t('ig.noEvents')}
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
@@ -788,7 +821,7 @@ export function IntegrationsPage({
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="font-display text-sm font-semibold text-slate-900">
-                  Intelligence Layer Provenance Separation
+                  {t('ig.provenance')}
                 </h3>
                 <p className="text-xs text-slate-500">
                   Native Smart Sales leads vs. records synchronized from external systems. No extra fields are injected into Firestore lead documents.
@@ -823,10 +856,10 @@ export function IntegrationsPage({
             <div className="border-b border-slate-200 px-5 py-4 flex items-center justify-between gap-2">
               <div>
                 <h3 className="font-display text-sm font-semibold text-slate-900">
-                  Provider Capability &amp; Security Architecture Matrix
+                  {t('ig.capMatrix')}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Standardized adapter contract ({INTEGRATION_API_VERSION}) and required server infrastructure for backend-only connectors.
+                  {t('ig.capMatrixHint', { version: INTEGRATION_API_VERSION })}
                 </p>
               </div>
               <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -836,12 +869,12 @@ export function IntegrationsPage({
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
                   <tr>
-                    <th className="px-4 py-2.5 font-semibold">Provider</th>
-                    <th className="px-4 py-2.5 font-semibold">Status</th>
-                    <th className="px-4 py-2.5 font-semibold">Auth Mechanism</th>
-                    <th className="px-4 py-2.5 font-semibold">Sync Modes</th>
-                    <th className="px-4 py-2.5 font-semibold">Webhooks</th>
-                    <th className="px-4 py-2.5 font-semibold">Backend Requirement</th>
+                    <th className="px-4 py-2.5 font-semibold">{t('ig.thProvider')}</th>
+                    <th className="px-4 py-2.5 font-semibold">{t('ig.thStatus')}</th>
+                    <th className="px-4 py-2.5 font-semibold">{t('ig.thAuth')}</th>
+                    <th className="px-4 py-2.5 font-semibold">{t('ig.thSyncModes')}</th>
+                    <th className="px-4 py-2.5 font-semibold">{t('ig.thWebhooks')}</th>
+                    <th className="px-4 py-2.5 font-semibold">{t('ig.thBackend')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -857,7 +890,7 @@ export function IntegrationsPage({
                             conn.status
                           )}`}
                         >
-                          {conn.status}
+                          {t(('ig.st.' + conn.status) as never)}
                         </td>
                         <td className="px-4 py-3 text-slate-600">{def.authLabel}</td>
                         <td className="px-4 py-3 text-slate-600">
@@ -900,7 +933,7 @@ export function IntegrationsPage({
             {!hasLiveGoogleToken ? (
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-3">
                 <p className="text-xs font-semibold text-amber-900">
-                  Google Workspace Session Required
+                  {t('ig.gwsSession')}
                 </p>
                 <p className="text-xs text-amber-800">
                   For security, OAuth tokens are stored strictly in volatile memory and cleared on sign-out or reload. Authorize Google Sheets read-only access to inspect tabs and import leads.
@@ -985,7 +1018,7 @@ export function IntegrationsPage({
                         htmlFor="conflict-policy-select"
                         className="block text-xs font-medium text-slate-700 mb-1"
                       >
-                        Conflict Protection Policy
+                        {t('ig.conflict')}
                       </label>
                       <select
                         id="conflict-policy-select"
@@ -1015,7 +1048,7 @@ export function IntegrationsPage({
                         htmlFor="default-assignee-select"
                         className="block text-xs font-medium text-slate-700 mb-1"
                       >
-                        Default Lead Owner
+                        {t('ig.defaultOwner')}
                       </label>
                       <select
                         id="default-assignee-select"
@@ -1057,7 +1090,7 @@ export function IntegrationsPage({
 
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
                   <span className="text-[11px] text-slate-500">
-                    Dry-Run Preview validates rows, duplicates, and conflicts without modifying Firestore.
+                    {t('ig.dryRun')}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
@@ -1083,7 +1116,7 @@ export function IntegrationsPage({
             <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4 space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-amber-900">
                 <Server className="h-4 w-4 text-amber-600 shrink-0" />
-                Requires Backend OAuth Infrastructure
+                {t('ig.backendOauth')}
               </div>
               <p className="text-amber-800 leading-relaxed">
                 {activeDefinition.backendRequirements.summary} Smart Sales will never expose client secrets or simulate a Connected state in frontend-only execution.
@@ -1216,21 +1249,21 @@ export function IntegrationsPage({
                 <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-900 flex items-center gap-1.5">
                     <Activity className="h-3.5 w-3.5 text-blue-600" />
-                    Smart Sales Intelligence Layer Preview
+                    {t('ig.preview')}
                   </span>
                   <span className="text-slate-500">
-                    Showing first {Math.min(6, externalIntelligencePreview.length)} valid rows
+                    {t('ig.showingFirst', { n: Math.min(6, externalIntelligencePreview.length) })}
                   </span>
                 </div>
-                <div className="overflow-x-auto">
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-slate-100 text-slate-500">
                       <tr>
-                        <th className="px-3 py-2 font-medium">Lead</th>
-                        <th className="px-3 py-2 font-medium">Normalized Stage</th>
-                        <th className="px-3 py-2 font-medium text-right">Budget</th>
-                        <th className="px-3 py-2 font-medium text-right">Lead Score</th>
-                        <th className="px-3 py-2 font-medium">Next Best Action</th>
+                        <th className="px-3 py-2 font-medium">{t('ig.thLead')}</th>
+                        <th className="px-3 py-2 font-medium">{t('ig.thStage')}</th>
+                        <th className="px-3 py-2 font-medium text-right">{t('ig.thBudget')}</th>
+                        <th className="px-3 py-2 font-medium text-right">{t('ig.thScore')}</th>
+                        <th className="px-3 py-2 font-medium">{t('ig.thNext')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -1255,6 +1288,21 @@ export function IntegrationsPage({
                     </tbody>
                   </table>
                 </div>
+                  <div className="md:hidden divide-y divide-slate-100">
+                    {externalIntelligencePreview.slice(0, 6).map((row) => (
+                      <div key={row.externalId} className="p-3 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-sm font-semibold text-slate-900">{row.fullName}</p>
+                          <p className="font-mono text-xs font-semibold text-slate-900">{formatCurrency(row.budget, currency)}</p>
+                        </div>
+                        <p className="text-[11px] text-slate-500">{row.email} · {row.status}</p>
+                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+                          <span>{t('ig.thScore')}: <span className="font-mono font-semibold">{row.intelligence.score}</span></span>
+                          <span>{t('ig.thNext')}: <span className="font-semibold">{row.intelligence.nextBestAction.action}</span></span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
               </div>
             )}
 

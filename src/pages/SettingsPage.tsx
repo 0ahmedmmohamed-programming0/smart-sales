@@ -36,6 +36,7 @@ import type {
   AlertPreferences,
   GmailIntegrationStatus,
 } from '../types/enterprise';
+import { useI18n } from '../i18n';
 
 const WORKSPACE_REP_GRANTABLE_AGENTS: readonly UnifiedAgentId[] = [
   'sales_marketing_copilot',
@@ -95,6 +96,7 @@ export function SettingsPage({
   integrationsSlot,
   marketplaceSlot,
 }: SettingsPageProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<SettingsTabId>(initialTab);
   const [formState, setFormState] = useState<WorkspaceSettings>(settings);
   const [saving, setSaving] = useState(false);
@@ -273,17 +275,17 @@ export function SettingsPage({
   };
 
   const tabs: Array<{ id: SettingsTabId; label: string; visible: boolean }> = [
-    { id: 'workspace', label: 'Workspace & Alerts', visible: true },
-    { id: 'gmail', label: 'Gmail Integration', visible: isManagerOrAdmin },
-    { id: 'automations', label: 'Automations', visible: Boolean(automationsSlot) },
-    { id: 'integrations', label: 'CRM Integrations', visible: Boolean(integrationsSlot) },
-    { id: 'marketplace', label: 'Marketplace', visible: Boolean(marketplaceSlot) },
+    { id: 'workspace', label: t('set.tabsWorkspace'), visible: true },
+    { id: 'gmail', label: t('set.tabsGmail'), visible: isManagerOrAdmin },
+    { id: 'automations', label: t('set.tabsAutomations'), visible: Boolean(automationsSlot) },
+    { id: 'integrations', label: t('set.tabsCrm'), visible: Boolean(integrationsSlot) },
+    { id: 'marketplace', label: t('set.tabsMarketplace'), visible: Boolean(marketplaceSlot) },
   ];
 
   const integrations = [
     {
-      name: 'Firebase Authentication',
-      purpose: 'Email/Password & Google Sign-In, session persistence, email verification',
+      name: t('set.firebaseAuth'),
+      purpose: t('set.firebaseAuthPurpose'),
       status: firebaseReadiness.firebaseAuthConfigured
         ? `Connected (${firebaseReadiness.configSource})`
         : 'Not Configured',
@@ -296,8 +298,8 @@ export function SettingsPage({
       detail: `Database: ${firebaseReadiness.databaseId ?? '(default)'} · Tenant: ${companyId}`,
     },
     {
-      name: 'Gmail OAuth 2.0 Calendar Invites',
-      purpose: 'Server-side RFC 5545 .ics calendar delivery via company sender',
+      name: t('set.gmailOauth'),
+      purpose: t('set.gmailOauthPurpose'),
       status: gmailStatus?.connected
         ? `Connected (${gmailStatus.connectedEmail})`
         : gmailStatus?.oauthConfigured
@@ -337,11 +339,11 @@ export function SettingsPage({
           >
             <div className="border-b border-slate-200 px-6 py-4">
               <h2 className="font-display text-base font-semibold text-slate-900">
-                Company Workspace Preferences
+                {t('set.wsPrefs')}
               </h2>
               <p className="text-xs text-slate-500">
                 {allowEdit
-                  ? 'Stored in Cloud Firestore under your isolated company settings document.'
+                  ? t('set.storedIn')
                   : 'Read-only view. Company Admin permission is required to update workspace settings.'}
               </p>
             </div>
@@ -350,7 +352,7 @@ export function SettingsPage({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label htmlFor="ws-name" className="block text-xs font-medium text-slate-700 mb-1">
-                    Workspace Name
+                    {t('set.wsName')}
                   </label>
                   <input
                     id="ws-name"
@@ -365,7 +367,7 @@ export function SettingsPage({
                 </div>
                 <div>
                   <label htmlFor="ws-domain" className="block text-xs font-medium text-slate-700 mb-1">
-                    Company Domain
+                    {t('set.domain')}
                   </label>
                   <input
                     id="ws-domain"
@@ -383,7 +385,7 @@ export function SettingsPage({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
                 <div>
                   <label htmlFor="ws-currency" className="block text-xs font-medium text-slate-700 mb-1">
-                    Display Currency
+                    {t('set.currency')}
                   </label>
                   <select
                     id="ws-currency"
@@ -397,7 +399,7 @@ export function SettingsPage({
                     }
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-50 disabled:text-slate-500 focus:border-blue-500 focus:outline-none"
                   >
-                    <option value="USD">USD ($)</option>
+                    <option value="USD">{t('set.usd')}</option>
                     <option value="EUR">EUR (€)</option>
                     <option value="GBP">GBP (£)</option>
                   </select>
@@ -405,7 +407,7 @@ export function SettingsPage({
 
                 <div>
                   <label htmlFor="ws-fiscal" className="block text-xs font-medium text-slate-700 mb-1">
-                    Fiscal Year Start
+                    {t('set.fiscal')}
                   </label>
                   <select
                     id="ws-fiscal"
@@ -416,16 +418,16 @@ export function SettingsPage({
                     }
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-50 disabled:text-slate-500 focus:border-blue-500 focus:outline-none"
                   >
-                    <option value="January">January</option>
-                    <option value="April">April</option>
-                    <option value="July">July</option>
-                    <option value="October">October</option>
+                    <option value="January">{t('set.jan')}</option>
+                    <option value="April">{t('set.apr')}</option>
+                    <option value="July">{t('set.july')}</option>
+                    <option value="October">{t('set.oct')}</option>
                   </select>
                 </div>
 
                 <div>
                   <label htmlFor="ws-assign" className="block text-xs font-medium text-slate-700 mb-1">
-                    Lead Routing Mode
+                    {t('set.routing')}
                   </label>
                   <select
                     id="ws-assign"
@@ -439,9 +441,9 @@ export function SettingsPage({
                     }
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-50 disabled:text-slate-500 focus:border-blue-500 focus:outline-none"
                   >
-                    <option value="Round Robin">Round Robin</option>
-                    <option value="Territory">Territory</option>
-                    <option value="Manual">Manual</option>
+                    <option value="Round Robin">{t('set.roundRobin')}</option>
+                    <option value="Territory">{t('set.territory')}</option>
+                    <option value="Manual">{t('set.manual')}</option>
                   </select>
                 </div>
               </div>
@@ -449,13 +451,13 @@ export function SettingsPage({
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
               <span className="font-mono text-[11px] text-slate-500">
-                Company ID: {companyId}
+                {t('set.companyIdLabel')}: {companyId}
               </span>
               <div className="flex items-center gap-3">
                 {savedNotice && (
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
                     <Check className="h-3.5 w-3.5" />
-                    Saved to Firestore
+                    {t('set.savedToFirestore')}
                   </span>
                 )}
                 {allowEdit && (
@@ -465,7 +467,7 @@ export function SettingsPage({
                     className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60"
                   >
                     <Save className="h-3.5 w-3.5" />
-                    {saving ? 'Saving...' : 'Save Preferences'}
+                    {saving ? 'Saving...' : t('set.savePrefs')}
                   </button>
                 )}
               </div>
@@ -480,17 +482,17 @@ export function SettingsPage({
               <div className="border-b border-slate-200 px-6 py-4">
                 <h2 className="flex items-center gap-2 font-display text-base font-semibold text-slate-900">
                   <Globe className="h-4 w-4 text-blue-600" />
-                  Timezone &amp; Smart Alert Rules
+                  {t('set.tzRules')}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Controls Meeting Coordinator schedule windows (default Africa/Cairo) and real CRM trigger alerts.
+                  {t('set.tzHint')}
                 </p>
               </div>
 
               <div className="p-6 space-y-5">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">
-                    Company Default Timezone (IANA)
+                    {t('set.tzLabel')}
                   </label>
                   <select
                     disabled={!allowEdit}
@@ -509,14 +511,14 @@ export function SettingsPage({
                 <div className="space-y-3 border-t border-slate-100 pt-4">
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
                     <Bell className="h-3.5 w-3.5 text-blue-600" />
-                    Smart Alert Triggers
+                    {t('set.alerts')}
                   </p>
                   {(
                     [
-                      ['overdueFollowUps', 'Overdue Follow-up Tasks'],
-                      ['uncontactedHighPriority', 'Uncontacted High-Priority Leads'],
-                      ['upcomingMeetings', 'Upcoming Meetings (Next 24h)'],
-                      ['pipelineRisk', 'Stalled Pipeline Bottleneck Risk'],
+                      ['overdueFollowUps', t('set.alertOverdue')],
+                      ['uncontactedHighPriority', t('set.alertUncontacted')],
+                      ['upcomingMeetings', t('set.alertMeetings')],
+                      ['pipelineRisk', t('set.alertStalled')],
                     ] as const
                   ).map(([key, label]) => (
                     <label
@@ -546,7 +548,7 @@ export function SettingsPage({
                     className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
                   >
                     <Save className="h-3.5 w-3.5" />
-                    {savingEnterprise ? 'Saving...' : 'Save Timezone & Alerts'}
+                    {savingEnterprise ? 'Saving...' : t('set.saveTz')}
                   </button>
                 </div>
               )}
@@ -562,10 +564,10 @@ export function SettingsPage({
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-6 py-4">
                 <div>
                   <h2 className="font-display text-base font-semibold text-slate-900">
-                    AI Workspace Access (Sales Representatives)
+                    {t('set.aiAccess')}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Explicitly grant or revoke Sales Rep access to AI Workspace tools, Reports Intelligence, and Meeting Scheduling.
+                    {t('set.aiAccessHint')}
                   </p>
                 </div>
                 <button
@@ -587,14 +589,14 @@ export function SettingsPage({
                 )}
                 {salesReps.length === 0 ? (
                   <p className="text-xs text-slate-500">
-                    No Sales Representatives in this company yet. Company Admins and Sales Managers have AI Workspace access by role.
+                    {t('set.noReps')}
                   </p>
                 ) : (
                   <div className="overflow-x-auto rounded-lg border border-slate-200">
                     <table className="min-w-full divide-y divide-slate-200 text-xs">
                       <thead className="bg-slate-50 text-left text-[11px] font-semibold text-slate-600">
                         <tr>
-                          <th className="px-3 py-2.5">Sales Representative</th>
+                          <th className="px-3 py-2.5">{t('set.repLabel')}</th>
                           {WORKSPACE_REP_GRANTABLE_AGENTS.map((aid) => (
                             <th key={aid} className="px-3 py-2.5 text-center">
                               {UNIFIED_AGENT_AUTH_MATRIX[aid].name}
@@ -726,10 +728,10 @@ export function SettingsPage({
               <div>
                 <h2 className="flex items-center gap-2 font-display text-base font-semibold text-slate-900">
                   <Mail className="h-4 w-4 text-blue-600" />
-                  Company Gmail OAuth 2.0 Integration
+                  {t('set.gmailTitle')}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Sends RFC 5545 .ics calendar invitations and updates from your verified company Gmail sender.
+                  {t('set.gmailHint')}
                 </p>
               </div>
               <button
@@ -739,7 +741,7 @@ export function SettingsPage({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${gmailLoading ? 'animate-spin' : ''}`} />
-                Refresh
+                {t('set.refresh')}
               </button>
             </div>
 
@@ -752,22 +754,22 @@ export function SettingsPage({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
                 <div>
-                  <p className="text-slate-500">Connection Status</p>
+                  <p className="text-slate-500">{t('set.connStatus')}</p>
                   <p className="mt-1 font-semibold text-slate-900">
                     {gmailStatus?.connected
                       ? `Connected · ${gmailStatus.connectedEmail}`
                       : gmailStatus?.status === 'reconnect_required'
                         ? 'Reconnect Required (Token Revoked)'
                         : gmailStatus?.oauthConfigured
-                          ? 'Disconnected'
-                          : 'OAuth Client Env Vars Not Configured'}
+                          ? t('set.gmailDisconnected')
+                          : t('set.gmailEnvMissing')}
                   </p>
                 </div>
                 <div>
-                  <p className="text-slate-500">Encrypted Token Storage</p>
+                  <p className="text-slate-500">{t('set.tokenStorage')}</p>
                   <p className="mt-1 flex items-center gap-1 font-semibold text-slate-900">
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                    AES-256-GCM (Server-Only Admin SDK)
+                    {t('set.aes')}
                   </p>
                 </div>
               </div>
@@ -775,7 +777,7 @@ export function SettingsPage({
               {gmailStatus && !gmailStatus.oauthConfigured && (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-1.5 text-amber-900">
                   <p className="font-semibold">
-                    Server Gmail OAuth Configuration Pending
+                    {t('set.pending')}
                   </p>
                   <p>
                     Missing environment variables:{' '}
@@ -800,7 +802,7 @@ export function SettingsPage({
                   className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                 >
                   <Mail className="h-3.5 w-3.5" />
-                  {gmailStatus?.connected ? 'Reconnect Gmail Sender' : 'Connect Gmail Account'}
+                  {gmailStatus?.connected ? t('set.gmailReconnect') : t('set.gmailConnect')}
                 </button>
                 {gmailStatus?.connected && (
                   <button
@@ -809,7 +811,7 @@ export function SettingsPage({
                     className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-4 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50"
                   >
                     <Link2Off className="h-3.5 w-3.5" />
-                    Disconnect Sender
+                    {t('set.disconnect')}
                   </button>
                 )}
               </div>

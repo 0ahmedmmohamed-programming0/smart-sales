@@ -25,6 +25,7 @@ import {
   joinCompanyWithInvite,
   registerCompanyAndAdmin,
 } from '../../services/companyService';
+import { useI18n } from '../../i18n';
 import { auth, getFirebaseIntegrationStatus } from '../../services/firebaseConfig';
 import { formatFirebaseError } from '../../services/firestoreError';
 
@@ -98,6 +99,7 @@ export function AuthPortalView({
 }: {
   connectionError?: string | null;
 }) {
+  const { t } = useI18n();
   const [tab, setTab] = useState<AuthTab>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -205,29 +207,29 @@ export function AuthPortalView({
 
         <div className="space-y-6">
           <h1 className="font-display text-3xl font-bold tracking-tight text-white leading-tight">
-            Enterprise lead management built for multi-team revenue clarity.
+            {t('auth.heroTagline')}
           </h1>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Isolate company workspaces, enforce role-based access across managers and sales representatives, and track every customer touchpoint in real time.
+            {t('auth.heroBody')}
           </p>
           <div className="space-y-3 border-t border-slate-800 pt-6 text-xs text-slate-300">
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="h-4 w-4 text-blue-400 shrink-0" />
-              <span>Tenant-isolated Cloud Firestore workspaces</span>
+              <span>{t('auth.f1')}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <Users className="h-4 w-4 text-blue-400 shrink-0" />
-              <span>Role-based permissions for Admins, Managers, and Reps</span>
+              <span>{t('auth.f2')}</span>
             </div>
             <div className="flex items-center gap-2.5">
               <Building2 className="h-4 w-4 text-blue-400 shrink-0" />
-              <span>Atomic company onboarding and invite workflows</span>
+              <span>{t('auth.f3')}</span>
             </div>
           </div>
         </div>
 
         <p className="text-xs text-slate-400">
-          Secured by Firebase Authentication &amp; Cloud Firestore Rules
+          {t('auth.secured')}
         </p>
       </div>
 
@@ -253,9 +255,9 @@ export function AuthPortalView({
             <div className="grid grid-cols-3 rounded-lg border border-slate-200 bg-slate-50 p-1">
               {(
                 [
-                  { id: 'login', label: 'Sign In' },
-                  { id: 'register', label: 'Register' },
-                  { id: 'reset', label: 'Reset' },
+                  { id: 'login', label: t('auth.tabsSignIn') },
+                  { id: 'register', label: t('auth.tabsRegister') },
+                  { id: 'reset', label: t('auth.tabsReset') },
                 ] as const
               ).map((item) => (
                 <button
@@ -280,14 +282,14 @@ export function AuthPortalView({
             <div>
               <h2 className="font-display text-xl font-bold text-slate-900">
                 {tab === 'login'
-                  ? 'Sign in to your workspace'
+                  ? t('auth.signInTitle')
                   : tab === 'register'
                     ? 'Create your CRM account'
                     : 'Reset your password'}
               </h2>
               <p className="mt-1 text-xs text-slate-500">
                 {tab === 'login'
-                  ? 'Enter your credentials to access your company CRM.'
+                  ? t('auth.signInSub')
                   : tab === 'register'
                     ? 'Verify your email after registration to initialize or join a company.'
                     : 'We will email you a secure password reset link.'}
@@ -318,7 +320,7 @@ export function AuthPortalView({
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
                   <label htmlFor="login-email" className="block text-xs font-medium text-slate-700 mb-1">
-                    Work Email
+                    {t('auth.workEmail')}
                   </label>
                   <input
                     id="login-email"
@@ -333,7 +335,7 @@ export function AuthPortalView({
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label htmlFor="login-password" className="block text-xs font-medium text-slate-700">
-                      Password
+                      {t('auth.password')}
                     </label>
                     <button
                       type="button"
@@ -343,7 +345,7 @@ export function AuthPortalView({
                       }}
                       className="text-xs font-medium text-blue-600 hover:text-blue-700"
                     >
-                      Forgot password?
+                      {t('auth.forgot')}
                     </button>
                   </div>
                   <input
@@ -352,7 +354,7 @@ export function AuthPortalView({
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
+                    placeholder={t('auth.passwordPlaceholder')}
                     className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
                   />
                 </div>
@@ -361,7 +363,7 @@ export function AuthPortalView({
                   disabled={busy}
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors"
                 >
-                  {busy ? 'Signing in...' : 'Sign In'}
+                  {busy ? t('auth.signingIn') : t('auth.tabsSignIn')}
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
@@ -371,7 +373,7 @@ export function AuthPortalView({
               <form onSubmit={handleRegister} className="space-y-4">
                 <div>
                   <label htmlFor="reg-name" className="block text-xs font-medium text-slate-700 mb-1">
-                    Full Name
+                    {t('auth.fullName')}
                   </label>
                   <input
                     id="reg-name"
@@ -385,7 +387,7 @@ export function AuthPortalView({
                 </div>
                 <div>
                   <label htmlFor="reg-email" className="block text-xs font-medium text-slate-700 mb-1">
-                    Work Email
+                    {t('auth.workEmail')}
                   </label>
                   <input
                     id="reg-email"
@@ -399,7 +401,7 @@ export function AuthPortalView({
                 </div>
                 <div>
                   <label htmlFor="reg-password" className="block text-xs font-medium text-slate-700 mb-1">
-                    Password (min 6 characters)
+                    {t('auth.passwordMin')}
                   </label>
                   <input
                     id="reg-password"
@@ -427,7 +429,7 @@ export function AuthPortalView({
               <form onSubmit={handleResetPassword} className="space-y-4">
                 <div>
                   <label htmlFor="reset-email" className="block text-xs font-medium text-slate-700 mb-1">
-                    Account Email
+                    {t('auth.accountEmail')}
                   </label>
                   <input
                     id="reset-email"
@@ -455,7 +457,7 @@ export function AuthPortalView({
                 <div className="w-full border-t border-slate-200" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-white px-2.5 text-slate-400">or continue with</span>
+                <span className="bg-white px-2.5 text-slate-400">{t('auth.orContinue')}</span>
               </div>
             </div>
 
@@ -483,7 +485,7 @@ export function AuthPortalView({
                   d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
                 />
               </svg>
-              Continue with Google
+              {t('auth.google')}
             </button>
           </div>
         </div>

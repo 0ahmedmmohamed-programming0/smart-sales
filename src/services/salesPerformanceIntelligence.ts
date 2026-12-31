@@ -68,6 +68,13 @@ const MONTH_NAMES = [
   'Dec',
 ];
 
+const MONTH_NAMES_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+function monthLabelFor(index: number): string {
+  const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  return (isRtl ? MONTH_NAMES_AR : MONTH_NAMES)[index] ?? '';
+}
+
 export const REVENUE_LIMITATION_SUMMARY =
   'Lead records store estimated lead budgets only—no verified closed deal amount or closing date fields exist in Firestore. Budget figures represent estimated lead budgets, not confirmed closed revenue.';
 
@@ -613,7 +620,7 @@ export function computeRevenueIntelligence(params: {
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     buckets.set(key, {
       monthKey: key,
-      monthLabel: MONTH_NAMES[d.getMonth()],
+      monthLabel: monthLabelFor(d.getMonth()),
       leadsCreated: 0,
       qualifiedLeads: 0,
       wonLeads: 0,

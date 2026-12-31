@@ -1422,9 +1422,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       action: synth ? 'agent_synth' : 'agent_gov',
       uid: identity.uid,
       maxRequests: synth ? maxSynthPerMin : maxGeneralPerMin,
-      // Reads and AI chat may degrade to the in-memory limiter (same limits) when the
-      // durable store is unavailable; every mutating operation still fails closed.
-      failClosed: !(operation === 'read' || synth),
+      failClosed: true,
     });
     res.setHeader('X-RateLimit-Limit', String(rateDecision.limit));
     res.setHeader('X-RateLimit-Remaining', String(rateDecision.remaining));
@@ -1432,10 +1430,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       'X-RateLimit-Reset',
       String(Math.ceil(rateDecision.resetAtMs / 1000))
     );
-    if (rateDecision.durable === false) {
-      res.setHeader('X-RateLimit-Durable', 'false');
-    }
-    if (rateDecision.unavailable && !rateDecision.allowed) {
+    if (rateDecision.unavailable) {
       res.status(503).json({
         ok: false,
         code: 'RATE_LIMITER_UNAVAILABLE',

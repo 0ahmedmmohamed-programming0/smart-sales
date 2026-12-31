@@ -1,5 +1,6 @@
 import { KeyRound, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useI18n } from '../../i18n';
 import type { FormEvent } from 'react';
 import {
   fetchPlatformDelegationAudit,
@@ -38,6 +39,7 @@ interface CompanyDelegationManagerProps {
 export function CompanyDelegationManager({
   companyId,
 }: CompanyDelegationManagerProps) {
+  const { t } = useI18n();
   const [delegations, setDelegations] = useState<TenantDelegationGrantDto[]>([]);
   const [auditLogs, setAuditLogs] = useState<DelegationAuditEntryDto[]>([]);
   const [durableMode, setDurableMode] = useState<boolean>(false);
@@ -160,16 +162,16 @@ export function CompanyDelegationManager({
           </div>
           <div>
             <h2 className="font-display text-base font-semibold text-slate-900">
-              Platform Support Access &amp; Delegations
+              {t('set.platformAccess')}
             </h2>
             <p className="text-xs text-slate-500">
-              Zero-trust tenant isolation: Platform Owners have zero default access to your CRM data unless you grant an explicit, time-limited delegation.
+              {t('set.zeroTrust')}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
           <span className="font-mono text-[11px] text-slate-500">
-            {durableMode ? 'Firestore Admin SDK' : 'Backend Runtime Store'}
+            {durableMode ? 'Firestore Admin SDK' : t('set.backendStore')}
           </span>
           <button
             type="button"
@@ -178,7 +180,7 @@ export function CompanyDelegationManager({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
+            {t('set.refresh')}
           </button>
         </div>
       </div>
@@ -199,12 +201,12 @@ export function CompanyDelegationManager({
 
         <form onSubmit={handleGrant} className="space-y-4 rounded-lg border border-slate-200 bg-slate-50/60 p-4">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700">
-            Grant Temporary Platform Support Delegation
+            {t('deleg.grantTitle')}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="del-owner-uid" className="block text-xs font-medium text-slate-700 mb-1">
-                Platform Owner Firebase UID
+                {t('deleg.uid')}
               </label>
               <input
                 id="del-owner-uid"
@@ -218,7 +220,7 @@ export function CompanyDelegationManager({
             </div>
             <div>
               <label htmlFor="del-owner-email" className="block text-xs font-medium text-slate-700 mb-1">
-                Platform Owner Email (for audit trail)
+                {t('deleg.email')}
               </label>
               <input
                 id="del-owner-email"
@@ -234,7 +236,7 @@ export function CompanyDelegationManager({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label htmlFor="del-scope" className="block text-xs font-medium text-slate-700 mb-1">
-                Permission Scope
+                {t('deleg.scope')}
               </label>
               <select
                 id="del-scope"
@@ -250,7 +252,7 @@ export function CompanyDelegationManager({
             </div>
             <div>
               <label htmlFor="del-duration" className="block text-xs font-medium text-slate-700 mb-1">
-                Expiration Window
+                {t('deleg.expiry')}
               </label>
               <select
                 id="del-duration"
@@ -268,7 +270,7 @@ export function CompanyDelegationManager({
 
           <div>
             <p className="block text-xs font-medium text-slate-700 mb-2">
-              Authorized Resource Categories
+              {t('deleg.categories')}
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {DELEGATION_CATEGORY_OPTIONS.map((cat) => (
@@ -290,7 +292,7 @@ export function CompanyDelegationManager({
 
           <div>
             <label htmlFor="del-justification" className="block text-xs font-medium text-slate-700 mb-1">
-              Business Justification (min 5 characters)
+              {t('deleg.justification')}
             </label>
             <input
               id="del-justification"
@@ -322,7 +324,7 @@ export function CompanyDelegationManager({
           </h3>
           {delegations.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-200 px-4 py-5 text-center text-xs text-slate-500">
-              No Platform Owner delegations have been granted for this workspace.
+              {t('deleg.noDelegations')}
             </p>
           ) : (
             <div className="divide-y divide-slate-200 rounded-lg border border-slate-200">
@@ -392,7 +394,7 @@ export function CompanyDelegationManager({
           </h3>
           {auditLogs.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-200 px-4 py-4 text-center text-xs text-slate-500">
-              No delegation audit events recorded yet.
+              {t('deleg.noAudit')}
             </p>
           ) : (
             <div className="max-h-60 overflow-y-auto divide-y divide-slate-100 rounded-lg border border-slate-200">

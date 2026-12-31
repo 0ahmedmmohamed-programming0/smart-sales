@@ -43,6 +43,7 @@ import {
   LeadsGrowthChart,
   SalesPerformanceChart,
 } from '../components/charts/DashboardCharts';
+import { useI18n } from '../i18n';
 import { ExtensionSlotHost } from '../components/marketplace/ExtensionSlotHost';
 import { ErrorBanner } from '../components/ui/DataState';
 
@@ -86,6 +87,8 @@ export function AnalyticsPage({
   onReportExtensionError,
   onNavigate,
 }: AnalyticsPageProps) {
+  const { t } = useI18n();
+  const statusLabel = (s: string) => t(('stage.' + s) as never);
   const canAccessIntelligenceAgent = effectivePermissions
     ? Boolean(effectivePermissions.allowedAgents.sales_intelligence)
     : currentUserRole === 'company_admin' || currentUserRole === 'sales_manager';
@@ -189,14 +192,14 @@ export function AnalyticsPage({
       {/* Header Controls */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-slate-600">
-          Conversion funnel, channel attribution, and estimated budget pacing computed from Cloud Firestore leads.
+          {t('an.subtitle')}
         </p>
         <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5">
           {(
             [
-              { id: '4M', label: 'Last 4 Months' },
-              { id: '6M', label: 'Last 6 Months' },
-              { id: '8M', label: '8 Months' },
+              { id: '4M', label: t('an.last4') },
+              { id: '6M', label: t('an.last6') },
+              { id: '8M', label: t('an.last8') },
             ] as const
           ).map((opt) => (
             <button
@@ -217,7 +220,7 @@ export function AnalyticsPage({
 
       {/* Agent 3: Enterprise Intelligence, Exports & Natural Language CRM Explorer */}
       {canAccessIntelligenceAgent && (
-        <section aria-label="Enterprise intelligence report" className="space-y-5">
+        <section aria-label={t('an.reportAria')} className="space-y-5">
           {intelError && (
             <ErrorBanner message={intelError} onRetry={() => void loadIntelligenceReport()} />
           )}
@@ -226,10 +229,10 @@ export function AnalyticsPage({
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div>
                 <h2 className="font-display text-base font-semibold text-slate-900">
-                  Agent 3 · Sales Intelligence &amp; Performance Report
+                  {t('an.reportTitle')}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Explainable period telemetry, rep comparisons, bottlenecks, and PDF / Excel exports
+                  {t('an.reportSubtitle')}
                 </p>
               </div>
 
@@ -237,11 +240,11 @@ export function AnalyticsPage({
                 <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
                   {(
                     [
-                      { id: 'today', label: 'Today' },
-                      { id: '7d', label: '7D' },
-                      { id: '30d', label: '30D' },
-                      { id: '90d', label: '90D' },
-                      { id: 'custom', label: 'Custom' },
+                      { id: 'today', label: t('an.today') },
+                      { id: '7d', label: t('an.d7') },
+                      { id: '30d', label: t('an.d30') },
+                      { id: '90d', label: t('an.d90') },
+                      { id: 'custom', label: t('an.custom') },
                     ] as const
                   ).map((p) => (
                     <button
@@ -269,7 +272,7 @@ export function AnalyticsPage({
                       className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     >
                       <Download className="h-3.5 w-3.5" />
-                      Download PDF
+                      {t('an.downloadPdf')}
                     </button>
                     <button
                       type="button"
@@ -279,7 +282,7 @@ export function AnalyticsPage({
                       className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
                     >
                       <FileSpreadsheet className="h-3.5 w-3.5" />
-                      Export Excel (.xlsx)
+                      {t('an.exportExcel')}
                     </button>
                   </>
                 )}
@@ -289,7 +292,7 @@ export function AnalyticsPage({
             {period === 'custom' && (
               <div className="flex flex-wrap items-end gap-3 text-xs">
                 <div>
-                  <label className="block font-medium text-slate-600 mb-1">Start Date</label>
+                  <label className="block font-medium text-slate-600 mb-1">{t('an.startDate')}</label>
                   <input
                     type="date"
                     value={customStart}
@@ -298,7 +301,7 @@ export function AnalyticsPage({
                   />
                 </div>
                 <div>
-                  <label className="block font-medium text-slate-600 mb-1">End Date</label>
+                  <label className="block font-medium text-slate-600 mb-1">{t('an.endDate')}</label>
                   <input
                     type="date"
                     value={customEnd}
@@ -311,14 +314,14 @@ export function AnalyticsPage({
                   onClick={() => void loadIntelligenceReport()}
                   className="rounded-lg bg-blue-600 px-3.5 py-1.5 font-medium text-white hover:bg-blue-700"
                 >
-                  Run Period Report
+                  {t('an.runReport')}
                 </button>
               </div>
             )}
 
             {loadingIntel && !intelReport ? (
               <p className="py-6 text-center text-xs text-slate-500">
-                Computing server-verified intelligence report...
+                {t('an.computing')}
               </p>
             ) : intelReport ? (
               <div className="space-y-5">
@@ -349,17 +352,17 @@ export function AnalyticsPage({
                         </span>
                       </div>
                       <p className="text-slate-700">
-                        <strong className="text-slate-900">What happened:</strong>{' '}
+                        <strong className="text-slate-900">{t('an.whatHappened')}</strong>{' '}
                         {ins.whatHappened}
                       </p>
                       <p className="text-slate-600">
-                        <strong className="text-slate-800">Why:</strong> {ins.whyItHappened}
+                        <strong className="text-slate-800">{t('an.why')}</strong> {ins.whyItHappened}
                       </p>
                       <p className="font-mono text-[11px] text-slate-600">
                         {ins.supportingMetrics.join(' · ')}
                       </p>
                       <p className="text-slate-700">
-                        <strong className="text-slate-900">Attention:</strong>{' '}
+                        <strong className="text-slate-900">{t('an.attention')}</strong>{' '}
                         {ins.managementAttention}
                       </p>
                       <p className="font-medium text-blue-700">
@@ -377,17 +380,17 @@ export function AnalyticsPage({
                         ? `My Performance Summary (${intelReport.period.toUpperCase()})`
                         : `Employee Performance Comparison (${intelReport.period.toUpperCase()})`}
                     </div>
-                    <div className="overflow-x-auto">
+                    <div className="hidden md:block overflow-x-auto">
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr className="border-b border-slate-100 text-[11px] font-semibold text-slate-500">
-                            <th className="py-2.5 pl-4 pr-3">Employee</th>
-                            <th className="py-2.5 px-3 text-right">Total Leads</th>
+                            <th className="py-2.5 pl-4 pr-3">{t('an.employee')}</th>
+                            <th className="py-2.5 px-3 text-right">{t('an.totalLeads')}</th>
                             <th className="py-2.5 px-3 text-right">Won</th>
-                            <th className="py-2.5 px-3 text-right">Win Rate</th>
-                            <th className="py-2.5 px-3 text-right">Meetings</th>
-                            <th className="py-2.5 px-3 text-right">Overdue</th>
-                            <th className="py-2.5 pl-3 pr-4 text-right">Won Budget (Est.)</th>
+                            <th className="py-2.5 px-3 text-right">{t('an.winRate')}</th>
+                            <th className="py-2.5 px-3 text-right">{t('an.meetings')}</th>
+                            <th className="py-2.5 px-3 text-right">{t('an.overdue')}</th>
+                            <th className="py-2.5 pl-3 pr-4 text-right">{t('an.wonBudgetShort')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -428,6 +431,26 @@ export function AnalyticsPage({
                         </tbody>
                       </table>
                     </div>
+
+          {/* Mobile cards (< md) */}
+          <div className="md:hidden divide-y divide-slate-100">
+            {intelReport.employees.map((emp) => (
+              <div key={emp.uid} className="p-3 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm font-semibold text-slate-900">{emp.fullName}</p>
+                  <span className="text-[11px] text-slate-400">{emp.role}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <div><p className="text-slate-500">{t('an.totalLeads')}</p><p className="font-mono font-semibold">{emp.totalLeads}</p></div>
+                  <div><p className="text-slate-500">Won</p><p className="font-mono font-semibold">{emp.wonLeads}</p></div>
+                  <div><p className="text-slate-500">{t('an.winRate')}</p><p className="font-mono font-semibold">{emp.winRate !== null ? emp.winRate + '%' : '—'}</p></div>
+                  <div><p className="text-slate-500">{t('an.meetings')}</p><p className="font-mono font-semibold">{emp.meetingsHeld}</p></div>
+                  <div><p className="text-slate-500">{t('an.overdue')}</p><p className={emp.overdueFollowUps > 0 ? 'font-mono font-semibold text-rose-700' : 'font-mono font-semibold'}>{emp.overdueFollowUps}</p></div>
+                  <div><p className="text-slate-500">{t('an.wonBudgetShort')}</p><p className="font-mono font-semibold">{formatCurrency(emp.estimatedWonBudget, currency)}</p></div>
+                </div>
+              </div>
+            ))}
+          </div>
                   </div>
                 )}
               </div>
@@ -438,10 +461,10 @@ export function AnalyticsPage({
           <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
             <div>
               <h2 className="font-display text-base font-semibold text-slate-900">
-                Natural Language CRM Explorer (Read-Only)
+                {t('an.nlTitle')}
               </h2>
               <p className="text-xs text-slate-500">
-                Ask questions in English or Arabic — Gemini translates them into permission-checked, paginated company queries.
+                {t('an.nlSubtitle')}
               </p>
             </div>
             <form
@@ -454,7 +477,7 @@ export function AnalyticsPage({
                   type="text"
                   value={nlQueryText}
                   onChange={(e) => setNlQueryText(e.target.value)}
-                  placeholder='e.g. "Show high-priority leads in Negotiation over $15,000" or "عملاء متأخرين عن المتابعة"'
+                  placeholder={t('an.nlPlaceholder')}
                   className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm focus:border-blue-500 focus:bg-white focus:outline-none"
                 />
               </div>
@@ -463,7 +486,7 @@ export function AnalyticsPage({
                 disabled={nlLoading || !nlQueryText.trim()}
                 className="h-9 rounded-lg bg-blue-600 px-4 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60"
               >
-                {nlLoading ? 'Querying...' : 'Run Query'}
+                {nlLoading ? t('an.querying') : t('an.runQuery')}
               </button>
             </form>
 
@@ -483,10 +506,11 @@ export function AnalyticsPage({
 
                 {nlResult.records.length === 0 ? (
                   <p className="py-4 text-center text-xs text-slate-500">
-                    No matching records found for that query.
+                    {t('an.noRecords')}
                   </p>
                 ) : (
-                  <div className="overflow-x-auto rounded-lg border border-slate-200">
+                <>
+                  <div className="hidden md:block overflow-x-auto rounded-lg border border-slate-200">
                     <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold text-slate-500">
@@ -514,6 +538,19 @@ export function AnalyticsPage({
                       </tbody>
                     </table>
                   </div>
+                <div className="md:hidden divide-y divide-slate-100">
+                  {nlResult.records.map((row, idx) => (
+                    <div key={idx} className="p-3 space-y-1.5">
+                      {Object.keys(row).filter((k) => k !== 'id').map((key) => (
+                        <div key={key} className="flex items-start justify-between gap-3 text-[11px]">
+                          <span className="text-slate-500">{key}</span>
+                          <span className="font-medium text-slate-900 text-right break-all">{String(row[key])}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+                </>
                 )}
 
                 {nlResult.hasMore && (
@@ -523,7 +560,7 @@ export function AnalyticsPage({
                     onClick={() => void handleRunNlQuery(undefined, nlResult.records.length)}
                     className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    Load More Records
+                    {t('an.loadMore')}
                   </button>
                 )}
               </div>
@@ -537,36 +574,36 @@ export function AnalyticsPage({
         <Info className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
         <p>
           <strong className="font-semibold text-slate-800">
-            Budget-Based Valuation Notice:
+            {t('an.valuationNotice')}
           </strong>{' '}
-          Lead records store estimated lead budgets only; no verified closed deal values or closing dates exist in Firestore. Figures below represent estimated budgets rather than confirmed closed revenue.
+          {t('an.valuationBody')}
         </p>
       </div>
 
       {/* Top Analytic Summary Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Total Tracked Lead Budgets</p>
+          <p className="text-xs font-medium text-slate-500">{t('an.totalTracked')}</p>
           <p className="mt-2 font-display text-2xl font-bold text-slate-900 tabular-nums">
             {formatCurrency(totalDealValue, currency)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Across {leads.length} opportunities (estimated)</p>
+          <p className="mt-1 text-xs text-slate-500">{t('an.acrossOpps', { count: leads.length })}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Won Lead Budgets (Est.)</p>
+          {t('an.wonBudgets')}
           <p className="mt-2 font-display text-2xl font-bold text-slate-900 tabular-nums">
             {formatCurrency(wonValue, currency)}
           </p>
           <p className="mt-1 text-xs text-emerald-700 font-medium">
-            {Math.round((wonValue / Math.max(totalDealValue, 1)) * 100)}% of total tracked budget
+            {Math.round((wonValue / Math.max(totalDealValue, 1)) * 100)}{t('an.pctOfTotal')}
           </p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">Average Lead Budget</p>
+          {t('an.avgBudget')}
           <p className="mt-2 font-display text-2xl font-bold text-slate-900 tabular-nums">
             {formatCurrency(avgDealSize, currency)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Mean estimated budget per lead</p>
+          {t('an.avgBudgetHint')}
         </div>
       </div>
 
@@ -574,20 +611,20 @@ export function AnalyticsPage({
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <div className="rounded-xl border border-slate-200 bg-white p-6">
           <h2 className="font-display text-base font-semibold text-slate-900">
-            Won Budget (Est.) vs. Pacing Baseline
+            {t('an.wonVsPacing')}
           </h2>
           <p className="mb-4 text-xs text-slate-500">
-            Estimated budgets on Won leads aggregated by lead creation month
+            {t('an.wonVsPacingHint')}
           </p>
           <SalesPerformanceChart data={chartSlice} currency={currency} />
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-6">
           <h2 className="font-display text-base font-semibold text-slate-900">
-            Acquisition &amp; Qualification Velocity
+            {t('an.velocity')}
           </h2>
           <p className="mb-4 text-xs text-slate-500">
-            Monthly progression from lead capture to qualification
+            {t('an.velocityHint')}
           </p>
           <LeadsGrowthChart data={chartSlice} />
         </div>
@@ -599,9 +636,9 @@ export function AnalyticsPage({
         <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="border-b border-slate-200 px-5 py-4">
             <h2 className="font-display text-base font-semibold text-slate-900">
-              Pipeline Stage Distribution
+              {t('an.stageDist')}
             </h2>
-            <p className="text-xs text-slate-500">Live calculation from company leads</p>
+            {t('an.stageDistHint')}
           </div>
           <div className="divide-y divide-slate-100 p-5 space-y-3">
             {stageBreakdown.map((row) => {
@@ -610,10 +647,10 @@ export function AnalyticsPage({
                 <div key={row.stage} className="pt-3 first:pt-0">
                   <div className="flex items-center justify-between text-xs mb-1.5">
                     <span className={`font-semibold ${meta.textClass}`}>
-                      {row.stage}
+                      {statusLabel(row.stage)}
                     </span>
                     <div className="flex items-center gap-4 font-mono tabular-nums">
-                      <span className="text-slate-500">{row.count} deals ({row.share}%)</span>
+                      <span className="text-slate-500">{t('an.dealsCount', { count: row.count, share: row.share })}</span>
                       <span className="font-semibold text-slate-900 w-24 text-right">
                         {formatCurrency(row.value, currency)}
                       </span>
@@ -635,18 +672,18 @@ export function AnalyticsPage({
         <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="border-b border-slate-200 px-5 py-4">
             <h2 className="font-display text-base font-semibold text-slate-900">
-              Lead Source Attribution
+              {t('an.sourceAttr')}
             </h2>
-            <p className="text-xs text-slate-500">Pipeline volume and win rate by origin channel</p>
+            <p className="text-xs text-slate-500">{t('an.sourceAttrHint')}</p>
           </div>
-          <div className="overflow-x-auto">
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
-                  <th className="py-2.5 pl-5 pr-3">Channel</th>
-                  <th className="py-2.5 px-3 text-right">Leads</th>
-                  <th className="py-2.5 px-3 text-right">Win Rate</th>
-                  <th className="py-2.5 pl-3 pr-5 text-right">Total Budget</th>
+                  <th className="py-2.5 pl-5 pr-3">{t('an.channel')}</th>
+                  <th className="py-2.5 px-3 text-right">{t('an.leads')}</th>
+                  <th className="py-2.5 px-3 text-right">{t('an.winRate')}</th>
+                  <th className="py-2.5 pl-3 pr-5 text-right">{t('an.totalBudget')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
@@ -669,6 +706,21 @@ export function AnalyticsPage({
               </tbody>
             </table>
           </div>
+                {/* Mobile cards (< md) */}
+                <div className="md:hidden divide-y divide-slate-100">
+                  {sourceBreakdown.map((item) => (
+                    <div key={item.source} className="p-3 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-slate-900">{item.source}</p>
+                        <p className="font-mono text-xs font-semibold text-slate-900">{formatCurrency(item.pipeline, currency)}</p>
+                      </div>
+                      <div className="flex items-center gap-3 text-[11px] text-slate-500">
+                        <span>{t('an.leads')}: <span className="font-mono font-semibold text-slate-700">{item.count}</span></span>
+                        <span>{t('an.winRate')}: <span className="font-mono font-semibold text-slate-700">{item.winRate}%</span></span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
         </div>
       </div>
 

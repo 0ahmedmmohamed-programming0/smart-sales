@@ -507,7 +507,7 @@ export function LeadsPage({
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold text-slate-600">
-                    <th className="py-3 pl-5 pr-3">
+                    <th className="py-2.5 pl-4 pr-2">
                       <button
                         type="button"
                         onClick={() => toggleSort('fullName')}
@@ -517,7 +517,7 @@ export function LeadsPage({
                         {renderSortIcon('fullName')}
                       </button>
                     </th>
-                    <th className="py-3 px-3">
+                    <th className="py-2.5 px-2">
                       <button
                         type="button"
                         onClick={() => toggleSort('score')}
@@ -527,8 +527,8 @@ export function LeadsPage({
                         {renderSortIcon('score')}
                       </button>
                     </th>
-                    <th className="py-3 px-3">{t('leads.thPredictive')}</th>
-                    <th className="py-3 px-3">
+                    <th className="py-2.5 px-2 hidden 2xl:table-cell">{t('leads.thPredictive')}</th>
+                    <th className="py-2.5 px-2">
                       <button
                         type="button"
                         onClick={() => toggleSort('status')}
@@ -538,8 +538,8 @@ export function LeadsPage({
                         {renderSortIcon('status')}
                       </button>
                     </th>
-                    <th className="py-3 px-3">{t('leads.thFollowUpHealth')}</th>
-                    <th className="py-3 px-3">
+                    <th className="py-2.5 px-2 hidden 2xl:table-cell">{t('leads.thFollowUpHealth')}</th>
+                    <th className="py-2.5 px-2">
                       <button
                         type="button"
                         onClick={() => toggleSort('salesPriority')}
@@ -549,7 +549,7 @@ export function LeadsPage({
                         {renderSortIcon('salesPriority')}
                       </button>
                     </th>
-                    <th className="py-3 px-3">
+                    <th className="py-2.5 px-2">
                       <button
                         type="button"
                         onClick={() => toggleSort('assignedTo')}
@@ -559,7 +559,7 @@ export function LeadsPage({
                         {renderSortIcon('assignedTo')}
                       </button>
                     </th>
-                    <th className="py-3 px-3 text-right">
+                    <th className="py-2.5 px-2 text-right">
                       <button
                         type="button"
                         onClick={() => toggleSort('budget')}
@@ -569,10 +569,10 @@ export function LeadsPage({
                         {renderSortIcon('budget')}
                       </button>
                     </th>
-                    <th className="py-3 pl-2 pr-5 text-right">{t('leads.thActions')}</th>
+                    <th className="py-2.5 pl-1.5 pr-4 text-right whitespace-nowrap min-w-[76px]">{t('leads.thActions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-slate-100 text-[13px]">
                   {filteredAndSortedLeads.map((lead) => {
                     const rep = teamMembers.find((m) => m.uid === lead.assignedTo);
                     const statusMeta = LEAD_STATUS_META[lead.status];
@@ -600,7 +600,7 @@ export function LeadsPage({
                           onClick={() => onViewLead(lead)}
                           className="cursor-pointer hover:bg-slate-50/90 transition-colors align-top"
                         >
-                          <td className="py-3.5 pl-5 pr-3">
+                          <td className="py-2.5 pl-4 pr-2">
                             <p className="font-medium text-slate-900 whitespace-nowrap">
                               {lead.fullName}
                             </p>
@@ -613,7 +613,7 @@ export function LeadsPage({
                             </p>
                           </td>
 
-                          <td className="py-3.5 px-3 min-w-[165px]">
+                          <td className="py-2.5 px-2 min-w-[165px]">
                             {intel && tempMeta ? (
                               <div className="space-y-1">
                                 <div className="flex items-center gap-2">
@@ -660,7 +660,7 @@ export function LeadsPage({
                             )}
                           </td>
 
-                          <td className="py-3.5 px-3 min-w-[155px] whitespace-nowrap">
+                          <td className="py-2.5 px-2 min-w-[155px] whitespace-nowrap hidden 2xl:table-cell">
                             {lead.status === 'Won' || lead.status === 'Lost' ? (
                               <span className="text-[11px] text-slate-400">
                                 {t('leads.closedStatus', { stage: statusLabel(lead.status) })}
@@ -701,7 +701,7 @@ export function LeadsPage({
                             )}
                           </td>
 
-                          <td className="py-3.5 px-3 whitespace-nowrap">
+                          <td className="py-2.5 px-2 whitespace-nowrap">
                             <p className={`text-xs font-semibold ${statusMeta.textClass}`}>
                               {statusLabel(lead.status)}
                             </p>
@@ -710,7 +710,7 @@ export function LeadsPage({
                             </p>
                           </td>
 
-                          <td className="py-3.5 px-3 whitespace-nowrap">
+                          <td className="py-2.5 px-2 whitespace-nowrap hidden 2xl:table-cell">
                             {intel && healthMeta ? (
                               <div>
                                 <p className={`text-xs font-semibold ${healthMeta.textClass}`}>
@@ -728,7 +728,7 @@ export function LeadsPage({
                           </td>
 
                           <td
-                            className="py-3.5 px-3 max-w-[270px]"
+                            className="py-2.5 px-2 max-w-[270px]"
                             onClick={(e) => e.stopPropagation()}
                           >
                             {intel && nbaMeta ? (
@@ -746,7 +746,7 @@ export function LeadsPage({
                                     {actionTextOf(intel.nextBestAction.action)}
                                   </span>
                                 </div>
-                                <p className="text-[11px] text-slate-500 leading-snug line-clamp-2">
+                                <p className="text-[11px] text-slate-500 leading-snug" style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                                   {nbaReason(intel.nextBestAction)}
                                 </p>
                                 {actionEnabled &&
@@ -771,7 +771,7 @@ export function LeadsPage({
                             )}
                           </td>
 
-                          <td className="py-3.5 px-3">
+                          <td className="py-2.5 px-2">
                             <div className="flex items-center gap-2 whitespace-nowrap">
                               {rep && (
                                 <Avatar
@@ -787,7 +787,7 @@ export function LeadsPage({
                             </div>
                           </td>
 
-                          <td className="py-3.5 px-3 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                          <td className="py-2.5 px-2 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap">
                             {formatCurrency(lead.budget, currency)}
                           </td>
 
@@ -983,7 +983,7 @@ export function LeadsPage({
                       <>
                         <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3 text-xs">
                           <div>
-                            <p className="text-[11px] text-slate-500">Score &amp; Temp</p>
+                            <p className="text-[11px] text-slate-500">{t('leads.cardScoreTemp')}</p>
                             <p className="mt-0.5 font-mono font-semibold text-slate-900 tabular-nums">
                               {intel.score}/100{' '}
                               <span className={`font-sans ${tempMeta.textClass}`}>
@@ -1005,7 +1005,7 @@ export function LeadsPage({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-medium text-slate-900">
-                              Next: {actionTextOf(intel.nextBestAction.action)}
+                              {t('leads.cardNext')} {actionTextOf(intel.nextBestAction.action)}
                             </span>
                             <span className={`font-semibold shrink-0 ${nbaMeta.textClass}`}>
                               {intel.nextBestAction.priority === 'None'

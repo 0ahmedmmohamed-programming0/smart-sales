@@ -105,6 +105,7 @@ export class FirestoreRateLimiter implements RateLimiter {
   private readonly retentionGraceMs: number;
   private readonly autoCleanupEnabled: boolean;
   private readonly dbFactory: () => AdminFirestoreLike;
+  private readonly fallbackLimiter: InMemoryRateLimiter;
   private cachedDb: AdminFirestoreLike | null = null;
   private lastCleanupAttemptMs = 0;
 
@@ -121,6 +122,7 @@ export class FirestoreRateLimiter implements RateLimiter {
     this.projectId = opts.projectId.trim();
     this.databaseId = opts.databaseId?.trim() || DEFAULT_FIRESTORE_DATABASE_ID;
     this.nowMs = opts.nowMs ?? (() => Date.now());
+    this.fallbackLimiter = new InMemoryRateLimiter({ nowMs: this.nowMs });
     this.sleepFn =
       opts.sleepFn ??
       ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
@@ -308,11 +310,9 @@ export class FirestoreRateLimiter implements RateLimiter {
       }
 
       if (!failClosed) {
-        // Degrade to an in-memory limiter with the same window and limits so that
-        // read/chat traffic keeps working when the durable store is unavailable.
-        // The response is flagged durable:false so callers can surface the degraded mode.
-        const fallbackLimiter = new InMemoryRateLimiter({ nowMs: () => Date.now() });
-        const fallback = await fallbackLimiter.checkAndConsume(input);
+        // Degrade to a persistent in-memory limiter with the same window and limits when
+        // explicitly opted out of fail-closed behavior.
+        const fallback = await this.fallbackLimiter.checkAndConsume(input);
         return {
           ...fallback,
           unavailable: true,

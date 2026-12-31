@@ -63,6 +63,7 @@ function toDatetimeLocalValue(iso: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+import { useI18n } from '../i18n';
 export function MeetingsPage({
   currentUserUid,
   currentUserRole,
@@ -71,6 +72,7 @@ export function MeetingsPage({
   onNavigate,
   onNotify,
 }: MeetingsPageProps) {
+  const { t } = useI18n();
   const isManagerOrAdmin =
     currentUserRole === 'company_admin' || currentUserRole === 'sales_manager';
   const isRep = currentUserRole === 'sales_rep';
@@ -200,7 +202,7 @@ export function MeetingsPage({
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8">
         <EmptyState
-          title="Manager or Admin Access Required"
+          title={t('me.mgrOnly')}
           description="Meeting Coordinator and calendar automation are restricted strictly to Company Admins and Sales Managers."
         />
       </div>
@@ -412,7 +414,7 @@ export function MeetingsPage({
           </div>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-slate-900">
-              Agent 1 · Meeting Coordinator ({timezone})
+              {t('me.agentHeader', { timezone })}
             </p>
             <p className="text-xs text-slate-500 truncate">
               {isRep
@@ -421,7 +423,7 @@ export function MeetingsPage({
                   ? `Gmail OAuth Active · Sending .ics calendar invites from ${gmailStatus.connectedEmail}`
                   : gmailStatus?.status === 'reconnect_required'
                     ? 'Gmail authorization expired — reconnect sender in Settings to deliver .ics invites'
-                    : 'Gmail sender not connected — meetings save to Firestore; connect Gmail in Settings for automatic .ics email delivery'}
+                    : t('me.gmailNotConnected')}
             </p>
           </div>
         </div>
@@ -432,7 +434,7 @@ export function MeetingsPage({
               onClick={() => onNavigate('settings')}
               className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              {gmailStatus?.connected ? 'Gmail Settings' : 'Connect Gmail'}
+              {gmailStatus?.connected ? t('me.gmailSettings') : t('me.connectGmail')}
             </button>
           )}
           <button
@@ -442,7 +444,7 @@ export function MeetingsPage({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
+            {t('me.refresh')}
           </button>
         </div>
       </div>
@@ -453,18 +455,18 @@ export function MeetingsPage({
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-blue-600" />
             <h2 className="font-display text-base font-semibold text-slate-900">
-              Natural Language Coordinator (EN / AR)
+              {t('me.nlCoordinator')}
             </h2>
           </div>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Describe a meeting in English or Arabic. Gemini extracts participants from your verified company team &amp; leads, checks timezone ({timezone}), and populates the scheduling form.
+            {t('me.nlHelp', { timezone })}
           </p>
           <form onSubmit={handleParsePrompt} className="space-y-3">
             <textarea
               rows={4}
               value={nlPrompt}
               onChange={(e) => setNlPrompt(e.target.value)}
-              placeholder='e.g. "Schedule a 45 min demo tomorrow at 2:00 PM with Nadia Mansour assigned to Sara, send invite"'
+              placeholder={t('me.nlPlaceholder')}
               className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none"
             />
             <div className="flex flex-wrap gap-2">
@@ -477,7 +479,7 @@ export function MeetingsPage({
                 }
                 className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100"
               >
-                Demo tomorrow 2 PM
+                {t('me.demoChip')}
               </button>
               <button
                 type="button"
@@ -497,7 +499,7 @@ export function MeetingsPage({
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              {parsingPrompt ? 'Parsing with Gemini...' : 'Parse Request into Draft'}
+              {parsingPrompt ? t('me.parsing') : t('me.parse')}
             </button>
           </form>
         </div>
@@ -509,40 +511,40 @@ export function MeetingsPage({
         >
           <div className="flex items-center justify-between">
             <h2 className="font-display text-base font-semibold text-slate-900">
-              Schedule &amp; Coordinate Meeting
+              {t('me.schedule')}
             </h2>
             <span className="font-mono text-[11px] text-slate-500">
-              Timezone: {timezone}
+              {t('me.tz')} {timezone}
             </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Meeting Title
+                {t('me.title')}
               </label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g. Enterprise Discovery & ROI Review"
+                placeholder={t('me.phTitle')}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Meeting Type
+                {t('me.type')}
               </label>
               <select
                 value={meetingType}
                 onChange={(e) => setMeetingType(e.target.value as MeetingType)}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
               >
-                {MEETING_TYPES.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
+                {MEETING_TYPES.map((mt) => (
+                  <option key={mt.id} value={mt.id}>
+                    {t(('me.mt.' + mt.id) as never)}
                   </option>
                 ))}
               </select>
@@ -550,7 +552,7 @@ export function MeetingsPage({
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Assigned Company Employee
+                {t('me.assignee')}
               </label>
               <select
                 required
@@ -568,7 +570,7 @@ export function MeetingsPage({
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Date &amp; Time
+                {t('me.dateTime')}
               </label>
               <input
                 type="datetime-local"
@@ -584,7 +586,7 @@ export function MeetingsPage({
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Duration (Minutes)
+                {t('me.duration')}
               </label>
               <select
                 value={durationMinutes}
@@ -593,7 +595,7 @@ export function MeetingsPage({
               >
                 {[15, 30, 45, 60, 90, 120].map((d) => (
                   <option key={d} value={d}>
-                    {d} minutes
+                    {d} {t('me.minutesShort')}
                   </option>
                 ))}
               </select>
@@ -601,14 +603,14 @@ export function MeetingsPage({
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Linked CRM Lead (Optional)
+                {t('me.linkedLead')}
               </label>
               <select
                 value={leadId}
                 onChange={(e) => setLeadId(e.target.value)}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
               >
-                <option value="">Internal / No Lead Linked</option>
+                <option value="">{t('me.internal')}</option>
                 {scopedLeads.map((l) => (
                   <option key={l.id} value={l.id}>
                     {l.fullName} {l.accountName ? `(${l.accountName})` : ''}
@@ -619,7 +621,7 @@ export function MeetingsPage({
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Additional Guest Email
+                {t('me.guestEmail')}
               </label>
               <input
                 type="email"
@@ -632,26 +634,26 @@ export function MeetingsPage({
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Location / Video Link
+                {t('me.location')}
               </label>
               <input
                 type="text"
                 value={locationOrLink}
                 onChange={(e) => setLocationOrLink(e.target.value)}
-                placeholder="Google Meet / Zoom / Cairo HQ Room B"
+                placeholder={t('me.phLoc')}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
               />
             </div>
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Agenda / Notes
+                {t('me.agenda')}
               </label>
               <input
                 type="text"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Key topics, stakeholders, and preparation notes"
+                placeholder={t('me.phAgenda')}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
               />
             </div>
@@ -661,7 +663,7 @@ export function MeetingsPage({
             <div className="rounded-lg border border-amber-200 bg-amber-50/70 p-4 space-y-2.5 text-xs">
               <div className="flex items-center gap-2 font-semibold text-amber-900">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
-                Scheduling Conflict Detected
+                {t('me.conflict')}
               </div>
               <ul className="space-y-1 text-amber-800">
                 {conflictInfo.conflictingMeetings.map((c) => (
@@ -673,7 +675,7 @@ export function MeetingsPage({
               {conflictInfo.suggestedSlots.length > 0 && (
                 <div className="pt-1">
                   <p className="font-medium text-amber-900 mb-1.5">
-                    Conflict-free suggested slots:
+                    {t('me.conflictSlots')}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {conflictInfo.suggestedSlots.map((slot) => (
@@ -711,7 +713,7 @@ export function MeetingsPage({
                   onChange={(e) => setSendEmailInvite(e.target.checked)}
                   className="h-4 w-4 rounded border-slate-300 text-blue-600"
                 />
-                Send Gmail .ics Calendar Invite to participants
+                {t('me.sendInvite')}
               </label>
             ) : (
               <span className="text-xs text-slate-500">
@@ -725,7 +727,7 @@ export function MeetingsPage({
                 onClick={() => void handleCheckAvailability()}
                 className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
-                Check Availability
+                {t('me.checkAvail')}
               </button>
               <button
                 type="submit"
@@ -733,7 +735,7 @@ export function MeetingsPage({
                 className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60"
               >
                 <Plus className="h-4 w-4" />
-                {savingMeeting ? 'Scheduling...' : 'Schedule Meeting'}
+                {savingMeeting ? t('me.scheduling') : t('me.scheduleMeeting')}
               </button>
             </div>
           </div>
@@ -746,10 +748,10 @@ export function MeetingsPage({
           <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
             {(
               [
-                { id: 'upcoming', label: `Upcoming (${upcomingMeetings.length})` },
-                { id: 'history', label: `History (${historyMeetings.length})` },
+                { id: 'upcoming', label: `${t('me.upcoming')} (${upcomingMeetings.length})` },
+                { id: 'history', label: `${t('me.history')} (${historyMeetings.length})` },
                 ...(isManagerOrAdmin
-                  ? [{ id: 'email-queue' as const, label: `Email Queue (${emailQueue.length})` }]
+                  ? [{ id: 'email-queue' as const, label: `${t('me.emailQueue')} (${emailQueue.length})` }]
                   : []),
               ] as const
             ).map((t) => (
@@ -875,7 +877,7 @@ export function MeetingsPage({
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                          Record Outcome
+                          {t('me.recordOutcome')}
                         </button>
                         <button
                           type="button"
@@ -883,7 +885,7 @@ export function MeetingsPage({
                           className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
                         >
                           <XCircle className="h-3.5 w-3.5" />
-                          Cancel
+                          {t('me.cancel')}
                         </button>
                       </div>
                     )}
@@ -895,7 +897,7 @@ export function MeetingsPage({
         ) : emailQueue.length === 0 ? (
           <div className="p-8">
             <EmptyState
-              title="No queued calendar emails yet"
+              title={t('me.noQueued')}
               description="Email invite, update, and cancellation delivery records appear here with idempotent retry tracking."
             />
           </div>
@@ -904,11 +906,11 @@ export function MeetingsPage({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50 text-[11px] font-semibold text-slate-500">
-                  <th className="py-2.5 pl-5 pr-3">Subject</th>
-                  <th className="py-2.5 px-3">Recipients</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3 text-right">Attempts</th>
-                  <th className="py-2.5 pl-3 pr-5 text-right">Action</th>
+                  <th className="py-2.5 pl-5 pr-3">{t('me.subject')}</th>
+                  <th className="py-2.5 px-3">{t('me.recipients')}</th>
+                  <th className="py-2.5 px-3">{t('me.status')}</th>
+                  <th className="py-2.5 px-3 text-right">{t('me.attempts')}</th>
+                  <th className="py-2.5 pl-3 pr-5 text-right">{t('me.action')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -933,7 +935,7 @@ export function MeetingsPage({
                           className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-50"
                         >
                           <Send className="h-3 w-3" />
-                          Retry
+                          {t('me.retry')}
                         </button>
                       )}
                     </td>
@@ -954,7 +956,7 @@ export function MeetingsPage({
         <form onSubmit={handleRecordOutcome} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Attendance Status
+              {t('me.attendance')}
             </label>
             <select
               value={attendance}
@@ -963,21 +965,21 @@ export function MeetingsPage({
               }
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
             >
-              <option value="attended">Attended</option>
-              <option value="partial">Partial Attendance</option>
-              <option value="no_show">No-Show</option>
+              <option value="attended">{t('me.attended')}</option>
+              <option value="partial">{t('me.partial')}</option>
+              <option value="no_show">{t('me.noshow')}</option>
             </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1">
-              Meeting Summary
+              {t('me.summary')}
             </label>
             <textarea
               required
               rows={3}
               value={outcomeSummary}
               onChange={(e) => setOutcomeSummary(e.target.value)}
-              placeholder="Key buyer pain points, qualification outcome, budget confirmed..."
+              placeholder={t('me.phSummary')}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
           </div>
@@ -1020,7 +1022,7 @@ export function MeetingsPage({
               onClick={() => setOutcomeTarget(null)}
               className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700"
             >
-              Close
+              {t('me.close')}
             </button>
             <button
               type="submit"
@@ -1048,7 +1050,7 @@ export function MeetingsPage({
               type="text"
               value={cancelReason}
               onChange={(e) => setCancelReason(e.target.value)}
-              placeholder="Requested reschedule by customer"
+              placeholder={t('me.phReschedule')}
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
             />
           </div>
@@ -1060,7 +1062,7 @@ export function MeetingsPage({
                 onChange={(e) => setSendCancelEmail(e.target.checked)}
                 className="h-4 w-4 rounded border-slate-300 text-blue-600"
               />
-              Send Gmail .ics Cancellation notice to participants
+              {t('me.sendCancel')}
             </label>
           )}
           <div className="flex justify-end gap-2 pt-2">
@@ -1069,7 +1071,7 @@ export function MeetingsPage({
               onClick={() => setCancelTarget(null)}
               className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-slate-700"
             >
-              Keep Meeting
+              {t('me.keep')}
             </button>
             <button
               type="submit"

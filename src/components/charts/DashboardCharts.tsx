@@ -1,3 +1,4 @@
+import { useI18n } from '../../i18n';
 import { useState } from 'react';
 import type { MonthlyPerformancePoint, WorkspaceSettings } from '../../types/crm';
 import { formatCurrency } from '../../utils/formatters';
@@ -7,6 +8,7 @@ interface LeadsGrowthChartProps {
 }
 
 export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
+  const { t } = useI18n();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const width = 560;
@@ -46,17 +48,17 @@ export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
         <div className="flex items-center gap-4 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
-            New Leads
+            {t('chart.newLeads')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-slate-800" />
-            Qualified Leads
+            {t('chart.qualifiedLeads')}
           </span>
         </div>
         {activePoint && (
           <div className="font-mono text-xs text-slate-600 tabular-nums">
-            {activePoint.month}: <span className="font-semibold text-slate-900">{activePoint.newLeads}</span> new ·{' '}
-            <span className="font-semibold text-slate-900">{activePoint.qualifiedLeads}</span> qualified
+            {activePoint.month}: <span className="font-semibold text-slate-900">{activePoint.newLeads}</span> {t('chart.newShort')} ·{' '}
+            <span className="font-semibold text-slate-900">{activePoint.qualifiedLeads}</span> {t('chart.qualifiedShort')}
           </div>
         )}
       </div>
@@ -191,6 +193,7 @@ export function SalesPerformanceChart({
   data,
   currency,
 }: SalesPerformanceChartProps) {
+  const { t } = useI18n();
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const width = 560;
@@ -226,11 +229,11 @@ export function SalesPerformanceChart({
         <div className="flex items-center gap-4 text-xs text-slate-600">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
-            Won Lead Budget (Est.)
+            {t('chart.wonBudget')}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-slate-300" />
-            Avg. Budget Baseline
+            {t('chart.avgBaseline')}
           </span>
         </div>
         {activePoint && (

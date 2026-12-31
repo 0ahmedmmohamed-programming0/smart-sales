@@ -45,6 +45,7 @@ export interface ScoreFactor {
   detailI18nParams?: Record<string, string | number>;
   detailExtraI18nKey?: string;
   detailExtraI18nParams?: Record<string, string | number>;
+  detailItemsI18n?: Array<{ i18nKey: string; i18nParams?: Record<string, string | number> }>;
 }
 
 export interface FollowUpHealth {
@@ -86,6 +87,7 @@ export interface LeadIntelligence {
   nextBestAction: NextBestAction;
   needsManagerIntervention: boolean;
   interventionReasons: string[];
+  interventionReasonItems?: Array<{ i18nKey: string; i18nParams?: Record<string, string | number> }>;
   salesPriorityRank: number;
 }
 

@@ -33,7 +33,7 @@ export function computeMonthlyPerformance(
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
     buckets.set(key, {
-      label: MONTH_NAMES[d.getMonth()],
+      label: monthLabelFor(d.getMonth()),
       newLeads: 0,
       qualifiedLeads: 0,
       revenue: 0,
@@ -73,4 +73,11 @@ export function computeMonthlyPerformance(
     revenue: b.revenue,
     target: avgRevenue,
   }));
+}
+
+const MONTH_NAMES_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+function monthLabelFor(index: number): string {
+  const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  return (isRtl ? MONTH_NAMES_AR : MONTH_NAMES)[index] ?? '';
 }

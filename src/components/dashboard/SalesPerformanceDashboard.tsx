@@ -107,7 +107,7 @@ export function SalesPerformanceDashboard({
             </p>
           </div>
           <span className="text-[11px] font-medium text-slate-500">
-            {scope === 'company' ? 'Company Scope' : 'Personal Scope'} · Live Firestore Data
+            {scope === 'company' ? t('d2.companyScope') : t('d2.personalScope')} · {t('d2.liveData')}
           </span>
         </div>
 
@@ -424,7 +424,7 @@ export function SalesPerformanceDashboard({
             </button>
           </div>
 
-          <div className="overflow-x-auto flex-1">
+          <div className="hidden md:block overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
@@ -477,6 +477,56 @@ export function SalesPerformanceDashboard({
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div className="divide-y divide-slate-100 md:hidden">
+            {leadSources.sources.map((src) => {
+              const verdictColor =
+                src.qualityVerdict === 'Strong Performer'
+                  ? 'text-emerald-700'
+                  : src.qualityVerdict === 'High Volume / Low Conversion'
+                    ? 'text-rose-700'
+                    : src.qualityVerdict === 'Developing'
+                      ? 'text-amber-700'
+                      : 'text-slate-400';
+              return (
+                <div key={t(('source.' + src.source) as never)} className="px-4 py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-slate-900">
+                        {t(('source.' + src.source) as never)}
+                      </p>
+                      <p className="font-mono text-[11px] text-slate-500 tabular-nums">
+                        {t('perf.wonEst', { amount: formatCurrency(src.estimatedWonBudget, currency, true) })}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 text-[11px] font-medium ${verdictColor}`}>
+                      {t(('verdict.' + src.qualityVerdict) as never)}
+                    </span>
+                  </div>
+                  <dl className="mt-2 grid grid-cols-4 gap-2 text-[11px]">
+                    <div>
+                      <dt className="text-slate-500">{t('perf.th.leads')}</dt>
+                      <dd className="font-mono font-semibold text-slate-900 tabular-nums">{src.totalLeads}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">{t('perf.th.qual')}</dt>
+                      <dd className="font-mono font-semibold text-slate-900 tabular-nums">{src.qualifiedLeads}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">{t('perf.wonLost')}</dt>
+                      <dd className="whitespace-nowrap font-mono font-semibold text-slate-900 tabular-nums">
+                        {src.wonLeads} / {src.lostLeads}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-slate-500">{t('perf.th.conv')}</dt>
+                      <dd className="font-mono font-semibold text-slate-900 tabular-nums">{src.conversionRate !== null ? `${src.conversionRate}%` : '—'}</dd>
+                    </div>
+                  </dl>
+                </div>
+              );
+            })}
           </div>
 
           <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-3 text-[11px] text-slate-500 flex items-center gap-2">

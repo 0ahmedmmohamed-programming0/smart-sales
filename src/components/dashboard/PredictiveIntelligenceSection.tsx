@@ -168,7 +168,7 @@ export function PredictiveIntelligenceSection({
           <p className="text-xs text-slate-500">
             {t('pi.sub')} ·{' '}
             <span className={`font-semibold ${SUFFICIENCY_TEXT_CLASS[modelMetadata.sufficiency]}`}>
-              {modelMetadata.sufficiency}
+              {modelMetadata.sufficiency === 'Insufficient Data' ? t('pi.insufficientData') : modelMetadata.sufficiency}
             </span>
           </p>
         </div>
@@ -208,8 +208,7 @@ export function PredictiveIntelligenceSection({
         <Info className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
         <p className="leading-relaxed">
           <strong className="font-semibold text-slate-800">{t('pi.scopeStrong')}</strong>{' '}
-          {modelMetadata.sufficiencyReason} Predictive conversion probabilities and risk indices are
-          computed independently from Phase 1 rule-based priority scores.
+          {modelMetadata.sufficiencyReason} {t('pi.independence')}
         </p>
       </div>
 
@@ -221,8 +220,8 @@ export function PredictiveIntelligenceSection({
             {diagnostics.closedLeadCount}
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-            {diagnostics.wonLeadCount} Won · {diagnostics.lostLeadCount} Lost ·{' '}
-            {diagnostics.historicalSpanDays}d span
+            {diagnostics.wonLeadCount} {t('pi.won')} · {diagnostics.lostLeadCount} {t('pi.lost')} ·{' '}
+            {diagnostics.historicalSpanDays} {t('pi.daysSpan')}
           </p>
         </div>
 
@@ -238,7 +237,7 @@ export function PredictiveIntelligenceSection({
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
             {validation.validationAvailable
               ? `${validation.trainSampleCount} train / ${validation.validationSampleCount} holdout`
-              : 'Insufficient chronological closed outcomes'}
+              : t('pi.insufficientChrono')}
           </p>
         </div>
 
@@ -279,7 +278,7 @@ export function PredictiveIntelligenceSection({
                 {t('pi.watchTitle')}
               </h3>
               <p className="text-[11px] text-slate-500">
-                Expand any row to inspect statistical evidence, data period, and recommended actions
+                {t('pi.expandHint')}
               </p>
             </div>
             <button
@@ -293,7 +292,8 @@ export function PredictiveIntelligenceSection({
           {activeConversionList.length === 0 ? (
             <div className="px-5 py-10 text-center text-xs text-slate-500">{t('pi.noActiveLeads')}</div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
@@ -411,6 +411,37 @@ export function PredictiveIntelligenceSection({
                 </tbody>
               </table>
             </div>
+
+            <div className="divide-y divide-slate-100 md:hidden">
+              {activeConversionList.map((conv) => {
+                const lead = leadsById.get(conv.leadId);
+                if (!lead) return null;
+                return (
+                  <button
+                    key={lead.id}
+                    type="button"
+                    onClick={() => onSelectLead(lead)}
+                    className="block w-full px-4 py-3 text-start transition-colors active:bg-slate-50"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">{lead.fullName}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {lead.status} · {lead.source} ·{' '}
+                          <span className="font-mono tabular-nums">
+                            {formatCurrency(lead.budget, currency)}
+                          </span>
+                        </p>
+                      </div>
+                      <span className="shrink-0 font-mono text-sm font-bold text-slate-900 tabular-nums">
+                        {conv.predictedProbabilityPercent !== null ? `${conv.predictedProbabilityPercent}%` : '—'}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+            </>
           )}
         </div>
       )}

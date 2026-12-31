@@ -104,6 +104,7 @@ function approvalStatusLabel(status: PlatformApprovalStatus): {
   return { label: 'Disabled Globally', textClass: 'text-rose-700' };
 }
 
+import { useI18n } from '../i18n';
 export function MarketplacePage({
   companyId,
   companyName,
@@ -119,6 +120,30 @@ export function MarketplacePage({
   onUninstallExtension,
   onUpdatePlatformGovernance,
 }: MarketplacePageProps) {
+  const { t } = useI18n();
+  const extAr: Record<string, { name: string; tagline: string }> = {
+    ext_exec_deal_brief: { name: 'بريفينج الصفقة والمخاطر التنفيذي', tagline: 'قارن سكور الأولويات بقوة توقع التحويل ومخاطر الفقدان.' },
+    ext_sla_guardian: { name: 'حارس الـSLA وإيقاع المتابعة', tagline: 'تابع فجوات التواصل مقابل الـSLA وابدأ متابعة استرداد بضغطة.' },
+    ext_industry_b2b_saas: { name: 'حزمة فئات ومراحل صفقات B2B SaaS', tagline: 'قسّم صحة الـpipeline على فئات الميزانية: صغيرة ومتوسطة ومؤسسات.' },
+    ext_automation_digest: { name: 'مراقب اختناقات الـpipeline والتحويل', tagline: 'شخّص نقاط التسريب بين المراحل واختناقات المتابعة في الفانل.' },
+    ext_sheets_sync_companion: { name: 'رفيق مزامنة Google Sheets', tagline: 'اعرض تغطية مزامنة Google Sheets ومصدرها جوه النظرة العامة.' },
+    ext_whatsapp_cloud: { name: 'محوّل WhatsApp Business Cloud', tagline: 'رسائل WhatsApp في الاتجاهين وتنبيهات قوالب متزامنة مع تاريخ العميل.' },
+    ext_call_intelligence: { name: 'تحليل مكالمات المبيعات والتفريغ', tagline: 'حلّل مكالمات الاستكشاف المسجّلة: الاعتراضات والخطوات الجاية ونسب الكلام.' },
+    ext_company_enrichment: { name: 'موصّل إثراء الشركات والعملاء', tagline: 'إثراء بيانات الشركات بعدد الموظفين والقطاع ومرحلة التمويل.' },
+  };
+  const catAr: Record<string, string> = {
+    sales_intelligence: 'ذكاء المبيعات',
+    productivity_tools: 'أدوات إنتاجية',
+    industry_extensions: 'إضافات قطاعية',
+    automation_packages: 'حزم أتمتة',
+    crm_extensions: 'إضافات CRM',
+    communication_integrations: 'تكاملات تواصل',
+    custom_business_tools: 'أدوات أعمال مخصصة',
+  };
+  const isAr = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  const extName = (mm: { id: string; name: string }) => (isAr ? (extAr[mm.id]?.name ?? mm.name) : mm.name);
+  const extTag = (mm: { id: string; tagline: string }) => (isAr ? (extAr[mm.id]?.tagline ?? mm.tagline) : mm.tagline);
+  const extCat = (c: string) => (isAr ? (catAr[c] ?? c) : ((EXTENSION_CATEGORY_LABELS as Record<string, string>)[c] ?? c));
   const isCompanyManager = canManageCompanyExtensions(currentUserRole);
   const isPlatformAdmin = canManagePlatformMarketplace(currentUserRole);
 
@@ -357,16 +382,14 @@ export function MarketplacePage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-sm text-slate-600">
-            Discover, install, and govern capability-scoped extensions for{' '}
+            {t('mp.subtitle')}{' '}
             <strong className="font-semibold text-slate-900">
               {companyName}
             </strong>
             .
           </p>
           <p className="text-xs text-slate-500">
-            Platform v{SMART_SALES_PLATFORM_VERSION} · SDK v
-            {EXTENSION_SDK_VERSION} · Execution Mode: Controlled Client SDK
-            Adapter
+            {t('mp.platformPrefix')}{SMART_SALES_PLATFORM_VERSION}{t('mp.sdkLabel')}{EXTENSION_SDK_VERSION}{t('mp.execMode')}
           </p>
         </div>
 
@@ -382,7 +405,7 @@ export function MarketplacePage({
             }`}
           >
             <Store className="h-3.5 w-3.5" />
-            Discover ({catalogExtensions.length})
+            {t('mp.tabDiscover')} ({catalogExtensions.length})
           </button>
 
           <button
@@ -395,7 +418,7 @@ export function MarketplacePage({
             }`}
           >
             <Blocks className="h-3.5 w-3.5" />
-            Installed ({installedExtensions.length})
+            {t('mp.tabInstalled')} ({installedExtensions.length})
           </button>
 
           <button
@@ -408,7 +431,7 @@ export function MarketplacePage({
             }`}
           >
             <Code2 className="h-3.5 w-3.5" />
-            Developer SDK
+            {t('mp.devSdk')}
           </button>
 
           {isPlatformAdmin && (
@@ -433,13 +456,9 @@ export function MarketplacePage({
         <Info className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
         <p className="leading-relaxed">
           <strong className="font-semibold text-slate-900">
-            Workspace Persistence &amp; Runtime Scope:
+            {t('mp.persistTitle')}
           </strong>{' '}
-          Installations, config, and marketplace audit logs are tenant-isolated
-          per company ({companyId}) in browser storage to preserve approved
-          Cloud Firestore rules without unapproved schema changes. External
-          messaging/telephony/enrichment adapters require backend endpoints and
-          remain disabled until provisioned.
+          {t('mp.persistBody1')} ({companyId}) {t('mp.persistBody2')}
         </p>
       </div>
 
@@ -467,7 +486,7 @@ export function MarketplacePage({
             onClick={() => setModalError(null)}
             className="text-rose-700 hover:text-rose-900 font-medium whitespace-nowrap"
           >
-            Dismiss
+            {t('mp.dismiss')}
           </button>
         </div>
       )}
@@ -483,15 +502,15 @@ export function MarketplacePage({
             collectionFilter === 'all' &&
             runtimeFilter === 'all' && (
               <section
-                aria-label="Featured extensions"
+                aria-label={t('mp.featuredAria')}
                 className="space-y-3"
               >
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-sm font-semibold text-slate-900">
-                    Featured Platform Extensions
+                    {t('mp.featuredTitle')}
                   </h2>
                   <span className="text-xs text-slate-500">
-                    Verified controlled SDK modules
+                    {t('mp.featuredSub')}
                   </span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -505,17 +524,17 @@ export function MarketplacePage({
                         <div className="space-y-2">
                           <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
                             <span>
-                              {EXTENSION_CATEGORY_LABELS[item.manifest.category]}
+                              {extCat(item.manifest.category)}
                             </span>
                             <span className="font-mono tabular-nums">
                               v{item.manifest.version}
                             </span>
                           </div>
                           <h3 className="font-display text-sm font-semibold text-slate-900">
-                            {item.manifest.name}
+                            {extName(item.manifest)}
                           </h3>
                           <p className="text-xs text-slate-600 leading-relaxed">
-                            {item.manifest.tagline}
+                            {extTag(item.manifest)}
                           </p>
                           <div className="flex items-center gap-1.5 pt-1 text-[11px] text-slate-500">
                             <span>{item.manifest.developer.name}</span>
@@ -533,15 +552,15 @@ export function MarketplacePage({
                             }
                             className="text-xs font-medium text-slate-700 hover:text-slate-900 whitespace-nowrap"
                           >
-                            Inspect Details
+                            {t('mp.inspect')}
                           </button>
 
                           {installed ? (
                             <span className="text-xs font-semibold text-emerald-700 whitespace-nowrap">
-                              Installed ·{' '}
+                              {t('mp.installed')} ·{' '}
                               {item.installation?.enabled
-                                ? 'Active'
-                                : 'Disabled'}
+                                ? t('mp.active')
+                                : t('mp.disabled')}
                             </span>
                           ) : isCompanyManager ? (
                             <button
@@ -553,11 +572,11 @@ export function MarketplacePage({
                               onClick={() => openInstallModal(item)}
                               className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-45 whitespace-nowrap"
                             >
-                              Install
+                              {t('mp.install')}
                             </button>
                           ) : (
                             <span className="text-[11px] text-slate-400">
-                              Manager required
+                              {t('mp.managerRequired')}
                             </span>
                           )}
                         </div>
@@ -576,15 +595,15 @@ export function MarketplacePage({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search extensions by capability, category, or developer..."
-                aria-label="Search marketplace extensions"
+                placeholder={t('mp.searchPlaceholder')}
+                aria-label={t('mp.searchAria')}
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
               />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <select
-                aria-label="Filter by collection"
+                aria-label={t('mp.filterCollection')}
                 value={collectionFilter}
                 onChange={(e) =>
                   setCollectionFilter(
@@ -597,14 +616,14 @@ export function MarketplacePage({
                 }
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
               >
-                <option value="all">All Collections</option>
-                <option value="featured">Featured</option>
-                <option value="recent">Recently Added</option>
+                <option value="all">{t('mp.allCollections')}</option>
+                <option value="featured">{t('mp.featuredOnly')}</option>
+                <option value="recent">{t('mp.recentlyAdded')}</option>
                 <option value="installed">Installed in Workspace</option>
               </select>
 
               <select
-                aria-label="Filter by category"
+                aria-label={t('mp.filterCategory')}
                 value={categoryFilter}
                 onChange={(e) =>
                   setCategoryFilter(
@@ -613,7 +632,7 @@ export function MarketplacePage({
                 }
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
               >
-                <option value="all">All Categories</option>
+                <option value="all">{t('mp.allCategories')}</option>
                 {Object.entries(EXTENSION_CATEGORY_LABELS).map(
                   ([key, label]) => (
                     <option key={key} value={key}>
@@ -624,7 +643,7 @@ export function MarketplacePage({
               </select>
 
               <select
-                aria-label="Filter by runtime type"
+                aria-label={t('mp.filterRuntime')}
                 value={runtimeFilter}
                 onChange={(e) =>
                   setRuntimeFilter(
@@ -636,12 +655,12 @@ export function MarketplacePage({
                 }
                 className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
               >
-                <option value="all">All Runtime Types</option>
+                <option value="all">{t('mp.allRuntime')}</option>
                 <option value="controlled_internal_module">
-                  Live Controlled SDK
+                  {t('mp.liveSdk')}
                 </option>
                 <option value="external_adapter_manifest">
-                  Requires Server Backend
+                  {t('mp.requiresBackend')}
                 </option>
               </select>
             </div>
@@ -650,7 +669,7 @@ export function MarketplacePage({
           {/* Catalog Grid */}
           {filteredCatalog.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-10 text-center text-xs text-slate-500">
-              No marketplace extensions match your active filters.
+              {t('mp.noMatch')}
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -672,7 +691,7 @@ export function MarketplacePage({
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                         <span className="font-medium text-slate-500">
-                          {EXTENSION_CATEGORY_LABELS[manifest.category]} ·{' '}
+                          {extCat(manifest.category)} ·{' '}
                           {manifest.extensionPoints
                             .map((pt) => EXTENSION_POINT_LABELS[pt])
                             .join(', ')}
@@ -680,22 +699,22 @@ export function MarketplacePage({
                         <span
                           className={`font-semibold ${statusMeta.textClass}`}
                         >
-                          {statusMeta.label}
+                          {statusMeta.label === 'Platform Approved' ? t('mp.platformApproved') : statusMeta.label}
                         </span>
                       </div>
 
                       <div>
                         <h3 className="font-display text-base font-semibold text-slate-900">
-                          {manifest.name}
+                          {extName(manifest)}
                         </h3>
                         <p className="mt-1 text-xs text-slate-600 leading-relaxed">
-                          {manifest.tagline}
+                          {extTag(manifest)}
                         </p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
                         <span className="inline-flex items-center gap-1">
-                          Developer:{' '}
+                          {t('mp.developer')}{' '}
                           <strong className="font-medium text-slate-800">
                             {manifest.developer.name}
                           </strong>
@@ -707,7 +726,7 @@ export function MarketplacePage({
                           v{manifest.version}
                         </span>
                         <span>
-                          Min Smart Sales: v
+                          {t('mp.minVersion')} 
                           {manifest.supportedPlatformRange.minVersion}
                         </span>
                       </div>
@@ -734,7 +753,7 @@ export function MarketplacePage({
                         onClick={() => setDetailExtensionId(manifest.id)}
                         className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
                       >
-                        View Details &amp; Permissions
+                        {t('mp.viewDetails')}
                       </button>
 
                       <div className="flex items-center gap-2">
@@ -747,7 +766,7 @@ export function MarketplacePage({
                                   : 'text-slate-500'
                               }`}
                             >
-                              {installation.enabled ? 'Active' : 'Disabled'} (v
+                              {installation.enabled ? t('mp.active') : t('mp.disabled')} (v
                               {installation.installedVersion})
                             </span>
                             {isCompanyManager && (
@@ -774,11 +793,11 @@ export function MarketplacePage({
                             onClick={() => openInstallModal(item)}
                             className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-45 whitespace-nowrap"
                           >
-                            Install Extension
+                            {t('mp.installExtension')}
                           </button>
                         ) : (
                           <span className="text-[11px] text-slate-400">
-                            View-only for Rep
+                            {t('mp.viewOnlyRep')}
                           </span>
                         )}
                       </div>
@@ -812,14 +831,14 @@ export function MarketplacePage({
                 onClick={() => setActiveTab('discover')}
                 className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
               >
-                Browse Catalog
+                {t('mp.browseCatalog')}
               </button>
             </div>
 
             {installedExtensions.length === 0 ? (
               <div className="px-6 py-12 text-center space-y-3">
                 <p className="text-sm font-medium text-slate-900">
-                  No extensions installed in this workspace yet
+                  {t('mp.noInstalled')}
                 </p>
                 <p className="text-xs text-slate-500">
                   Visit the Discover tab to inspect and install extensions for
@@ -830,7 +849,7 @@ export function MarketplacePage({
                   onClick={() => setActiveTab('discover')}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
                 >
-                  Explore Marketplace
+                  {t('mp.explore')}
                 </button>
               </div>
             ) : (
@@ -849,7 +868,7 @@ export function MarketplacePage({
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
                             <h3 className="font-display text-sm font-semibold text-slate-900">
-                              {item.manifest.name}
+                              {extName(item.manifest)}
                             </h3>
                             <span className="font-mono text-xs text-slate-500 tabular-nums">
                               v{inst.installedVersion}
@@ -868,11 +887,11 @@ export function MarketplacePage({
                                 ? `Blocked (${item.governance.approvalStatus})`
                                 : inst.enabled
                                   ? 'Enabled'
-                                  : 'Disabled'}
+                                  : t('mp.disabled')}
                             </span>
                           </div>
                           <p className="text-xs text-slate-600">
-                            {item.manifest.tagline}
+                            {extTag(item.manifest)}
                           </p>
                           <p className="text-[11px] text-slate-500">
                             Installed by {inst.installedByName} on{' '}
@@ -902,7 +921,7 @@ export function MarketplacePage({
                                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
                               >
                                 <Settings2 className="h-3.5 w-3.5" />
-                                Configure
+                                {t('mp.configure')}
                               </button>
                             )}
 
@@ -912,7 +931,7 @@ export function MarketplacePage({
                               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
                             >
                               <KeyRound className="h-3.5 w-3.5" />
-                              Permissions
+                              {t('mp.permissions')}
                             </button>
 
                             {uninstallConfirmId === item.manifest.id ? (
@@ -924,7 +943,7 @@ export function MarketplacePage({
                                   }
                                   className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700 whitespace-nowrap"
                                 >
-                                  Confirm Uninstall
+                                  {t('mp.confirmUninstall')}
                                 </button>
                                 <button
                                   type="button"
@@ -943,7 +962,7 @@ export function MarketplacePage({
                                 className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 whitespace-nowrap"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
-                                Uninstall
+                                {t('mp.uninstall')}
                               </button>
                             )}
                           </div>
@@ -1008,7 +1027,7 @@ export function MarketplacePage({
             </div>
             {companyAuditLogs.length === 0 ? (
               <p className="px-5 py-8 text-center text-xs text-slate-500">
-                No workspace extension audit events recorded yet.
+                {t('mp.noAudit')}
               </p>
             ) : (
               <div className="divide-y divide-slate-100">
@@ -1191,7 +1210,7 @@ export function MarketplacePage({
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-display text-sm font-semibold text-slate-900">
-                            {manifest.name}
+                            {extName(manifest)}
                           </h3>
                           <span className="font-mono text-[11px] text-slate-500">
                             {manifest.id}
@@ -1199,11 +1218,11 @@ export function MarketplacePage({
                           <span
                             className={`text-xs font-semibold ${statusMeta.textClass}`}
                           >
-                            · {statusMeta.label}
+                            · {statusMeta.label === 'Platform Approved' ? t('mp.platformApproved') : statusMeta.label}
                           </span>
                         </div>
                         <p className="text-xs text-slate-500">
-                          Developer: {manifest.developer.name} (
+                          {t('mp.developer')} {manifest.developer.name} (
                           {manifest.developer.verified
                             ? 'Verified'
                             : 'Unverified'}
@@ -1223,7 +1242,7 @@ export function MarketplacePage({
                           }
                           className="rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 whitespace-nowrap"
                         >
-                          Approve
+                          {t('mp.approve')}
                         </button>
                         <button
                           type="button"
@@ -1236,7 +1255,7 @@ export function MarketplacePage({
                           }
                           className="rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 whitespace-nowrap"
                         >
-                          Disable Globally
+                          {t('mp.disableGlobally')}
                         </button>
                         <button
                           type="button"
@@ -1280,7 +1299,7 @@ export function MarketplacePage({
                             [manifest.id]: e.target.value,
                           }))
                         }
-                        aria-label={`Platform review note for ${manifest.name}`}
+                        aria-label={`Platform review note for ${extName(manifest)}`}
                         placeholder="Platform governance review note..."
                         className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
                       />
@@ -1294,7 +1313,7 @@ export function MarketplacePage({
                         }
                         className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
                       >
-                        Save Note
+                        {t('mp.saveNote')}
                       </button>
                     </div>
                   </div>
@@ -1311,7 +1330,7 @@ export function MarketplacePage({
             </div>
             {platformAuditLogs.length === 0 ? (
               <p className="px-5 py-8 text-center text-xs text-slate-500">
-                No platform-level governance events recorded yet.
+                {t('mp.noGov')}
               </p>
             ) : (
               <div className="divide-y divide-slate-100">
@@ -1395,7 +1414,7 @@ export function MarketplacePage({
               {detailEntry.manifest.previews.length > 0 && (
                 <div className="space-y-2">
                   <h3 className="font-semibold text-slate-900">
-                    Extension Surface Previews
+                    {t('mp.surface')}
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {detailEntry.manifest.previews.map((p) => (
@@ -1430,7 +1449,7 @@ export function MarketplacePage({
               {/* Required & Optional Permissions */}
               <div className="space-y-2">
                 <h3 className="font-semibold text-slate-900">
-                  Requested Permissions
+                  {t('mp.requestedPerms')}
                 </h3>
                 <div className="rounded-xl border border-slate-200 divide-y divide-slate-100">
                   {[
@@ -1468,7 +1487,7 @@ export function MarketplacePage({
               {detailEntry.manifest.backendDependency.requiresBackend && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-1.5 text-amber-900">
                   <p className="font-semibold">
-                    Missing Backend Infrastructure Dependencies
+                    {t('mp.missingDeps')}
                   </p>
                   <p>{detailEntry.manifest.backendDependency.summary}</p>
                   <ul className="list-disc pl-5 space-y-0.5">
@@ -1517,7 +1536,7 @@ export function MarketplacePage({
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-slate-900"
               >
-                Developer Docs
+                {t('mp.devDocs')}
                 <ExternalLink className="h-3 w-3" />
               </a>
 
@@ -1589,7 +1608,7 @@ export function MarketplacePage({
             <div className="p-6 space-y-4 text-xs">
               <div className="space-y-2">
                 <p className="font-semibold text-slate-900">
-                  Consent to Least-Privilege Scopes
+                  {t('mp.consent')}
                 </p>
                 <div className="space-y-2">
                   {[

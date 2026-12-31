@@ -730,7 +730,7 @@ export function evaluateLeadIntelligence(
     'Negotiation deal has no scheduled next follow-up': 'leadDetail.mom.negotiationNoFollowUp',
   };
   const riskReasonItems: { i18nKey: string; i18nParams?: Record<string, string | number> }[] = riskReasons
-    .map((r) => {
+    .map((r): { i18nKey: string; i18nParams?: Record<string, string | number> } => {
       if (RISK_FIXED[r]) return { i18nKey: RISK_FIXED[r] };
       const m1 = /^Follow-up overdue by (\d+) days?$/.exec(r);
       if (m1) return { i18nKey: 'leadDetail.mom.overdue', i18nParams: { d: Number(m1[1]) } };

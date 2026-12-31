@@ -314,7 +314,7 @@ export function OverviewPage({
               {intelligenceSummary.atRiskLeadsCount.toLocaleString('en-US')}
             </p>
             <p className="mt-1.5 text-xs text-slate-500">
-              Stale contact, unassigned, or overdue
+              {t('d2.staleRisk')}
             </p>
           </button>
 
@@ -323,7 +323,7 @@ export function OverviewPage({
             onClick={() => onNavigate('follow-ups')}
             className="p-5 text-left hover:bg-slate-50/80 transition-colors"
           >
-            <p className="text-xs font-medium text-slate-500">Overdue Follow-ups</p>
+            <p className="text-xs font-medium text-slate-500">{t('d2.overdueFollowUps')}</p>
             <p
               className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
                 intelligenceSummary.overdueFollowUpsCount > 0
@@ -334,8 +334,7 @@ export function OverviewPage({
               {intelligenceSummary.overdueFollowUpsCount.toLocaleString('en-US')}
             </p>
             <p className="mt-1.5 text-xs text-slate-500">
-              Across {intelligenceSummary.overdueFollowUpLeadsCount} active lead
-              {intelligenceSummary.overdueFollowUpLeadsCount === 1 ? '' : 's'}
+              {t('d2.acrossLeads', { count: intelligenceSummary.overdueFollowUpLeadsCount })}
             </p>
           </button>
 
@@ -347,7 +346,7 @@ export function OverviewPage({
             className="p-5 text-left hover:bg-slate-50/80 transition-colors"
           >
             <p className="text-xs font-medium text-slate-500">
-              Manager Intervention Needed
+              {t('d2.managerNeeded')}
             </p>
             <p
               className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
@@ -359,7 +358,7 @@ export function OverviewPage({
               {intelligenceSummary.managerInterventionCount.toLocaleString('en-US')}
             </p>
             <p className="mt-1.5 text-xs text-slate-500">
-              Unassigned, high-value at risk, or stalled 14d+
+              {t('d2.interventionHint')}
             </p>
           </button>
         </div>
@@ -403,10 +402,9 @@ export function OverviewPage({
             <Info className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
             <p>
               <strong className="font-semibold text-slate-800">
-                Historical Trend Availability:
+                {t('d2.historyAvail')}
               </strong>{' '}
               Current leads span {performanceReport.revenue.historicalMonthsCount} calendar month
-              {performanceReport.revenue.historicalMonthsCount === 1 ? '' : 's'}. Multi-month trend comparisons require records across 2 or more months.
             </p>
           </div>
         )}
@@ -427,7 +425,7 @@ export function OverviewPage({
                 onClick={() => onNavigate('analytics')}
                 className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
               >
-                Full Analytics
+                {t('d2.fullAnalytics')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -446,10 +444,10 @@ export function OverviewPage({
             <div className="mb-4 flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-base font-semibold text-slate-900">
-                  Won Budget Pacing (Est.)
+                  {t('d2.wonPacing')}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Estimated budgets on Won leads grouped by lead creation month
+                  {t('d2.wonPacingHint')}
                 </p>
               </div>
               <button
@@ -457,7 +455,7 @@ export function OverviewPage({
                 onClick={() => onNavigate('pipeline')}
                 className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
               >
-                Open Pipeline
+                {t('d2.openPipeline')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -480,16 +478,16 @@ export function OverviewPage({
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <div>
               <h2 className="font-display text-base font-semibold text-slate-900">
-                Recent Leads
+                {t('d2.recentLeads')}
               </h2>
-              <p className="text-xs text-slate-500">Latest opportunities added to Firestore</p>
+              <p className="text-xs text-slate-500">{t('d2.latestOpps')}</p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('leads')}
               className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
             >
-              View All Leads
+              {t('d2.viewAllLeads')}
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -498,9 +496,9 @@ export function OverviewPage({
             <TableLoadingSkeleton rows={4} />
           ) : recentLeads.length === 0 ? (
             <div className="px-6 py-12 text-center">
-              <p className="text-sm font-medium text-slate-900">No leads created yet</p>
+              <p className="text-sm font-medium text-slate-900">{t('d2.noLeadsYet')}</p>
               <p className="mt-1 text-xs text-slate-500">
-                Create your first lead to populate your sales dashboard and pipeline.
+                {t('d2.firstLeadHint')}
               </p>
               <button
                 type="button"
@@ -508,19 +506,20 @@ export function OverviewPage({
                 className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" />
-                Add First Lead
+                {t('d2.addFirstLead')}
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+              <>
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
-                    <th className="py-2.5 pl-5 pr-3">Customer</th>
-                    <th className="py-2.5 px-3 hidden sm:table-cell">Intelligence</th>
-                    <th className="py-2.5 px-3 hidden md:table-cell">Owner</th>
-                    <th className="py-2.5 px-3">Stage</th>
-                    <th className="py-2.5 pl-3 pr-5 text-right">Budget</th>
+                    <th className="py-2.5 pl-5 pr-3">{t('d2.customer')}</th>
+                    <th className="py-2.5 px-3 hidden sm:table-cell">{t('d2.intelligence')}</th>
+                    <th className="py-2.5 px-3 hidden md:table-cell">{t('d2.owner')}</th>
+                    <th className="py-2.5 px-3">{t('d2.stage')}</th>
+                    <th className="py-2.5 pl-3 pr-5 text-right">{t('d2.budget')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
@@ -580,6 +579,28 @@ export function OverviewPage({
                 </tbody>
               </table>
             </div>
+              <div className="md:hidden divide-y divide-slate-100">
+                {recentLeads.map((lead) => {
+                  const intel = intelligenceMap.get(lead.id);
+                  const statusMeta = LEAD_STATUS_META[lead.status];
+                  return (
+                    <div key={lead.id} onClick={() => onSelectLead(lead)} className="p-3 space-y-1.5 cursor-pointer active:bg-slate-50">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-slate-900 truncate">{lead.fullName}</p>
+                        <p className="font-mono text-xs font-semibold text-slate-900 shrink-0">{formatCurrency(lead.budget, currency)}</p>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="text-slate-500 truncate">{lead.accountName || lead.email}</span>
+                        <span className={`font-semibold shrink-0 ${statusMeta.textClass}`}>{lead.status}</span>
+                      </div>
+                      {intel ? (
+                        <p className="text-[11px] text-slate-500">{t('leads.cardScoreTemp')}: <span className="font-mono font-semibold text-slate-700">{intel.score}</span></p>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+              </>
           )}
         </div>
 
@@ -588,7 +609,7 @@ export function OverviewPage({
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <div>
               <h2 className="font-display text-base font-semibold text-slate-900">
-                Upcoming Follow-ups
+                {t('d2.upcomingFollowUps')}
               </h2>
               <p className="text-xs text-slate-500">Scheduled calls, demos &amp; proposals</p>
             </div>
@@ -597,14 +618,14 @@ export function OverviewPage({
               onClick={() => onNavigate('follow-ups')}
               className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
             >
-              See Queue
+              {t('d2.seeQueue')}
             </button>
           </div>
 
           <div className="divide-y divide-slate-100 flex-1">
             {upcomingFollowUps.length === 0 ? (
               <div className="px-5 py-10 text-center text-xs text-slate-500">
-                No pending follow-ups scheduled.
+                {t('d2.noFollowUps')}
               </div>
             ) : (
               upcomingFollowUps.map((item) => (
@@ -659,15 +680,15 @@ export function OverviewPage({
         <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="border-b border-slate-200 px-5 py-4">
             <h2 className="font-display text-base font-semibold text-slate-900">
-              Recent Activity Timeline
+              {t('d2.activityTimeline')}
             </h2>
             <p className="text-xs text-slate-500">
-              Latest logged calls, meetings, notes, and stage updates
+              {t('d2.activityHint')}
             </p>
           </div>
           {activities.length === 0 ? (
             <p className="px-5 py-10 text-center text-xs text-slate-500">
-              No activities recorded yet.
+              {t('d2.noActivities')}
             </p>
           ) : (
             <div className="divide-y divide-slate-100">

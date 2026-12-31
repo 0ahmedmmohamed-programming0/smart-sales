@@ -185,6 +185,39 @@ export function LeadDetailDrawer({
   };
   const nbaReasonOf = (n: { reason: string; i18nKey?: string; i18nParams?: Record<string, string | number> }) =>
     n.i18nKey ? t(n.i18nKey as never, withEnums(n.i18nParams)) : n.reason;
+  const PRED_MAP: Record<string, string> = {
+    'Insufficient Data': 'pred.insufficientData',
+    'Insufficient Historical Data': 'pred.insufficientHistory',
+    'Low Risk': 'pred.lowRisk',
+    'Moderate Risk': 'pred.moderateRisk',
+    'High Risk': 'pred.highRisk',
+    'Severe Risk': 'pred.severeRisk',
+    'Terminal Outcome Reached': 'pred.f.terminal',
+    'Insufficient Closed Historical Outcomes': 'pred.f.insufficientClosed',
+    'Unvalidated Company Base Rate': 'pred.f.unvalidatedBase',
+    'Severe Contact Inactivity': 'pred.f.severeInactivity',
+    'Extended Contact Gap': 'pred.f.extendedGap',
+    'Repeated Overdue Follow-Ups': 'pred.f.repeatedOverdue',
+    'Overdue Follow-Up Task': 'pred.f.overdueTask',
+    'Prolonged Stage Dwell Time': 'pred.f.stageDwell',
+    'Stalled Late-Stage Negotiation': 'pred.f.stalledNegotiation',
+    'Unassigned Ownership': 'pred.f.unassigned',
+    'No Scheduled Next Step': 'pred.f.noNextStep',
+    'Elevated Historical Source Loss Rate': 'pred.f.sourceLossRate',
+    'Consistent Outreach Cadence': 'pred.f.outreachCadence',
+    'No sales representative is currently assigned to execute outreach.': 'pred.d.unassigned',
+    'Active opportunity has no upcoming follow-up scheduled.': 'pred.d.noNextStep',
+  };
+  const predText = (value: string) => {
+    if (PRED_MAP[value]) return t(PRED_MAP[value] as never);
+    let m = /^(\d+) days since last customer interaction\.$/.exec(value);
+    if (m) return t('pred.d.daysSinceInteraction' as never, { d: m[1] });
+    m = /^Requires >= (\d+) closed outcomes with >= (\d+) Won and >= (\d+) Lost leads \(found (\d+) closed: (\d+) Won, (\d+) Lost\)\.$/.exec(value);
+    if (m) return t('pred.d.requiresClosed' as never, { n: m[1], won: m[2], lost: m[3], found: m[4], fw: m[5], fl: m[6] });
+    m = /^Observed (\d+) Won out of (\d+) closed leads \((\d+)% raw rate[^)]*\)\.$/.exec(value);
+    if (m) return t('pred.d.observedBase' as never, { won: m[1], closed: m[2], rate: m[3] });
+    return value;
+  };
   const activityOptions: { value: 'call' | 'meeting' | 'note'; label: string }[] = [
     { value: 'call', label: t('leadDetail.actCall') },
     { value: 'meeting', label: t('leadDetail.actMeeting') },
@@ -729,22 +762,22 @@ export function LeadDetailDrawer({
                       </span>
                       <span className="font-mono font-bold text-slate-900 tabular-nums">
                         {conversionPrediction.predictedProbabilityPercent !== null
-                          ? `${conversionPrediction.predictedProbabilityPercent}% · ${conversionPrediction.category}`
+                          ? `${conversionPrediction.predictedProbabilityPercent}% · ${predText(conversionPrediction.category)}`
                           : t('leads.insufficientHistory')}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
-                      {t('leadDetail.dataSupport')}: <strong className="text-slate-700">{conversionPrediction.confidenceLabel}</strong> · {t('pi.period')}{' '}
+                      {t('leadDetail.dataSupport')}: <strong className="text-slate-700">{predText(conversionPrediction.confidenceLabel)}</strong> · {t('pi.period')}{' '}
                       {conversionPrediction.dataPeriodUsed}
                     </p>
                     <p className="text-[11px] text-slate-600 leading-relaxed">
-                      {conversionPrediction.confidenceRationale}
+                      {predText(conversionPrediction.confidenceRationale)}
                     </p>
                     <ul className="space-y-1 text-[11px] text-slate-600">
                       {conversionPrediction.supportingFactors.map((factor) => (
                         <li key={factor.id}>
-                          <span className="font-medium text-slate-800">{factor.label}:</span>{' '}
-                          {factor.detail}
+                          <span className="font-medium text-slate-800">{predText(factor.label)}:</span>{' '}
+                          {predText(factor.detail)}
                         </li>
                       ))}
                     </ul>
@@ -766,7 +799,7 @@ export function LeadDetailDrawer({
                               : 'text-slate-900'
                         }`}
                       >
-                        {riskPrediction.riskScore}/100 · {riskPrediction.riskCategory}
+                        {riskPrediction.riskScore}/100 · {predText(riskPrediction.riskCategory)}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500">
@@ -775,13 +808,13 @@ export function LeadDetailDrawer({
                     <ul className="space-y-1 text-[11px] text-slate-600">
                       {riskPrediction.supportingFactors.map((factor) => (
                         <li key={factor.id}>
-                          <span className="font-medium text-slate-800">{factor.label}:</span>{' '}
-                          {factor.detail}
+                          <span className="font-medium text-slate-800">{predText(factor.label)}:</span>{' '}
+                          {predText(factor.detail)}
                         </li>
                       ))}
                     </ul>
                     <p className="text-[11px] font-medium text-blue-700">
-                      {t('leadDetail.recommendedIntervention')} {riskPrediction.recommendedIntervention}
+                      {t('leadDetail.recommendedIntervention')} {predText(riskPrediction.recommendedIntervention)}
                     </p>
                   </div>
                 )}

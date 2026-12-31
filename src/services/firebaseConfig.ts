@@ -6,7 +6,7 @@ import {
   Firestore,
   doc,
   getDocFromServer,
-  initializeFirestore,
+  getFirestore,
 } from 'firebase/firestore';
 
 export const INTENDED_FIREBASE_PROJECT_ID = 'smart-6caa7';
@@ -143,18 +143,9 @@ if (resolvedConfig) {
   setPersistence(firebaseAuth, browserLocalPersistence).catch(() => {
     // Fallback to default memory/session persistence if browser blocks IndexedDB
   });
-  const targetDatabaseId = normalizeDatabaseId(resolvedConfig.firestoreDatabaseId);
-  // Long-polling transport: the hosted environments we run behind (a dev proxy
-  // in front of the app) buffer the streaming WebChannel, so the default
-  // transport spends ~35s retrying before a read resolves. Long-polling uses
-  // ordinary request/response pairs and connects on the first try.
-  const firestoreSettings = {
-    experimentalForceLongPolling: true,
-    experimentalAutoDetectLongPolling: false,
-  } as unknown as Parameters<typeof initializeFirestore>[1];
   firestoreDb = targetDatabaseId
-    ? initializeFirestore(firebaseApp, firestoreSettings, targetDatabaseId)
-    : initializeFirestore(firebaseApp, firestoreSettings);
+    ? getFirestore(firebaseApp, targetDatabaseId)
+    : getFirestore(firebaseApp);
 }
 
 export const app = firebaseApp;

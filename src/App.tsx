@@ -8,6 +8,7 @@ import {
 } from './components/auth/AuthScreens';
 import { Sidebar } from './components/layout/Sidebar';
 import { PageTransition } from './components/ui/motion';
+import { AppBootSkeleton } from './components/layout/AppBootSkeleton';
 import { Topbar } from './components/layout/Topbar';
 import { LeadDetailDrawer } from './components/leads/LeadDetailDrawer';
 import type { DrawerActionIntent } from './components/leads/LeadDetailDrawer';
@@ -487,16 +488,10 @@ export default function App() {
   }
 
   if (!session.authReady || session.membershipLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas">
-        <div className="rounded-xl border border-hairline bg-surface px-6 py-5 text-center shadow-xs">
-          <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-hairline border-t-blue-600" />
-          <p className="mt-3 text-xs font-medium text-fg-muted">
-            Loading SmartSales AI workspace...
-          </p>
-        </div>
-      </div>
-    );
+    // The shell paints immediately: the person sees the product's shape and
+    // layout from the first frame instead of a spinner on an empty screen,
+    // and nothing shifts when the session and tenant resolve.
+    return <AppBootSkeleton />;
   }
 
   if (!session.user) {

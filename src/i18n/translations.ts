@@ -1171,7 +1171,7 @@ export const AR: Record<TranslationKey, string> = {
   'brief.pendingFollowUps': 'متابعات معلّقة',
   'brief.overdueTasks': 'مهام متأخرة',
   'brief.meetings48': 'اجتماعات (٤٨ ساعة)',
-  'brief.uncontacted': 'أولويات لسه محدش كلّمها',
+  'brief.uncontacted': 'أولويات مستنية رد',
   'brief.headline.attention': '{overdue} متابعة متأخرة و{meetings} اجتماع محتاجين انتباه النهاردة.',
   'brief.headline.summary': '{leads} عميل جديد النهاردة · {meetings} اجتماع جاي · {followUps} متابعة مفتوحة.',
   'brief.warn.overdue': '{count} متابعة متأخرة محتاجة إغلاق أو إعادة جدولة.',

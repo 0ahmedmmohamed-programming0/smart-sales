@@ -79,58 +79,44 @@ export function DailyBriefingPanel({
 
       {briefing ? (
         <div className="divide-y divide-slate-100">
-          {/* Today telemetry strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
-            <div className="px-5 py-3.5">
-              <p className="text-[11px] font-medium text-slate-500">{t('brief.newLeadsToday')}</p>
-              <p className="mt-1 font-display text-xl font-bold text-slate-900 tabular-nums">
-                {briefing.metrics.newLeadsToday}
-              </p>
-            </div>
-            <div className="px-5 py-3.5">
-              <p className="text-[11px] font-medium text-slate-500">{t('brief.activitiesToday')}</p>
-              <p className="mt-1 font-display text-xl font-bold text-slate-900 tabular-nums">
-                {briefing.metrics.activitiesToday}
-              </p>
-            </div>
-            <div className="px-5 py-3.5">
-              <p className="text-[11px] font-medium text-slate-500">{t('brief.pendingFollowUps')}</p>
-              <p className="mt-1 font-display text-xl font-bold text-slate-900 tabular-nums">
-                {briefing.metrics.pendingFollowUps}
-              </p>
-            </div>
-            <div className="px-5 py-3.5">
-              <p className="text-[11px] font-medium text-slate-500">{t('brief.overdueTasks')}</p>
-              <p
-                className={`mt-1 font-display text-xl font-bold tabular-nums ${
-                  briefing.metrics.overdueFollowUps > 0
-                    ? 'text-rose-700'
-                    : 'text-slate-900'
+          {/* Today telemetry tiles */}
+          <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
+            {[
+              { label: t('brief.newLeadsToday'), value: briefing.metrics.newLeadsToday, tone: 'neutral' },
+              { label: t('brief.activitiesToday'), value: briefing.metrics.activitiesToday, tone: 'neutral' },
+              { label: t('brief.pendingFollowUps'), value: briefing.metrics.pendingFollowUps, tone: 'neutral' },
+              { label: t('brief.overdueTasks'), value: briefing.metrics.overdueFollowUps, tone: briefing.metrics.overdueFollowUps > 0 ? 'danger' : 'neutral' },
+              { label: t('brief.meetings48'), value: briefing.metrics.upcomingMeetingsCount, tone: 'info' },
+              { label: t('brief.uncontacted'), value: briefing.metrics.uncontactedHighPriorityCount, tone: briefing.metrics.uncontactedHighPriorityCount > 0 ? 'warn' : 'neutral' },
+            ].map((tile) => (
+              <div
+                key={tile.label}
+                className={`rounded-xl border p-3 transition-colors ${
+                  tile.tone === 'danger'
+                    ? 'border-rose-200 bg-rose-50/70'
+                    : tile.tone === 'warn'
+                      ? 'border-amber-200 bg-amber-50/70'
+                      : tile.tone === 'info'
+                        ? 'border-blue-100 bg-blue-50/50'
+                        : 'border-slate-200 bg-white'
                 }`}
               >
-                {briefing.metrics.overdueFollowUps}
-              </p>
-            </div>
-            <div className="px-5 py-3.5">
-              <p className="text-[11px] font-medium text-slate-500">{t('brief.meetings48')}</p>
-              <p className="mt-1 font-display text-xl font-bold text-blue-700 tabular-nums">
-                {briefing.metrics.upcomingMeetingsCount}
-              </p>
-            </div>
-            <div className="px-5 py-3.5">
-              <p className="text-[11px] font-medium text-slate-500">
-                {t('brief.uncontacted')}
-              </p>
-              <p
-                className={`mt-1 font-display text-xl font-bold tabular-nums ${
-                  briefing.metrics.uncontactedHighPriorityCount > 0
-                    ? 'text-amber-700'
-                    : 'text-slate-900'
-                }`}
-              >
-                {briefing.metrics.uncontactedHighPriorityCount}
-              </p>
-            </div>
+                <p className="text-[11px] font-medium leading-tight text-slate-500">{tile.label}</p>
+                <p
+                  className={`mt-1.5 font-display text-2xl font-bold leading-none tabular-nums ${
+                    tile.tone === 'danger'
+                      ? 'text-rose-700'
+                      : tile.tone === 'warn'
+                        ? 'text-amber-700'
+                        : tile.tone === 'info'
+                          ? 'text-blue-700'
+                          : 'text-slate-900'
+                  }`}
+                >
+                  {tile.value}
+                </p>
+              </div>
+            ))}
           </div>
 
           {/* 3-column operational details */}

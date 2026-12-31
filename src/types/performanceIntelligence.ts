@@ -55,6 +55,8 @@ export interface PipelineStageMetric {
 export interface PipelineBottleneck {
   stage: LeadStatus;
   reason: string;
+  i18nKey?: string;
+  i18nParams?: Record<string, string | number>;
   leadCount: number;
   stuckCount: number;
 }
@@ -139,6 +141,8 @@ export interface ManagementInsight {
   supportingMetrics: string[];
   severity: InsightSeverity;
   category: InsightCategory;
+  i18nKey?: string;
+  i18nParams?: Record<string, string | number>;
 }
 
 export interface PerformanceSummaryMetrics {

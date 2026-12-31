@@ -48,6 +48,7 @@ import {
 } from '../utils/formatters';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState, TableLoadingSkeleton } from '../components/ui/DataState';
+import { useI18n } from '../i18n';
 
 const SOURCES: LeadSource[] = [
   'Inbound Web',
@@ -105,6 +106,43 @@ export function LeadsPage({
   onDeleteLead,
   onTriggerRecommendedAction,
 }: LeadsPageProps) {
+  const { t } = useI18n();
+  const riskLevel = (c: string) => (['Low Risk', 'Moderate Risk', 'High Risk'].indexOf(c) >= 0 ? t(('risk.' + c) as never) : c);
+  const ACTION_KEYS: Record<string, string> = { 'Assign Rep': 'action.assignRep', 'Log Call': 'action.logCall', 'Schedule Follow-up': 'action.scheduleFollowUp', 'Log Meeting': 'action.logMeeting', 'Edit Lead': 'action.editLead', 'Inspect Lead': 'action.inspectLead' };
+  const actionLabelOf = (l: string | null) => (l && ACTION_KEYS[l] ? t(ACTION_KEYS[l] as never) : (l || ''));
+  const ACT_TEXT: Record<string, string> = { 'No active sales action required': 'act.noAction', 'Assign a sales representative': 'act.assignRep', 'Follow up immediately': 'act.followUpNow', 'Call lead for initial discovery': 'act.initialCall', 'Schedule closing meeting or proposal review': 'act.scheduleClosing', 'Log proposal check-in or stakeholder meeting': 'act.logProposal', 'Send proposal update or advance closing terms': 'act.sendProposal', 'Follow up to re-engage prospect': 'act.reengage', 'Complete budget and qualification notes': 'act.completeBudget', 'Prepare for scheduled follow-up': 'act.prepareFollowUp', 'Create a follow-up for demo or proposal': 'act.createFollowUpDemo', 'Create a follow-up task': 'act.createFollowUpTask' };
+  const actionTextOf = (x: string) => (ACT_TEXT[x] ? t(ACT_TEXT[x] as never) : x);
+  const shortDate = (d: string | null | undefined) => {
+    if (!d) return '';
+    const dt = new Date(d);
+    if (isNaN(dt.getTime())) return '';
+    return dt.toLocaleDateString(document.documentElement.dir === 'rtl' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  const NBA_PRIO: Record<string, string> = { Critical: 'priority.Critical', High: 'priority.High', Medium: 'priority.Medium', Low: 'priority.Low', None: 'priority.None', Closed: 'priority.Closed' };
+  const nbaPriorityLabel = (x: string) => (NBA_PRIO[x] ? t(NBA_PRIO[x] as never) : x);
+  const nbaReason = (n: { reason: string; i18nKey?: string; i18nParams?: Record<string, string | number> }) => {
+    if (!n.i18nKey) return n.reason;
+    const pr: Record<string, string | number> = { ...(n.i18nParams || {}) };
+    if (typeof pr.stage === 'string') pr.stage = statusLabel(pr.stage);
+    return t(n.i18nKey as never, pr);
+  };
+  const TEMP_KEY: Record<string, string> = { 'Hot Lead': 'Hot', 'Warm Lead': 'Warm', 'Cold Lead': 'Cold', 'At Risk': 'Risk' };
+  const allStatusesLabel = t('leads.allStatuses');
+  const allSourcesLabel = t('leads.allSources');
+  const allRepsLabel = t('leads.allReps');
+  const stageLabel = (s: string) => t(('stage.' + s) as never);
+  const sourceLabel = (s: string) => t(('source.' + s) as never);
+  const statusLabel = (s: string) => t(('stage.' + s) as never);
+  const tempLabel = (x: string) => t(('leads.temp' + (TEMP_KEY[x] || 'Warm')) as never);
+  const priorityLabel = (x: string) => t(('priority.' + x) as never);
+  const healthLabelOf = (h: { status: string; label: string; overdueDays: number }, stage: string) => {
+    if (h.status === 'Closed') return t('health.closed', { stage });
+    if (h.status === 'Unscheduled') return t('health.noFollowUp');
+    if (h.status === 'Overdue') return t('health.overdue', { days: h.overdueDays });
+    if (h.label === 'Due Today') return t('health.dueToday');
+    if (h.label.indexOf('Due in') === 0) return t('health.dueIn', { days: h.label.replace(/[^0-9]/g, '') });
+    return t('health.onTrack');
+  };
   const [filters, setFilters] = useState<LeadFilterState>({
     search: '',
     status: 'All',
@@ -173,7 +211,7 @@ export function LeadsPage({
         const repName =
           teamMembers.find((m) => m.uid === lead.assignedTo)?.fullName.toLowerCase() ?? '';
         const haystack =
-          `${lead.fullName} ${lead.accountName} ${lead.email} ${lead.phone} ${lead.source} ${lead.interestedProduct} ${repName} ${intel?.temperature ?? ''} ${intel?.nextBestAction.action ?? ''}`.toLowerCase();
+          `${lead.fullName} ${lead.accountName} ${lead.email} ${lead.phone} ${sourceLabel(lead.source)} ${lead.interestedProduct} ${repName} ${intel?.temperature ?? ''} ${intel?.nextBestAction.action ?? ''}`.toLowerCase();
         if (!haystack.includes(effectiveSearch)) return false;
       }
       return true;
@@ -268,7 +306,7 @@ export function LeadsPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div
             role="group"
-            aria-label="Filter leads by temperature"
+            aria-label={t('leads.filterTemp')}
             className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1"
           >
             <button
@@ -280,7 +318,7 @@ export function LeadsPage({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              All ({temperatureCounts.All})
+              {t('leads.tempAll', { count: temperatureCounts.All })}
             </button>
             {TEMPERATURES.map((temp) => {
               const active = filters.temperature === temp;
@@ -296,7 +334,7 @@ export function LeadsPage({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  {temp} ({temperatureCounts[temp]})
+                  {t(('leads.temp' + TEMP_KEY[temp]) as never, { count: temperatureCounts[temp] })}
                 </button>
               );
             })}
@@ -320,12 +358,12 @@ export function LeadsPage({
                 }`}
               >
                 <ShieldAlert className="h-3.5 w-3.5" />
-                Manager Attention ({temperatureCounts.intervention})
+                {t('leads.managerAttention', { count: temperatureCounts.intervention })}
               </button>
             )}
 
             <select
-              aria-label="Sort leads"
+              aria-label={t('leads.sort')}
               value={`${sortField}:${sortDir}`}
               onChange={(e) => {
                 const [field, dir] = e.target.value.split(':') as [
@@ -337,12 +375,12 @@ export function LeadsPage({
               }}
               className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"
             >
-              <option value="salesPriority:desc">Sort: Sales Priority (Highest)</option>
-              <option value="score:desc">Sort: Score (High to Low)</option>
-              <option value="score:asc">Sort: Score (Low to High)</option>
-              <option value="budget:desc">Sort: Budget (High to Low)</option>
-              <option value="createdAt:desc">Sort: Newest First</option>
-              <option value="fullName:asc">Sort: Customer A–Z</option>
+              <option value="salesPriority:desc">{t('leads.sortPriority')}</option>
+              <option value="score:desc">{t('leads.sortScoreHigh')}</option>
+              <option value="score:asc">{t('leads.sortScoreLow')}</option>
+              <option value="budget:desc">{t('leads.sortBudget')}</option>
+              <option value="createdAt:desc">{t('leads.sortNewest')}</option>
+              <option value="fullName:asc">{t('leads.sortCustomer')}</option>
             </select>
           </div>
         </div>
@@ -358,52 +396,52 @@ export function LeadsPage({
               type="search"
               value={filters.search}
               onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-              placeholder="Filter leads by name, account, email, or action..."
-              aria-label="Filter leads table"
+              placeholder={t('leads.search')}
+              aria-label={t('leads.filterTable')}
               className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <select
-              aria-label="Filter by lead status"
+              aria-label={t('leads.filterStatus')}
               value={filters.status}
               onChange={(e) =>
                 setFilters((f) => ({ ...f, status: e.target.value as LeadStatus | 'All' }))
               }
               className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"
             >
-              <option value="All">All Statuses</option>
+              <option value="All">{allStatusesLabel}</option>
               {PIPELINE_STAGES.map((stage) => (
                 <option key={stage} value={stage}>
-                  {stage}
+                  {stageLabel(stage)}
                 </option>
               ))}
             </select>
 
             <select
-              aria-label="Filter by lead source"
+              aria-label={t('leads.filterSource')}
               value={filters.source}
               onChange={(e) =>
                 setFilters((f) => ({ ...f, source: e.target.value as LeadSource | 'All' }))
               }
               className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"
             >
-              <option value="All">All Sources</option>
+              <option value="All">{allSourcesLabel}</option>
               {SOURCES.map((src) => (
                 <option key={src} value={src}>
-                  {src}
+                  {sourceLabel(src)}
                 </option>
               ))}
             </select>
 
             <select
-              aria-label="Filter by sales representative"
+              aria-label={t('leads.filterRep')}
               value={filters.repId}
               onChange={(e) => setFilters((f) => ({ ...f, repId: e.target.value }))}
               className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"
             >
-              <option value="All">All Sales Reps</option>
+              <option value="All">{allRepsLabel}</option>
               {teamMembers.map((member) => (
                 <option key={member.uid} value={member.uid}>
                   {member.fullName}
@@ -418,7 +456,7 @@ export function LeadsPage({
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Reset
+                {t('leads.reset')}
               </button>
             )}
 
@@ -428,22 +466,17 @@ export function LeadsPage({
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
             >
               <Plus className="h-4 w-4" />
-              Add Lead
+              {t('leads.addLead')}
             </button>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1 border-t border-slate-100">
           <span className="tabular-nums">
-            Showing{' '}
-            <span className="font-semibold text-slate-800">
-              {filteredAndSortedLeads.length}
-            </span>{' '}
-            of <span className="font-semibold text-slate-800">{leads.length}</span>{' '}
-            company leads
+            {t('leads.showing', { shown: filteredAndSortedLeads.length, total: leads.length })}
           </span>
           <span className="text-[11px] text-slate-500">
-            Rule-based prioritization score (0–100) computed from live Firestore fields &amp; activities
+            {t('leads.scoreNote')}
           </span>
         </div>
       </div>
@@ -456,15 +489,15 @@ export function LeadsPage({
           <EmptyState
             title={
               leads.length === 0
-                ? 'No leads in your workspace yet'
-                : 'No matching leads found'
+                ? t('leads.emptyTitle')
+                : t('leads.emptyFiltered')
             }
             description={
               leads.length === 0
-                ? 'Add your first lead to begin tracking outreach, prioritization scores, and follow-ups in Cloud Firestore.'
-                : 'Adjust your search query or temperature/stage filters, or create a new lead.'
+                ? t('leads.emptyHintNew')
+                : t('leads.emptyHint')
             }
-            actionLabel={hasActiveFilters ? 'Clear All Filters' : 'Add Lead'}
+            actionLabel={hasActiveFilters ? t('leads.clearFilters') : t('leads.addLead')}
             onAction={hasActiveFilters ? resetFilters : onAddLead}
           />
         ) : (
@@ -480,7 +513,7 @@ export function LeadsPage({
                         onClick={() => toggleSort('fullName')}
                         className="inline-flex items-center gap-1.5 hover:text-slate-900"
                       >
-                        Customer
+                        {t('leads.thCustomer')}
                         {renderSortIcon('fullName')}
                       </button>
                     </th>
@@ -490,29 +523,29 @@ export function LeadsPage({
                         onClick={() => toggleSort('score')}
                         className="inline-flex items-center gap-1.5 hover:text-slate-900"
                       >
-                        Heuristic Score
+                        {t('leads.thScore')}
                         {renderSortIcon('score')}
                       </button>
                     </th>
-                    <th className="py-3 px-3">Predictive (Est.)</th>
+                    <th className="py-3 px-3">{t('leads.thPredictive')}</th>
                     <th className="py-3 px-3">
                       <button
                         type="button"
                         onClick={() => toggleSort('status')}
                         className="inline-flex items-center gap-1.5 hover:text-slate-900"
                       >
-                        Stage
+                        {t('leads.thStage')}
                         {renderSortIcon('status')}
                       </button>
                     </th>
-                    <th className="py-3 px-3">Follow-up Health</th>
+                    <th className="py-3 px-3">{t('leads.thFollowUpHealth')}</th>
                     <th className="py-3 px-3">
                       <button
                         type="button"
                         onClick={() => toggleSort('salesPriority')}
                         className="inline-flex items-center gap-1.5 hover:text-slate-900"
                       >
-                        Next Best Action
+                        {t('leads.thNextAction')}
                         {renderSortIcon('salesPriority')}
                       </button>
                     </th>
@@ -522,7 +555,7 @@ export function LeadsPage({
                         onClick={() => toggleSort('assignedTo')}
                         className="inline-flex items-center gap-1.5 hover:text-slate-900"
                       >
-                        Owner
+                        {t('leads.thOwner')}
                         {renderSortIcon('assignedTo')}
                       </button>
                     </th>
@@ -532,11 +565,11 @@ export function LeadsPage({
                         onClick={() => toggleSort('budget')}
                         className="inline-flex items-center gap-1.5 hover:text-slate-900 ml-auto"
                       >
-                        Budget
+                        {t('leads.thBudget')}
                         {renderSortIcon('budget')}
                       </button>
                     </th>
-                    <th className="py-3 pl-2 pr-5 text-right">Actions</th>
+                    <th className="py-3 pl-2 pr-5 text-right">{t('leads.thActions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-sm">
@@ -575,7 +608,7 @@ export function LeadsPage({
                               {lead.accountName || lead.interestedProduct || lead.email}
                             </p>
                             <p className="mt-0.5 text-[11px] text-slate-400 whitespace-nowrap">
-                              {lead.source} · {formatShortDate(lead.createdAt)}
+                              {sourceLabel(lead.source)} · {shortDate(lead.createdAt)}
                               {provenance ? ` · Synced (${provenance.providerName})` : ''}
                             </p>
                           </td>
@@ -594,7 +627,7 @@ export function LeadsPage({
                                   <span
                                     className={`text-xs font-semibold whitespace-nowrap ${tempMeta.textClass}`}
                                   >
-                                    {intel.temperature}
+                                    {tempLabel(intel.temperature)}
                                   </span>
                                 </div>
                                 <div className="h-1 w-28 overflow-hidden rounded-full bg-slate-100">
@@ -613,11 +646,11 @@ export function LeadsPage({
                                 >
                                   {isExpanded ? (
                                     <>
-                                      Hide factors <ChevronUp className="h-3 w-3" />
+                                      {t('leads.hideFactors')} <ChevronUp className="h-3 w-3" />
                                     </>
                                   ) : (
                                     <>
-                                      Why this score <ChevronDown className="h-3 w-3" />
+                                      {t('leads.whyScore')} <ChevronDown className="h-3 w-3" />
                                     </>
                                   )}
                                 </button>
@@ -630,7 +663,7 @@ export function LeadsPage({
                           <td className="py-3.5 px-3 min-w-[155px] whitespace-nowrap">
                             {lead.status === 'Won' || lead.status === 'Lost' ? (
                               <span className="text-[11px] text-slate-400">
-                                Closed ({lead.status})
+                                {t('leads.closedStatus', { stage: statusLabel(lead.status) })}
                               </span>
                             ) : (
                               <div className="space-y-1 text-xs">
@@ -647,7 +680,7 @@ export function LeadsPage({
                                     </>
                                   ) : (
                                     <span className="font-sans text-[11px] text-amber-700">
-                                      Insufficient history
+                                      {t('leads.insufficientHistory')}
                                     </span>
                                   )}
                                 </p>
@@ -661,7 +694,7 @@ export function LeadsPage({
                                           : 'text-slate-500'
                                     }`}
                                   >
-                                    Risk: {riskPred.riskScore}/100 · {riskPred.riskCategory}
+                                    {t('leads.riskLine', { score: riskPred.riskScore, level: riskLevel(riskPred.riskCategory) })}
                                   </p>
                                 )}
                               </div>
@@ -670,10 +703,10 @@ export function LeadsPage({
 
                           <td className="py-3.5 px-3 whitespace-nowrap">
                             <p className={`text-xs font-semibold ${statusMeta.textClass}`}>
-                              {lead.status}
+                              {statusLabel(lead.status)}
                             </p>
                             <p className="mt-0.5 text-[11px] text-slate-500">
-                              {lead.priority} priority
+                              {t('leads.prioritySuffix', { priority: priorityLabel(lead.priority) })}
                             </p>
                           </td>
 
@@ -681,12 +714,12 @@ export function LeadsPage({
                             {intel && healthMeta ? (
                               <div>
                                 <p className={`text-xs font-semibold ${healthMeta.textClass}`}>
-                                  {intel.followUpHealth.label}
+                                  {healthLabelOf(intel.followUpHealth, statusLabel(lead.status))}
                                 </p>
                                 <p className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
                                   {intel.followUpHealth.nextDueAt
-                                    ? formatShortDate(intel.followUpHealth.nextDueAt)
-                                    : 'No date set'}
+                                    ? shortDate(intel.followUpHealth.nextDueAt)
+                                    : t('leads.noDate')}
                                 </p>
                               </div>
                             ) : (
@@ -704,17 +737,17 @@ export function LeadsPage({
                                   <span className={`font-semibold ${nbaMeta.textClass}`}>
                                     {intel.nextBestAction.priority === 'None'
                                       ? 'Closed'
-                                      : intel.nextBestAction.priority}
+                                      : nbaPriorityLabel(intel.nextBestAction.priority)}
                                   </span>
                                   <span aria-hidden="true" className="text-slate-300">
                                     ·
                                   </span>
                                   <span className="font-medium text-slate-900 truncate">
-                                    {intel.nextBestAction.action}
+                                    {actionTextOf(intel.nextBestAction.action)}
                                   </span>
                                 </div>
                                 <p className="text-[11px] text-slate-500 leading-snug line-clamp-2">
-                                  {intel.nextBestAction.reason}
+                                  {nbaReason(intel.nextBestAction)}
                                 </p>
                                 {actionEnabled &&
                                   intel.nextBestAction.actionType &&
@@ -729,7 +762,7 @@ export function LeadsPage({
                                       }
                                       className="mt-1 inline-flex items-center rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:border-blue-300 hover:bg-blue-50/50 transition-colors whitespace-nowrap"
                                     >
-                                      {intel.nextBestAction.actionLabel}
+                                      {actionLabelOf(intel.nextBestAction.actionLabel)}
                                     </button>
                                   )}
                               </div>
@@ -792,7 +825,7 @@ export function LeadsPage({
                                     className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                                   >
                                     <Eye className="h-3.5 w-3.5 text-slate-400" />
-                                    View Details
+                                    {t('leads.viewDetails')}
                                   </button>
                                   {canEdit && (
                                     <button
@@ -805,7 +838,7 @@ export function LeadsPage({
                                       className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                                     >
                                       <Edit3 className="h-3.5 w-3.5 text-slate-400" />
-                                      Edit Lead
+                                      {t('leads.editLead')}
                                     </button>
                                   )}
                                   {allowDelete && (
@@ -819,7 +852,7 @@ export function LeadsPage({
                                       className="flex w-full items-center gap-2 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
-                                      Delete
+                                      {t('leads.delete')}
                                     </button>
                                   )}
                                 </div>
@@ -834,7 +867,7 @@ export function LeadsPage({
                             <td colSpan={9} className="px-5 py-4 border-t border-slate-100">
                               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                                 <p className="text-xs font-semibold text-slate-900">
-                                  Scoring Breakdown for {lead.fullName} — {intel.score}/100 ({intel.temperature})
+                                  {t('leads.scoringBreakdown', { name: lead.fullName, score: intel.score, temp: tempLabel(intel.temperature) })}
                                 </p>
                                 {intel.needsManagerIntervention && (
                                   <span className="text-xs font-medium text-rose-700">
@@ -933,7 +966,7 @@ export function LeadsPage({
                           {lead.fullName}
                         </p>
                         <p className="text-xs text-slate-500 truncate">
-                          {lead.accountName || lead.email} · {lead.source}
+                          {lead.accountName || lead.email} · {sourceLabel(lead.source)}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
@@ -941,7 +974,7 @@ export function LeadsPage({
                           {formatCurrency(lead.budget, currency)}
                         </p>
                         <p className={`text-xs font-semibold ${statusMeta.textClass}`}>
-                          {lead.status}
+                          {statusLabel(lead.status)}
                         </p>
                       </div>
                     </div>
@@ -954,14 +987,14 @@ export function LeadsPage({
                             <p className="mt-0.5 font-mono font-semibold text-slate-900 tabular-nums">
                               {intel.score}/100{' '}
                               <span className={`font-sans ${tempMeta.textClass}`}>
-                                · {intel.temperature}
+                                · {tempLabel(intel.temperature)}
                               </span>
                             </p>
                           </div>
                           <div>
-                            <p className="text-[11px] text-slate-500">Follow-up Health</p>
+                            <p className="text-[11px] text-slate-500">{t('leads.thFollowUpHealth')}</p>
                             <p className={`mt-0.5 font-semibold ${healthMeta.textClass}`}>
-                              {intel.followUpHealth.label}
+                              {healthLabelOf(intel.followUpHealth, statusLabel(lead.status))}
                             </p>
                           </div>
                         </div>
@@ -972,16 +1005,16 @@ export function LeadsPage({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-medium text-slate-900">
-                              Next: {intel.nextBestAction.action}
+                              Next: {actionTextOf(intel.nextBestAction.action)}
                             </span>
                             <span className={`font-semibold shrink-0 ${nbaMeta.textClass}`}>
                               {intel.nextBestAction.priority === 'None'
                                 ? 'Closed'
-                                : intel.nextBestAction.priority}
+                                : nbaPriorityLabel(intel.nextBestAction.priority)}
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-500">
-                            {intel.nextBestAction.reason}
+                            {nbaReason(intel.nextBestAction)}
                           </p>
                           <div className="flex flex-wrap items-center gap-2 pt-1">
                             {actionEnabled &&
@@ -997,7 +1030,7 @@ export function LeadsPage({
                                   }
                                   className="inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 whitespace-nowrap"
                                 >
-                                  {intel.nextBestAction.actionLabel}
+                                  {actionLabelOf(intel.nextBestAction.actionLabel)}
                                 </button>
                               )}
                             <button
@@ -1007,7 +1040,7 @@ export function LeadsPage({
                               }
                               className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
                             >
-                              {isExpanded ? 'Hide Factors' : 'Why this score'}
+                              {isExpanded ? t('leads.hideFactors') : t('leads.whyScore')}
                             </button>
                             {canEdit && (
                               <button
@@ -1015,7 +1048,7 @@ export function LeadsPage({
                                 onClick={() => onEditLead(lead)}
                                 className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700"
                               >
-                                Edit
+                                {t('leads.edit')}
                               </button>
                             )}
                           </div>
@@ -1049,7 +1082,7 @@ export function LeadsPage({
 
                     <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
                       <span>Owner: {rep?.fullName ?? 'Unassigned'}</span>
-                      <span>Created {formatShortDate(lead.createdAt)}</span>
+                      <span>{t('leads.created', { date: shortDate(lead.createdAt) })}</span>
                     </div>
                   </div>
                 );

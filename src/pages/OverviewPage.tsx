@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  ArrowUpRight,
   CalendarClock,
   CheckCircle2,
   Circle,
@@ -46,6 +45,7 @@ import { DailyBriefingPanel } from '../components/dashboard/DailyBriefingPanel';
 import { PredictiveIntelligenceSection } from '../components/dashboard/PredictiveIntelligenceSection';
 import { SalesPerformanceDashboard } from '../components/dashboard/SalesPerformanceDashboard';
 import { ExtensionSlotHost } from '../components/marketplace/ExtensionSlotHost';
+import { useI18n } from '../i18n/index.tsx';
 import { Avatar } from '../components/ui/Avatar';
 import { TableLoadingSkeleton } from '../components/ui/DataState';
 
@@ -108,6 +108,7 @@ export function OverviewPage({
   buildExtensionSdkContext,
   onReportExtensionError,
 }: OverviewPageProps) {
+  const { t } = useI18n();
   const [chartWindow, setChartWindow] = useState<'6M' | '8M'>('8M');
 
   const totalLeads = performanceReport.summary.totalLeads;
@@ -129,35 +130,50 @@ export function OverviewPage({
 
   const kpis = [
     {
-      label: 'Total Leads',
+      key: 'total',
+      label: t('dash.kpi.totalLeads'),
       value: totalLeads.toLocaleString('en-US'),
       sub:
         totalLeads === 0
-          ? 'No leads recorded yet'
-          : `${performanceReport.summary.activeLeads} active opportunities`,
+          ? t('dash.kpi.noLeads')
+          : t('dash.kpi.activeOpportunities', { count: performanceReport.summary.activeLeads }),
+      accent: 'bg-blue-500',
     },
     {
-      label: 'New Leads',
+      key: 'new',
+      label: t('dash.kpi.newLeads'),
       value: newLeads.toLocaleString('en-US'),
-      sub: 'Stage: New',
+      sub: t('dash.kpi.stageNew'),
+      accent: 'bg-sky-400',
     },
     {
-      label: 'Qualified+ Leads',
+      key: 'qualified',
+      label: t('dash.kpi.qualified'),
       value: qualifiedLeads.toLocaleString('en-US'),
-      sub: `${Math.round((qualifiedLeads / Math.max(totalLeads, 1)) * 100)}% of total leads`,
+      sub: t('dash.kpi.shareOfTotal', {
+        percent: Math.round((qualifiedLeads / Math.max(totalLeads, 1)) * 100),
+      }),
+      accent: 'bg-violet-500',
     },
     {
-      label: 'Conversion Rate',
+      key: 'conversion',
+      label: t('dash.kpi.conversion'),
       value:
         performanceReport.summary.overallConversionRate !== null
           ? `${performanceReport.summary.overallConversionRate}%`
           : '—',
-      sub: `${performanceReport.summary.wonLeads} Won · ${performanceReport.summary.lostLeads} Lost`,
+      sub: t('dash.kpi.wonLost', {
+        won: performanceReport.summary.wonLeads,
+        lost: performanceReport.summary.lostLeads,
+      }),
+      accent: 'bg-emerald-500',
     },
     {
-      label: 'Won Budget (Est.)',
+      key: 'budget',
+      label: t('dash.kpi.wonBudget'),
       value: formatCurrency(performanceReport.revenue.estimatedWonBudget, currency),
-      sub: 'Estimated budget on Won leads',
+      sub: t('dash.kpi.onWonLeads'),
+      accent: 'bg-amber-500',
     },
   ];
 
@@ -165,9 +181,7 @@ export function OverviewPage({
     <div className="space-y-6">
       {/* Top context row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-slate-600">
-          Live pipeline execution, lead intelligence, and budget analytics synced with Cloud Firestore.
-        </p>
+        <p className="max-w-xl text-sm leading-relaxed text-slate-600">{t('dash.subtitle')}</p>
         <div className="flex items-center gap-2.5">
           <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5">
             <button
@@ -179,7 +193,7 @@ export function OverviewPage({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              6 Months
+              {t('dash.months6')}
             </button>
             <button
               type="button"
@@ -190,7 +204,7 @@ export function OverviewPage({
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              8 Months
+              {t('dash.months8')}
             </button>
           </div>
           <button
@@ -199,7 +213,7 @@ export function OverviewPage({
             className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" />
-            Add Lead
+            {t('dash.addLead')}
           </button>
         </div>
       </div>
@@ -216,21 +230,26 @@ export function OverviewPage({
 
       {/* 5 KPI Cards */}
       <section
-        aria-label="Key performance indicators"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"
+        aria-label={t('dash.kpi.totalLeads')}
+        className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5"
       >
         {kpis.map((kpi) => (
           <div
-            key={kpi.label}
-            className="rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-slate-300"
+            key={kpi.key}
+            className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_10px_28px_-14px_rgba(37,99,235,0.45)] sm:p-5"
           >
-            <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
-            <p className="mt-2 font-display text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
+            <span
+              className={`absolute inset-x-0 top-0 h-1 ${kpi.accent}`}
+              aria-hidden="true"
+            />
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {kpi.label}
+            </p>
+            <p className="mt-2 whitespace-nowrap font-display text-lg font-bold leading-tight tracking-tight text-slate-900 tabular-nums sm:text-xl xl:text-2xl">
               {kpi.value}
             </p>
-            <p className="mt-2 flex items-center gap-1 text-xs font-medium text-slate-500">
-              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-              <span>{kpi.sub}</span>
+            <p className="mt-2 text-[11px] font-medium leading-snug text-slate-500 sm:text-xs">
+              {kpi.sub}
             </p>
           </div>
         ))}
@@ -244,14 +263,12 @@ export function OverviewPage({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
           <div>
             <h2 className="font-display text-base font-semibold text-slate-900">
-              Lead Intelligence Summary
+              {t('dash.intel.title')}
             </h2>
             <p className="text-xs text-slate-500">
-              Deterministic pipeline health &amp; prioritization computed across{' '}
-              <span className="font-mono font-medium text-slate-700 tabular-nums">
-                {intelligenceSummary.evaluatedActiveLeadsCount}
-              </span>{' '}
-              active leads
+              {t('dash.intel.sub', {
+                count: intelligenceSummary.evaluatedActiveLeadsCount,
+              })}
             </p>
           </div>
           <button
@@ -259,12 +276,12 @@ export function OverviewPage({
             onClick={() => onInspectLeadsFilter({ temperature: 'All', interventionOnly: false })}
             className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
           >
-            Open Intelligence Queue
-            <ArrowRight className="h-3.5 w-3.5" />
+            {t('dash.intel.openQueue')}
+            <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+        <div className="grid grid-cols-2 divide-slate-100 sm:divide-x lg:grid-cols-4">
           <button
             type="button"
             onClick={() =>
@@ -272,13 +289,11 @@ export function OverviewPage({
             }
             className="p-5 text-left hover:bg-slate-50/80 transition-colors"
           >
-            <p className="text-xs font-medium text-slate-500">Hot Leads</p>
+            <p className="text-xs font-medium text-slate-500">{t('dash.intel.hot')}</p>
             <p className="mt-1.5 font-display text-2xl font-bold text-emerald-700 tabular-nums">
               {intelligenceSummary.hotLeadsCount.toLocaleString('en-US')}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500">
-              Active opportunities scored 70+
-            </p>
+            <p className="mt-1.5 text-xs text-slate-500">{t('dash.intel.hotSub')}</p>
           </button>
 
           <button
@@ -288,7 +303,7 @@ export function OverviewPage({
             }
             className="p-5 text-left hover:bg-slate-50/80 transition-colors"
           >
-            <p className="text-xs font-medium text-slate-500">At Risk Leads</p>
+            <p className="text-xs font-medium text-slate-500">{t('dash.intel.atRisk')}</p>
             <p
               className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
                 intelligenceSummary.atRiskLeadsCount > 0
@@ -401,10 +416,10 @@ export function OverviewPage({
             <div className="mb-4 flex items-center justify-between gap-2">
               <div>
                 <h2 className="font-display text-base font-semibold text-slate-900">
-                  Leads Growth
+                  {t('dash.leadsGrowth')}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Monthly lead capture and qualification from company database
+                  {t('dash.leadsGrowthSub')}
                 </p>
               </div>
               <button

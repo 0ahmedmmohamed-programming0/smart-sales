@@ -34,11 +34,10 @@ import { canManageSettings } from '../services/permissions';
 import type { TeamMember, UserRole, WorkspaceSettings } from '../types/crm';
 import type {
   AlertPreferences,
-  EnterpriseAgentId,
   GmailIntegrationStatus,
 } from '../types/enterprise';
 
-const WORKSPACE_REP_GRANTABLE_AGENTS: readonly EnterpriseAgentId[] = [
+const WORKSPACE_REP_GRANTABLE_AGENTS: readonly UnifiedAgentId[] = [
   'sales_marketing_copilot',
   'sales_intelligence',
   'meeting_coordinator',

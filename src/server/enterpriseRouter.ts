@@ -37,12 +37,14 @@ import {
 } from './gmailService.ts';
 import type { GmailOAuthConfig } from './gmailService.ts';
 import {
+  FirestorePendingOAuthStateStore,
   GMAIL_OAUTH_STATE_COOKIE,
-  consumeGmailOAuthState,
-  createGmailOAuthState,
-  invalidateGmailOAuthState,
+  consumeGmailOAuthStateAsync,
+  createGmailOAuthStateAsync,
+  invalidateGmailOAuthStateAsync,
   renderGmailOAuthCallbackHtml,
   sanitizeOAuthErrorMessage,
+  setGmailOAuthStateStore,
 } from './oauthCrypto.ts';
 import {
   cancelCompanyMeeting,
@@ -356,6 +358,16 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
   const deps = buildRouterSharedDeps(options);
   const maxPerMin = options.rateLimitMaxPerMinute ?? 60;
 
+  // Pending Gmail OAuth states are shared, not process-local: the callback can
+  // land on a different instance or a freshly started container than the one
+  // that issued the state. Firestore is the durable store; the in-memory map is
+  // only a fallback for local development without Admin SDK credentials.
+  try {
+    setGmailOAuthStateStore(new FirestorePendingOAuthStateStore(deps.getDb()));
+  } catch {
+    setGmailOAuthStateStore(null);
+  }
+
   const authenticateManager = async (
     req: Request,
     res: Response,
@@ -471,7 +483,7 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
       return;
     }
 
-    const { state, nonce } = createGmailOAuthState({
+    const { state, nonce } = await createGmailOAuthStateAsync({
       companyId: auth.membership.companyId,
       uid: auth.membership.uid,
       fullName: auth.membership.fullName,
@@ -510,7 +522,7 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
     const errorParam =
       typeof req.query.error === 'string' ? req.query.error : undefined;
     if (errorParam) {
-      invalidateGmailOAuthState(incomingState);
+      await invalidateGmailOAuthStateAsync(incomingState);
       res
         .status(400)
         .type('html')
@@ -527,7 +539,7 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
     const cookies = (req.cookies ?? {}) as Record<string, string | undefined>;
     const cookieNonce = cookies[GMAIL_OAUTH_STATE_COOKIE];
 
-    const pending = consumeGmailOAuthState({
+    const pending = await consumeGmailOAuthStateAsync({
       incomingState,
       cookieNonce,
       nowMs: deps.nowMs(),
@@ -1434,7 +1446,7 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
     if (
       raw === 'sales_marketing_copilot' ||
       raw === 'meeting_coordinator' ||
-      raw === 'sales_intelligence'
+      raw === 'follow_up'
     ) {
       return raw;
     }
@@ -1578,6 +1590,21 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
       maxRate: maxAiPerMin,
     });
     if (!auth) return;
+
+    // Follow-up and meeting organization act on the whole team's workload.
+    if (
+      (agentId === 'follow_up' || agentId === 'meeting_coordinator') &&
+      auth.membership.role !== 'company_admin' &&
+      auth.membership.role !== 'sales_manager'
+    ) {
+      res.status(403).json({
+        ok: false,
+        code: 'AGENT_NOT_PERMITTED',
+        error: 'This agent is available to company admins and sales managers only.',
+      });
+      return;
+    }
+
     try {
       const message = typeof body.message === 'string' ? body.message.trim() : '';
       if (!message) {

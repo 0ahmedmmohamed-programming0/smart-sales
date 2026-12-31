@@ -1,12 +1,12 @@
 import {
   ArrowRight,
-  BarChart3,
-  CalendarClock,
   CheckCircle2,
+  ListChecks,
   MessageSquarePlus,
   Send,
   ShieldCheck,
   Sparkles,
+  Users,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -40,37 +40,43 @@ const ENTERPRISE_AGENTS: Array<{
   name: string;
   subtitle: string;
   icon: typeof Sparkles;
+  managerialOnly: boolean;
   quickPrompts: string[];
 }> = [
   {
-    id: 'sales_marketing_copilot',
-    name: 'Sales & Marketing Copilot',
-    subtitle: 'Strategy, funnels, CRO, objection playbooks & KPI advisory (EN/AR)',
-    icon: Sparkles,
+    id: 'follow_up',
+    name: 'Follow-Up & Scheduling',
+    subtitle: 'Overdue follow-ups, revenue risk and the next step booked for every lead',
+    icon: ListChecks,
+    managerialOnly: true,
     quickPrompts: [
-      'Analyze our active pipeline and design a 2-week B2B conversion playbook.',
-      'Build an objection-handling script for enterprise buyers pushing back on price.',
-      'اقترح خطة تسويق ومبيعات عملية لتحسين معدل التحويل لعملائنا الحاليين.',
+      'Who is overdue today, what is at risk, and what should I schedule next?',
+      'Schedule the next follow-up for every lead that has gone quiet this week.',
+      'مين متأخر النهاردة وإيه اللي محتاج متابعة قبل آخر اليوم؟',
     ],
   },
   {
     id: 'meeting_coordinator',
-    name: 'Meeting Coordinator',
-    subtitle: 'Scheduling prep, agendas, availability readiness & follow-up plans',
-    icon: CalendarClock,
+    name: 'Meeting Organizer',
+    subtitle: 'Agendas, attendees, conflicts and follow-through for every meeting',
+    icon: Users,
+    managerialOnly: true,
     quickPrompts: [
-      'Review our upcoming scheduled meetings and draft crisp discovery agendas.',
-      'Which high-priority leads should we book meetings with first this week?',
+      'Which meetings this week need an agenda, and who is missing from them?',
+      'Find the conflicts in our upcoming meetings and propose fixed times.',
+      'جهز أجندة اجتماعات الأسبوع ده وقولي مين ناقص.',
     ],
   },
   {
-    id: 'sales_intelligence',
-    name: 'Sales Intelligence Agent',
-    subtitle: 'Executive KPI breakdowns, rep comparisons & bottleneck diagnosis',
-    icon: BarChart3,
+    id: 'sales_marketing_copilot',
+    name: 'Sales Expert',
+    subtitle: 'A senior sales coach for any deal: what to say to this customer, and why',
+    icon: Sparkles,
+    managerialOnly: false,
     quickPrompts: [
-      'Give me a 5-part explainable audit of team performance and pipeline bottlenecks.',
-      'Compare lead source conversion efficiency and recommend budget reallocation.',
+      'A customer says our price is too high compared to a competitor. What do I say?',
+      'This deal is stuck in negotiation. Walk me through the next conversation.',
+      'العميل بيقول السعر عالي ومش شايف القيمة. أرد عليه إزاي؟',
     ],
   },
 ];
@@ -86,9 +92,10 @@ export function AiWorkspacePage({
     currentUserRole === 'company_admin' || currentUserRole === 'sales_manager';
 
   const authorizedAgents = ENTERPRISE_AGENTS.filter((agent) => {
-    if (isManagerOrAdmin) return true;
     if (currentUserRole === 'super_admin') return false;
-    return Boolean(effectivePermissions?.allowedAgents[agent.id]);
+    // Managerial agents are never offered to a rep, whatever permission they hold.
+    if (agent.managerialOnly) return isManagerOrAdmin;
+    return isManagerOrAdmin || Boolean(effectivePermissions?.allowedAgents[agent.id]);
   });
 
   const isAuthorized = authorizedAgents.length > 0;
@@ -366,13 +373,13 @@ export function AiWorkspacePage({
                   Open Scheduler <ArrowRight className="h-3 w-3" />
                 </button>
               )}
-              {selectedAgent === 'sales_intelligence' && (
+              {selectedAgent === 'follow_up' && (
                 <button
                   type="button"
-                  onClick={() => onNavigate('analytics')}
+                  onClick={() => onNavigate('follow-ups')}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-blue-700 hover:bg-blue-50"
                 >
-                  Full Reports &amp; Exports <ArrowRight className="h-3 w-3" />
+                  Open Follow-Ups <ArrowRight className="h-3 w-3" />
                 </button>
               )}
             </div>

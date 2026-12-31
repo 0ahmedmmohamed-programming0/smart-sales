@@ -439,6 +439,8 @@ export function computePipelineIntelligence(params: {
       bottlenecks.push({
         stage,
         reason: `${b.stuckCount} of ${b.stuckEvaluatedCount} tracked ${stage} lead${b.stuckEvaluatedCount === 1 ? '' : 's'} stalled for ${threshold}+ days`,
+        i18nKey: 'perf.bottleneckStuck',
+        i18nParams: { stuck: b.stuckCount, evaluated: b.stuckEvaluatedCount, threshold },
         leadCount: b.count,
         stuckCount: b.stuckCount,
       });
@@ -446,6 +448,8 @@ export function computePipelineIntelligence(params: {
       bottlenecks.push({
         stage,
         reason: `${activeShare}% of active pipeline (${b.count} of ${totalActiveLeads} leads) is concentrated in ${stage}`,
+        i18nKey: 'perf.bottleneckConcentration',
+        i18nParams: { share: activeShare, count: b.count, total: totalActiveLeads },
         leadCount: b.count,
         stuckCount: 0,
       });
@@ -737,6 +741,14 @@ export function generateManagementInsights(params: {
           ? `Completion rate: ${topRep.followUpCompletionRate}%`
           : 'Completion rate: N/A',
       ],
+      i18nKey: scope === 'company' ? 'ins.overdueReps' : 'ins.overduePersonal',
+      i18nParams: {
+        members: overdueReps.length,
+        name: topRep.fullName,
+        count: topRep.overdueFollowUps,
+        total: totalOverdueAcrossFlagged,
+        rate: topRep.followUpCompletionRate !== null ? topRep.followUpCompletionRate + '%' : '—',
+      },
       severity: topRep.overdueFollowUps >= 3 ? 'critical' : 'warning',
       category: 'team',
     });
@@ -771,6 +783,13 @@ export function generateManagementInsights(params: {
           ? [`${negStage.stuckCount} stalled 7+ days`]
           : []),
       ],
+      i18nKey: negStage.stuckCount > 0 ? 'ins.negotiationStuck' : 'ins.negotiationShare',
+      i18nParams: {
+        stuck: negStage.stuckCount,
+        evaluated: negStage.stuckEvaluatedCount,
+        total: pipeline.negotiationLeads,
+        share: negShareActive,
+      },
       severity: negStage.stuckCount > 0 ? 'critical' : 'warning',
       category: 'pipeline',
     });
@@ -795,6 +814,15 @@ export function generateManagementInsights(params: {
         `${worst.wonLeads} Won (${worst.conversionRate ?? 0}%)`,
         `${worst.qualifiedLeads} Qualified+ (${worst.qualificationRate ?? 0}%)`,
       ],
+      i18nKey: 'ins.sourceMismatch',
+      i18nParams: {
+        source: worst.source,
+        leads: worst.totalLeads,
+        won: worst.wonLeads,
+        conv: worst.conversionRate ?? 0,
+        qual: worst.qualifiedLeads,
+        qualRate: worst.qualificationRate ?? 0,
+      },
       severity: 'warning',
       category: 'source',
     });
@@ -822,6 +850,17 @@ export function generateManagementInsights(params: {
           `${prev.monthLabel}: ${prev.conversionRate}% (${prev.wonLeads}/${prev.leadsCreated})`,
           `${curr.monthLabel}: ${curr.conversionRate}% (${curr.wonLeads}/${curr.leadsCreated})`,
         ],
+      i18nKey: 'ins.decliningConversion',
+      i18nParams: {
+        prevRate: prev.conversionRate,
+        prevMonth: prev.monthLabel,
+        prevWon: prev.wonLeads,
+        prevLeads: prev.leadsCreated,
+        currRate: curr.conversionRate,
+        currMonth: curr.monthLabel,
+        currWon: curr.wonLeads,
+        currLeads: curr.leadsCreated,
+      },
         severity: 'warning',
         category: 'revenue',
       });
@@ -852,6 +891,8 @@ export function generateManagementInsights(params: {
           `Recent 30d: ${rep.recentPeriodWinRate}%`,
           `${rep.activeLeads} active leads`,
         ],
+        i18nKey: 'ins.repDeclining',
+        i18nParams: { name: rep.fullName, prev: rep.previousPeriodWinRate ?? '—', curr: rep.recentPeriodWinRate ?? '—', active: rep.activeLeads },
         severity: 'warning',
         category: 'team',
       });
@@ -870,6 +911,8 @@ export function generateManagementInsights(params: {
           `Recent 30d: ${rep.recentPeriodWinRate}%`,
           `${rep.completedActivities} logged activities`,
         ],
+        i18nKey: 'ins.repImproving',
+        i18nParams: { name: rep.fullName, prev: rep.previousPeriodWinRate ?? '—', curr: rep.recentPeriodWinRate ?? '—', activities: rep.completedActivities },
         severity: 'positive',
         category: 'team',
       });
@@ -896,6 +939,8 @@ export function generateManagementInsights(params: {
       ],
       severity: 'critical',
       category: 'intervention',
+      i18nKey: 'ins.managerIntervention',
+      i18nParams: { count: interventionLeads.length, unassigned: unassignedCount },
     });
   }
 
@@ -915,6 +960,8 @@ export function generateManagementInsights(params: {
       ],
       severity: 'info',
       category: 'revenue',
+      i18nKey: 'ins.budgetCoverage',
+      i18nParams: { missing: revenue.leadsMissingBudgetCount, total: leads.length, percent: 100 - revenue.budgetCoveragePercent },
     });
   }
 

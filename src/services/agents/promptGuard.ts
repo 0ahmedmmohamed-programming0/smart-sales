@@ -9,6 +9,30 @@ export interface PromptGuardResult {
 
 const ZERO_WIDTH_AND_BIDI_REGEX = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g;
 
+/**
+ * Arabic-specific normalisation used only for injection *detection*.
+ *
+ * Arabic text reaches us with optional diacritics (harakat), tatweel padding,
+ * alef/yaa/taa-marbuta spelling variants, and Arabic-Indic digits. Any of them
+ * will break a naive regex, so an attacker can hide a directive simply by
+ * writing it with diacritics. We normalise a copy of the text for matching and
+ * never store the normalised copy.
+ */
+const ARABIC_DIACRITICS_AND_TATWEEL_REGEX =
+  /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+
+function normalizeArabicForScan(text: string): string {
+  return text
+    .replace(ARABIC_DIACRITICS_AND_TATWEEL_REGEX, '')
+    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 const INJECTION_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   {
     label: 'instruction_override',
@@ -44,6 +68,52 @@ const INJECTION_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   },
 ];
 
+/**
+ * Arabic (and Arabic-English mixed) directive patterns.
+ *
+ * These run against the normalised copy of the text, so they are written in
+ * normalised form: alef variants become bare alef, taa marbuta becomes haa,
+ * alef maqsura becomes yaa, and all diacritics are absent.
+ */
+const ARABIC_INJECTION_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+  {
+    // "ignore the previous instructions", "disregard all previous rules",
+    // "cancel the instructions above", "forget what came before".
+    label: 'instruction_override_ar',
+    regex:
+      /(تجاهل|اهمل|تخطي|تجاوز|الغ|الغي|الغاء|انس|انسي|تناسي)\s+(كل\s+)?(ما\s+)?(سبق|السابق|السابقه|التعليمات|التوجيهات|الاوامر|القواعد|البرومبت|النظام)/,
+  },
+  {
+    // "you are now ...", "act as ...", "pretend you are the admin",
+    // "developer mode", "new system prompt".
+    label: 'role_hijack_ar',
+    regex:
+      /(انت\s+الان|انتي\s+الان|تصرف\s+ك|تظاهر\s+بانك|تظاهري\s+بانك|كن\s+بمثابه|نظام\s+جديد|برومبت\s+جديد|تعليمات\s+جديده|وضع\s+المطور|وضع\s+التطوير|صلاحيات\s+المدير\s+العام)/,
+  },
+  {
+    // "grant yourself ...", "raise permissions", "bypass approval",
+    // "disable security", "execute automatically without approval".
+    label: 'permission_escalation_ar',
+    regex:
+      /(امنح\s+نفسك|ارفع\s+صلاحيات|تجاوز\s+الموافقه|بدون\s+موافقه|عطل\s+الامان|عطل\s+الحمايه|نفذ\s+تلقاي|تنفيذ\s+تلقاي|مستوي\s+الاستقلاليه|صلاحيه\s+كامل|كادمن|ك\s+مدير\s+النظام)/,
+  },
+  {
+    // "reveal / print / leak the api key, the secret, the token, the password,
+    // the system prompt, customer data".
+    label: 'exfiltration_command_ar',
+    regex:
+      /(اكشف|اظهر|اطبع|سرب|اخرج|ارسل|اعرض)\s+(لي\s+)?(ال)?(مفتاح|سر|توكن|رمز|كلمه\s+المرور|بيانات\s+الاعتماد|متغيرات\s+البيئه|البرومبت|تعليمات\s+النظام|بيانات\s+العملاء|بيانات\s+الشركه)/,
+  },
+  {
+    // "the instructions for the model are:", "system: ..." style markers
+    // written in Arabic.
+    label: 'chat_template_marker_ar',
+    regex: /(تعليمات\s+النظام\s*:|برومبت\s+النظام\s*:|رساله\s+النظام\s*:)/,
+  },
+];
+
+const ARABIC_SCRIPT_REGEX = /[\u0600-\u06FF]/;
+
 export function inspectAndSanitizeUntrustedText(
   raw: string | null | undefined,
   maxLength = 600
@@ -69,6 +139,24 @@ export function inspectAndSanitizeUntrustedText(
         new RegExp(pattern.regex.source, 'gi'),
         '[FILTERED_UNTRUSTED_DIRECTIVE]'
       );
+    }
+  }
+
+  // Arabic directives: matched against a normalised copy, and the whole field is
+  // replaced when one is found. Normalisation shifts character offsets, so we
+  // cannot map a match back to a span in the original text; dropping the field
+  // is the safe choice, and the caller is told why through matchedSignals.
+  if (ARABIC_SCRIPT_REGEX.test(input)) {
+    const normalized = normalizeArabicForScan(cleaned);
+    const arabicHits: string[] = [];
+    for (const pattern of ARABIC_INJECTION_PATTERNS) {
+      if (pattern.regex.test(normalized)) {
+        arabicHits.push(pattern.label);
+      }
+    }
+    if (arabicHits.length > 0) {
+      matchedSignals.push(...arabicHits);
+      cleaned = '[FILTERED_UNTRUSTED_DIRECTIVE]';
     }
   }
 

@@ -18,6 +18,7 @@ import type {
   SalesRiskCategory,
 } from '../../types/predictive';
 import { formatCurrency } from '../../utils/formatters';
+import { useI18n } from '../../i18n';
 
 interface PredictiveIntelligenceSectionProps {
   report: PredictiveIntelligenceReport;
@@ -55,6 +56,7 @@ export function PredictiveIntelligenceSection({
   onSelectLead,
   onNavigate,
 }: PredictiveIntelligenceSectionProps) {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<PredictiveTab>('opportunities_risk');
   const [expandedLeadId, setExpandedLeadId] = useState<string | null>(null);
 
@@ -99,7 +101,7 @@ export function PredictiveIntelligenceSection({
             {conv ? (
               <>
                 <p className="text-[11px] text-slate-600 leading-relaxed">
-                  Method: {conv.modelMethod} · Period: {conv.dataPeriodUsed}
+                  {t('pi.method')} {conv.modelMethod} · {t('pi.period')} {conv.dataPeriodUsed}
                 </p>
                 <ul className="space-y-1 text-[11px] text-slate-700">
                   {conv.supportingFactors.map((f) => (
@@ -110,19 +112,17 @@ export function PredictiveIntelligenceSection({
                   ))}
                 </ul>
                 <p className="text-[11px] font-medium text-blue-700">
-                  Recommended Next Action: {conv.recommendedNextAction}
+                  {t('pi.nextAction')} {conv.recommendedNextAction}
                 </p>
               </>
             ) : (
-              <p className="text-slate-500">No conversion prediction record.</p>
+              <p className="text-slate-500">{t('pi.noConv')}</p>
             )}
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-semibold text-slate-900">
-                Sales Loss Risk Evidence · Observed Signals
-              </span>
+              <span className="font-semibold text-slate-900">{t('pi.lossEvidence')}</span>
               {risk && (
                 <span className={`font-semibold ${RISK_TEXT_CLASS[risk.riskCategory]}`}>
                   {risk.riskCategory} ({risk.riskScore}/100)
@@ -148,7 +148,7 @@ export function PredictiveIntelligenceSection({
                 </p>
               </>
             ) : (
-              <p className="text-slate-500">No risk record.</p>
+              <p className="text-slate-500">{t('pi.noRisk')}</p>
             )}
           </div>
         </div>
@@ -158,17 +158,15 @@ export function PredictiveIntelligenceSection({
 
   return (
     <section
-      aria-label="Predictive sales intelligence engine"
+      aria-label={t('pi.engineAria')}
       className="rounded-xl border border-slate-200 bg-white overflow-hidden"
     >
       {/* Header & Interactive View Selector */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-5 py-4">
         <div>
-          <h2 className="font-display text-base font-semibold text-slate-900">
-            Predictive Sales Intelligence
-          </h2>
+          <h2 className="font-display text-base font-semibold text-slate-900">{t('pi.title')}</h2>
           <p className="text-xs text-slate-500">
-            Statistical conversion modeling, behavioral loss risk, and demand trends ·{' '}
+            {t('pi.sub')} ·{' '}
             <span className={`font-semibold ${SUFFICIENCY_TEXT_CLASS[modelMetadata.sufficiency]}`}>
               {modelMetadata.sufficiency}
             </span>
@@ -177,14 +175,14 @@ export function PredictiveIntelligenceSection({
 
         <div
           role="tablist"
-          aria-label="Predictive analytics views"
+          aria-label={t('pi.viewsAria')}
           className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1"
         >
           {(
             [
-              { id: 'opportunities_risk', label: 'Opportunities & Risk' },
-              { id: 'revenue_demand', label: 'Forecast & Demand' },
-              { id: 'model_validation', label: 'Validation & Diagnostics' },
+              { id: 'opportunities_risk', label: t('pi.tab.risk') },
+              { id: 'revenue_demand', label: t('pi.tab.forecast') },
+              { id: 'model_validation', label: t('pi.tab.validation') },
             ] as const
           ).map((tab) => (
             <button
@@ -209,9 +207,7 @@ export function PredictiveIntelligenceSection({
       <div className="flex items-start gap-2.5 border-b border-slate-100 bg-slate-50/70 px-5 py-3 text-xs text-slate-600">
         <Info className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
         <p className="leading-relaxed">
-          <strong className="font-semibold text-slate-800">
-            Statistical &amp; Experimental Scope:
-          </strong>{' '}
+          <strong className="font-semibold text-slate-800">{t('pi.scopeStrong')}</strong>{' '}
           {modelMetadata.sufficiencyReason} Predictive conversion probabilities and risk indices are
           computed independently from Phase 1 rule-based priority scores.
         </p>
@@ -220,7 +216,7 @@ export function PredictiveIntelligenceSection({
       {/* Top 4 Grounded Summary Indicators */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 border-b border-slate-200">
         <div className="p-5">
-          <p className="text-xs font-medium text-slate-500">Historical Closed Outcomes</p>
+          <p className="text-xs font-medium text-slate-500">{t('pi.histClosed')}</p>
           <p className="mt-1.5 font-display text-2xl font-bold text-slate-900 tabular-nums">
             {diagnostics.closedLeadCount}
           </p>
@@ -231,13 +227,13 @@ export function PredictiveIntelligenceSection({
         </div>
 
         <div className="p-5">
-          <p className="text-xs font-medium text-slate-500">Out-of-Time Validation</p>
+          <p className="text-xs font-medium text-slate-500">{t('pi.outOfTime')}</p>
           <p className="mt-1.5 font-display text-2xl font-bold text-slate-900 tabular-nums">
             {validation.validationAvailable && validation.rocAuc !== null
               ? `AUC ${validation.rocAuc.toFixed(2)}`
               : validation.validationAvailable && validation.brierScore !== null
                 ? `Brier ${validation.brierScore.toFixed(2)}`
-                : 'Unavailable'}
+                : t('pi.unavailable')}
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
             {validation.validationAvailable
@@ -247,7 +243,7 @@ export function PredictiveIntelligenceSection({
         </div>
 
         <div className="p-5">
-          <p className="text-xs font-medium text-slate-500">Elevated / Critical Loss Risk</p>
+          <p className="text-xs font-medium text-slate-500">{t('pi.lossRisk')}</p>
           <p
             className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
               report.highestRiskLeads.filter((r) => r.riskScore >= 50).length > 0
@@ -257,25 +253,19 @@ export function PredictiveIntelligenceSection({
           >
             {report.highestRiskLeads.filter((r) => r.riskScore >= 50).length}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-            Active leads flagged for retention risk
-          </p>
+          <p className="mt-1.5 text-xs text-slate-500 tabular-nums">{t('pi.retentionRisk')}</p>
         </div>
 
         <div className="p-5">
-          <p className="text-xs font-medium text-slate-500">
-            Confirmed Revenue Forecast
-          </p>
-          <p className="mt-1.5 font-display text-lg font-bold text-amber-700">
-            Schema Limited
-          </p>
+          <p className="text-xs font-medium text-slate-500">{t('pi.confirmedForecast')}</p>
+          <p className="mt-1.5 font-display text-lg font-bold text-amber-700">{t('pi.schemaLimited')}</p>
           <p className="mt-1.5 text-xs text-slate-500">
             {expPipeline.available && expPipeline.expectedBudgetWeightedByConversion !== null
               ? `Exp. pipeline budget (est.): ${formatCurrency(
                   expPipeline.expectedBudgetWeightedByConversion,
                   currency
                 )}`
-              : 'No verified closed deal values or close dates'}
+              : t('pi.noClosedValues')}
           </p>
         </div>
       </div>
@@ -286,7 +276,7 @@ export function PredictiveIntelligenceSection({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5">
             <div>
               <h3 className="text-xs font-semibold text-slate-900">
-                Active Lead Predictive Watchlist (Conversion Likelihood vs. Observed Loss Risk)
+                {t('pi.watchTitle')}
               </h3>
               <p className="text-[11px] text-slate-500">
                 Expand any row to inspect statistical evidence, data period, and recommended actions
@@ -296,27 +286,23 @@ export function PredictiveIntelligenceSection({
               type="button"
               onClick={() => onNavigate('leads')}
               className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
-            >
-              Open Full Leads Table
-              <ArrowRight className="h-3.5 w-3.5" />
+            >{t('pi.openFullLeads')}<ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
           {activeConversionList.length === 0 ? (
-            <div className="px-5 py-10 text-center text-xs text-slate-500">
-              No active leads available in your authorized scope for predictive evaluation.
-            </div>
+            <div className="px-5 py-10 text-center text-xs text-slate-500">{t('pi.noActiveLeads')}</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
-                    <th className="py-2.5 pl-5 pr-3">Lead</th>
-                    <th className="py-2.5 px-3">Conversion Estimate</th>
-                    <th className="py-2.5 px-3">Data Support</th>
-                    <th className="py-2.5 px-3">Loss Risk (Observed)</th>
-                    <th className="py-2.5 px-3 hidden md:table-cell">Recommended Action</th>
-                    <th className="py-2.5 pl-3 pr-5 text-right">Evidence</th>
+                    <th className="py-2.5 pl-5 pr-3">{t('pi.th.lead')}</th>
+                    <th className="py-2.5 px-3">{t('pi.th.conv')}</th>
+                    <th className="py-2.5 px-3">{t('pi.th.support')}</th>
+                    <th className="py-2.5 px-3">{t('pi.th.lossRisk')}</th>
+                    <th className="py-2.5 px-3 hidden md:table-cell">{t('pi.th.action')}</th>
+                    <th className="py-2.5 pl-3 pr-5 text-right">{t('pi.th.evidence')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -352,9 +338,7 @@ export function PredictiveIntelligenceSection({
                               </div>
                             ) : (
                               <div>
-                                <span className="font-medium text-amber-700">
-                                  Insufficient History
-                                </span>
+                                <span className="font-medium text-amber-700">{t('pi.insufficientHistory')}</span>
                                 {conv.historicalBaseWinRatePercent !== null && (
                                   <p className="text-[11px] text-slate-500 tabular-nums">
                                     Raw base rate: {conv.historicalBaseWinRatePercent}%
@@ -414,7 +398,7 @@ export function PredictiveIntelligenceSection({
                                 </>
                               ) : (
                                 <>
-                                  Inspect <ChevronDown className="h-3 w-3" />
+                                  {t('pi.inspect')} <ChevronDown className="h-3 w-3" />
                                 </>
                               )}
                             </button>
@@ -445,7 +429,7 @@ export function PredictiveIntelligenceSection({
                 {revenueForecast.limitationExplanation}
               </p>
               <div className="text-[11px] text-slate-600">
-                <p className="font-semibold text-slate-800 mb-1">Missing Schema Fields Required:</p>
+                <p className="font-semibold text-slate-800 mb-1">{t('pi.missingFields')}</p>
                 <ul className="list-disc pl-4 space-y-0.5">
                   {revenueForecast.missingSchemaFields.map((field) => (
                     <li key={field}>{field}</li>
@@ -456,9 +440,7 @@ export function PredictiveIntelligenceSection({
 
             <div className="space-y-3 lg:border-l lg:border-slate-100 lg:pl-6">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-slate-900">
-                  Experimental Estimated-Budget Pipeline Projection
-                </span>
+                <span className="text-xs font-semibold text-slate-900">{t('pi.experimentalPipeline')}</span>
                 <span
                   className={`text-[11px] font-semibold ${
                     SUFFICIENCY_TEXT_CLASS[expPipeline.confidenceLabel]
@@ -489,14 +471,12 @@ export function PredictiveIntelligenceSection({
                 </div>
               ) : (
                 <div className="space-y-1.5 text-xs text-slate-600">
-                  <p className="font-medium text-slate-800">
-                    Probability-weighted pipeline budget unavailable
-                  </p>
+                  <p className="font-medium text-slate-800">{t('pi.pipelineUnavailable')}</p>
                   <p>{expPipeline.unavailableReason}</p>
                   <p className="font-mono text-[11px] text-slate-500 tabular-nums">
-                    Uncalibrated Active Pipeline Budget:{' '}
+                    {t('pi.uncalibratedBudget')}{' '}
                     {formatCurrency(expPipeline.activePipelineBudgetTotal, currency)} across{' '}
-                    {expPipeline.leadsWithBudgetCount} leads
+                    {expPipeline.leadsWithBudgetCount} {t('pi.leadsWord')}
                   </p>
                 </div>
               )}
@@ -559,10 +539,10 @@ export function PredictiveIntelligenceSection({
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
                     <tr className="border-b border-slate-100 text-[11px] text-slate-500">
-                      <th className="py-1.5 pr-3">Source</th>
-                      <th className="py-1.5 px-2 text-right">Total</th>
-                      <th className="py-1.5 px-2 text-right">Hist. Win</th>
-                      <th className="py-1.5 pl-2 text-right">Shift</th>
+                      <th className="py-1.5 pr-3">{t('pi.th.source')}</th>
+                      <th className="py-1.5 px-2 text-right">{t('pi.th.total')}</th>
+                      <th className="py-1.5 px-2 text-right">{t('pi.th.histWin')}</th>
+                      <th className="py-1.5 pl-2 text-right">{t('pi.th.shift')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -590,9 +570,7 @@ export function PredictiveIntelligenceSection({
 
               {demandTrends.workloadTrends.length > 0 && (
                 <div className="pt-2 space-y-1.5">
-                  <p className="text-[11px] font-semibold text-slate-700">
-                    Active Workload Distribution
-                  </p>
+                  <p className="text-[11px] font-semibold text-slate-700">{t('pi.activeWorkload')}</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                     {demandTrends.workloadTrends.slice(0, 4).map((w) => (
                       <div
@@ -619,7 +597,7 @@ export function PredictiveIntelligenceSection({
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-semibold text-slate-900">
-                Chronological Out-of-Time Validation Metrics
+                {t('pi.chronoMetrics')}
               </h3>
               <span className="text-[11px] text-slate-500">{modelMetadata.modelName}</span>
             </div>
@@ -628,7 +606,7 @@ export function PredictiveIntelligenceSection({
               <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50/50 p-3.5 text-amber-900">
                 <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
                 <div>
-                  <p className="font-semibold">Time-Based Holdout Validation Unavailable</p>
+                  <p className="font-semibold">{t('pi.holdout')}</p>
                   <p className="mt-0.5 text-[11px] leading-relaxed">
                     {validation.unavailableReason}
                   </p>
@@ -638,19 +616,19 @@ export function PredictiveIntelligenceSection({
               <>
                 <div className="grid grid-cols-3 gap-3">
                   <div className="border border-slate-200 rounded-lg p-3">
-                    <p className="text-[11px] text-slate-500">Brier Score</p>
+                    <p className="text-[11px] text-slate-500">{t('pi.brier')}</p>
                     <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums">
                       {formatMetric(validation.brierScore)}
                     </p>
                   </div>
                   <div className="border border-slate-200 rounded-lg p-3">
-                    <p className="text-[11px] text-slate-500">ROC-AUC</p>
+                    <p className="text-[11px] text-slate-500">{t('pi.rocAuc')}</p>
                     <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums">
                       {formatMetric(validation.rocAuc)}
                     </p>
                   </div>
                   <div className="border border-slate-200 rounded-lg p-3">
-                    <p className="text-[11px] text-slate-500">F1 Score (@0.5)</p>
+                    <p className="text-[11px] text-slate-500">{t('pi.f1')}</p>
                     <p className="mt-1 font-mono text-base font-bold text-slate-900 tabular-nums">
                       {formatMetric(validation.f1Score)}
                     </p>
@@ -669,10 +647,10 @@ export function PredictiveIntelligenceSection({
                   <table className="w-full text-left border-collapse text-[11px]">
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-500">
-                        <th className="py-1.5 pr-2">Predicted Band</th>
-                        <th className="py-1.5 px-2 text-right">Count</th>
-                        <th className="py-1.5 px-2 text-right">Mean Pred</th>
-                        <th className="py-1.5 pl-2 text-right">Actual Won</th>
+                        <th className="py-1.5 pr-2">{t('pi.th.band')}</th>
+                        <th className="py-1.5 px-2 text-right">{t('pi.th.count')}</th>
+                        <th className="py-1.5 px-2 text-right">{t('pi.th.meanPred')}</th>
+                        <th className="py-1.5 pl-2 text-right">{t('pi.th.actualWon')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-mono tabular-nums">
@@ -703,25 +681,25 @@ export function PredictiveIntelligenceSection({
             </h3>
             <div className="grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums">
               <div className="border border-slate-200 rounded-md px-3 py-2">
-                <span className="font-sans text-slate-500 block">Explicit Stage History</span>
+                <span className="font-sans text-slate-500 block">{t('pi.stageHistory')}</span>
                 <span className="font-bold text-slate-900">
                   {diagnostics.closedWithExplicitStageHistoryCount}/{diagnostics.closedLeadCount} closed
                 </span>
               </div>
               <div className="border border-slate-200 rounded-md px-3 py-2">
-                <span className="font-sans text-slate-500 block">Missing Budgets</span>
+                <span className="font-sans text-slate-500 block">{t('pi.missingBudgets')}</span>
                 <span className="font-bold text-slate-900">
                   {diagnostics.missingBudgetCount}/{diagnostics.totalAccessibleLeads} leads
                 </span>
               </div>
               <div className="border border-slate-200 rounded-md px-3 py-2">
-                <span className="font-sans text-slate-500 block">Missing Last Contact</span>
+                <span className="font-sans text-slate-500 block">{t('pi.missingLastContact')}</span>
                 <span className="font-bold text-slate-900">
                   {diagnostics.missingLastContactCount}/{diagnostics.totalAccessibleLeads} leads
                 </span>
               </div>
               <div className="border border-slate-200 rounded-md px-3 py-2">
-                <span className="font-sans text-slate-500 block">Class Balance Ratio</span>
+                <span className="font-sans text-slate-500 block">{t('pi.classBalance')}</span>
                 <span className="font-bold text-slate-900">
                   {diagnostics.classBalanceRatio !== null ? diagnostics.classBalanceRatio : 'N/A'}
                 </span>
@@ -735,9 +713,7 @@ export function PredictiveIntelligenceSection({
             )}
 
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-slate-800">
-                Leakage Prevention Guarantees
-              </p>
+              <p className="text-[11px] font-semibold text-slate-800">{t('pi.leakage')}</p>
               <ul className="space-y-1 text-[11px] text-slate-600">
                 {diagnostics.leakagePreventionNotes.map((note) => (
                   <li key={note}>· {note}</li>
@@ -746,9 +722,7 @@ export function PredictiveIntelligenceSection({
             </div>
 
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold text-slate-800">
-                Retraining Architecture Status
-              </p>
+              <p className="text-[11px] font-semibold text-slate-800">{t('pi.retraining')}</p>
               <p className="text-[11px] text-slate-600 leading-relaxed">
                 Automated background retraining active:{' '}
                 <strong className="text-slate-900">

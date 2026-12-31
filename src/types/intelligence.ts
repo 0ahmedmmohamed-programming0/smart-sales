@@ -39,12 +39,22 @@ export interface ScoreFactor {
   points: number;
   maxPoints: number;
   impact: 'positive' | 'neutral' | 'negative';
+  i18nKey?: string;
+  i18nParams?: Record<string, string | number>;
+  detailI18nKey?: string;
+  detailI18nParams?: Record<string, string | number>;
+  detailExtraI18nKey?: string;
+  detailExtraI18nParams?: Record<string, string | number>;
 }
 
 export interface FollowUpHealth {
   status: FollowUpHealthStatus;
   label: string;
   detail: string;
+  i18nKey?: string;
+  i18nParams?: Record<string, string | number>;
+  detailI18nKey?: string;
+  detailI18nParams?: Record<string, string | number>;
   nextDueAt: string | null;
   overdueDays: number;
   pendingCount: number;
@@ -57,12 +67,16 @@ export interface NextBestAction {
   priority: RecommendationPriority;
   actionType: RecommendedActionType | null;
   actionLabel: string | null;
+  i18nKey?: string;
+  i18nParams?: Record<string, string | number>;
 }
 
 export interface LeadIntelligence {
   leadId: string;
   score: number;
   temperature: LeadTemperature;
+  temperatureI18nKey?: string;
+  disclaimerI18nKey?: string;
   isClosed: boolean;
   scoringMethod: 'deterministic_rule_engine_v1';
   disclaimer: string;

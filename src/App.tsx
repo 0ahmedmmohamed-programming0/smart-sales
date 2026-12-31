@@ -82,20 +82,21 @@ import { evaluatePredictiveIntelligence } from './services/predictiveIntelligenc
 import type { LeadTemperature, RecommendedActionType } from './types/intelligence';
 import { computeMonthlyPerformance } from './utils/analytics';
 import { formatRelativeTime } from './utils/formatters';
+import { useI18n } from './i18n';
 
 const PAGE_TITLES: Record<NavRoute, string> = {
-  overview: 'Dashboard',
-  leads: 'Leads',
-  pipeline: 'Leads',
-  'follow-ups': 'Leads',
-  meetings: 'Meetings',
-  automations: 'Settings',
-  integrations: 'Settings',
-  marketplace: 'Settings',
-  team: 'Sales Team',
-  analytics: 'Reports',
-  'ai-assistant': 'AI Workspace',
-  settings: 'Settings',
+  overview: 'nav.dashboard',
+  leads: 'nav.leads',
+  pipeline: 'nav.leads',
+  'follow-ups': 'nav.leads',
+  meetings: 'nav.meetings',
+  automations: 'nav.settings',
+  integrations: 'nav.settings',
+  marketplace: 'nav.settings',
+  team: 'nav.team',
+  analytics: 'nav.reports',
+  'ai-assistant': 'nav.aiWorkspace',
+  settings: 'nav.settings',
 };
 
 function resolveSettingsInitialTab(route: NavRoute): SettingsTabId {
@@ -106,6 +107,7 @@ function resolveSettingsInitialTab(route: NavRoute): SettingsTabId {
 }
 
 export default function App() {
+  const { t } = useI18n();
   const session = useAuthSession();
 
   const [activeRoute, setActiveRoute] = useState<NavRoute>('overview');
@@ -1078,11 +1080,11 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 w-fit">
                 {(
                   [
-                    { id: 'leads', label: `All Leads (${crm.leads.length})` },
-                    { id: 'pipeline', label: 'Pipeline Board' },
+                    { id: 'leads', label: t('leads.tabAll', { count: crm.leads.length }) },
+                    { id: 'pipeline', label: t('leads.tabPipeline') },
                     {
                       id: 'follow-ups',
-                      label: `Follow-ups Queue (${pendingFollowUpCount})`,
+                      label: t('leads.tabFollowUps', { count: pendingFollowUpCount }),
                     },
                   ] as const
                 ).map((sub) => (

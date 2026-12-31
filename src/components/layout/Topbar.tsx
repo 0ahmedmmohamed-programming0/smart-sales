@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../../i18n/index.tsx';
 import { ROLE_LABELS } from '../../services/permissions';
 import type { NavRoute, NotificationItem, TeamMember } from '../../types/crm';
 import { Avatar } from '../ui/Avatar';
@@ -32,7 +33,7 @@ interface TopbarProps {
 
 export function Topbar({
   pageTitle,
-  breadcrumbParent = 'Workspace',
+  breadcrumbParent,
   breadcrumbSubItem,
   searchQuery,
   onSearchChange,
@@ -44,6 +45,8 @@ export function Topbar({
   currentUser,
   onSignOut,
 }: TopbarProps) {
+  const { t, locale, toggleLocale } = useI18n();
+  const titleText = pageTitle.startsWith('nav.') ? t(pageTitle as never) : pageTitle;
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -68,7 +71,7 @@ export function Topbar({
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 sm:px-6 lg:px-8">
       {/* Left: Mobile trigger + Breadcrumb & Page Title */}
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-3 min-w-0 flex-1">
         <button
           type="button"
           onClick={onOpenMobileMenu}
@@ -78,7 +81,7 @@ export function Topbar({
           <Menu className="h-5 w-5" />
         </button>
 
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <nav
             aria-label="Breadcrumb"
             className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500"
@@ -86,13 +89,13 @@ export function Topbar({
             <button
               type="button"
               onClick={() => onNavigate('overview')}
-              className="hover:text-slate-800 transition-colors truncate max-w-[160px]"
+              className="hover:text-slate-800 transition-colors truncate max-w-[220px]"
             >
-              {breadcrumbParent}
+              {breadcrumbParent ?? t('topbar.workspace')}
             </button>
             <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" />
             <span className={breadcrumbSubItem ? 'text-slate-500' : 'font-medium text-slate-700'}>
-              {pageTitle}
+              {titleText}
             </span>
             {breadcrumbSubItem && (
               <>
@@ -104,15 +107,26 @@ export function Topbar({
             )}
           </nav>
           <h1 className="font-display text-base sm:text-lg font-semibold tracking-tight text-slate-900 truncate">
-            {pageTitle}
+            {titleText}
           </h1>
         </div>
       </div>
 
-      {/* Right: Search + Notifications + Profile */}
+      {/* Right: Search + Language + Notifications + Profile */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <button
+          type="button"
+          onClick={toggleLocale}
+          title={t('lang.switch')}
+          aria-label={t('lang.switch')}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+        >
+          <span className={locale === 'ar' ? 'text-slate-900' : 'text-slate-400'}>ع</span>
+          <span className="text-slate-300">/</span>
+          <span className={locale === 'en' ? 'text-slate-900' : 'text-slate-400'}>EN</span>
+        </button>
         {/* Global search field */}
-        <div className="relative hidden md:block w-56 lg:w-68">
+        <div className="relative hidden md:block w-40 xl:w-56">
           <Search
             className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
             aria-hidden="true"
@@ -121,8 +135,8 @@ export function Topbar({
             type="search"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search leads, accounts, reps..."
-            aria-label="Global CRM search"
+            placeholder={t('topbar.search')}
+            aria-label={t('topbar.search')}
             className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-8 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/15 transition-colors"
           />
           {searchQuery && (

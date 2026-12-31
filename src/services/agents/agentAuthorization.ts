@@ -2,7 +2,11 @@ import type { UserRole } from '../../types/crm.ts';
 import type { AgentId } from '../../types/agents.ts';
 import type { EnterpriseAgentId } from '../../types/enterprise.ts';
 
-export type UnifiedAgentId = AgentId | EnterpriseAgentId;
+// Permission identities are stored per company in Firestore, so this union is
+// wider than the agents the product offers today: 'sales_intelligence' remains
+// a valid stored identity (it backs the analytics/briefing permissions) even
+// though the AI Workspace no longer offers it as a conversational agent.
+export type UnifiedAgentId = AgentId | EnterpriseAgentId | 'sales_intelligence';
 
 export type SalesRepAgentPolicyMode =
   | 'allow_scoped'

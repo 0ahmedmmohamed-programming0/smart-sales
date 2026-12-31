@@ -1,9 +1,9 @@
 import type { LeadPriority, LeadSource, LeadStatus, UserRole } from './crm.ts';
 
 export type EnterpriseAgentId =
+  | 'follow_up'
   | 'meeting_coordinator'
-  | 'sales_marketing_copilot'
-  | 'sales_intelligence';
+  | 'sales_marketing_copilot';
 
 export type SupportedLanguage = 'en' | 'ar';
 

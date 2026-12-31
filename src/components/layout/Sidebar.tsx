@@ -10,25 +10,27 @@ import {
   UserSquare2,
   X,
 } from 'lucide-react';
+import { useI18n } from '../../i18n/index.tsx';
+import type { TranslationKey } from '../../i18n/translations.ts';
 import type { EffectiveAgentPermissions } from '../../services/agents/agentAuthorization';
 import { ROLE_LABELS } from '../../services/permissions';
 import type { NavRoute, UserRole } from '../../types/crm';
 
 export interface NavItemConfig {
   id: NavRoute;
-  label: string;
+  labelKey: TranslationKey;
   icon: typeof LayoutDashboard;
   managerOnly?: boolean;
 }
 
 export const NAV_ITEMS: NavItemConfig[] = [
-  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'leads', label: 'Leads', icon: UserSquare2 },
-  { id: 'team', label: 'Sales Team', icon: Users },
-  { id: 'meetings', label: 'Meetings', icon: CalendarClock, managerOnly: true },
-  { id: 'ai-assistant', label: 'AI Workspace', icon: Sparkles, managerOnly: true },
-  { id: 'analytics', label: 'Reports', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'overview', labelKey: 'nav.dashboard', icon: LayoutDashboard },
+  { id: 'leads', labelKey: 'nav.leads', icon: UserSquare2 },
+  { id: 'team', labelKey: 'nav.team', icon: Users },
+  { id: 'meetings', labelKey: 'nav.meetings', icon: CalendarClock, managerOnly: true },
+  { id: 'ai-assistant', labelKey: 'nav.aiWorkspace', icon: Sparkles, managerOnly: true },
+  { id: 'analytics', labelKey: 'nav.reports', icon: BarChart3 },
+  { id: 'settings', labelKey: 'nav.settings', icon: Settings },
 ];
 
 interface SidebarProps {
@@ -102,6 +104,7 @@ export function Sidebar({
   userRole,
   effectivePermissions,
 }: SidebarProps) {
+  const { t } = useI18n();
   const isManagerOrAdmin = userRole === 'company_admin' || userRole === 'sales_manager';
   const visibleItems = NAV_ITEMS.filter((item) => {
     if (item.id === 'meetings') {
@@ -123,7 +126,7 @@ export function Sidebar({
   const renderNavList = (isMobile: boolean) => {
     const isCompact = !isMobile && collapsed;
     return (
-      <nav aria-label="Main navigation" className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
+      <nav aria-label={t('nav.main')} className="flex-1 space-y-1 px-3 py-4 overflow-y-auto">
         {visibleItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeBucket === item.id;
@@ -142,7 +145,7 @@ export function Sidebar({
                 onSelectRoute(item.id);
                 if (isMobile) onCloseMobile();
               }}
-              title={isCompact ? item.label : undefined}
+              title={isCompact ? t(item.labelKey) : undefined}
               className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-blue-400 ${
                 isCompact ? 'justify-center px-2' : 'justify-between'
               } ${
@@ -158,7 +161,7 @@ export function Sidebar({
                   }`}
                 />
                 {!isCompact && (
-                  <span className="whitespace-nowrap truncate">{item.label}</span>
+                  <span className="whitespace-nowrap truncate">{t(item.labelKey)}</span>
                 )}
               </span>
               {!isCompact && count !== null && count > 0 && (
@@ -181,7 +184,7 @@ export function Sidebar({
     <>
       {/* Desktop collapsible sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 bg-[#0B1324] text-slate-100 border-r border-slate-800/80 transition-[width] duration-200 ease-out ${
+        className={`hidden lg:flex flex-col shrink-0 sticky top-0 h-screen bg-[#0B1324] text-slate-100 border-r border-slate-800/80 transition-[width] duration-200 ease-out ${
           collapsed ? 'w-[76px]' : 'w-[256px]'
         }`}
       >

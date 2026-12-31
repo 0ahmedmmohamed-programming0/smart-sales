@@ -51,6 +51,7 @@ import {
 } from '../../utils/formatters';
 import { ExtensionSlotHost } from '../marketplace/ExtensionSlotHost';
 import { Avatar } from '../ui/Avatar';
+import { useI18n } from '../../i18n';
 
 export type DrawerActionIntent = Exclude<
   RecommendedActionType,
@@ -129,6 +130,74 @@ export function LeadDetailDrawer({
   buildExtensionSdkContext,
   onReportExtensionError,
 }: LeadDetailDrawerProps) {
+  const { t } = useI18n();
+  const stageOptions = PIPELINE_STAGES.map((s) => ({ value: s, label: t(('stage.' + s) as any) }));
+  const followUpTypeOptions = [
+    { value: 'Call', label: t('leadDetail.typeCall') },
+    { value: 'Demo', label: t('leadDetail.typeDemo') },
+    { value: 'Proposal', label: t('leadDetail.typeProposal') },
+    { value: 'Email', label: t('leadDetail.typeEmail') },
+  ];
+  const followUpPriorityOptions = (['High', 'Normal', 'Low'] as FollowUpPriority[]).map((p) => ({ value: p, label: t(('priority.' + p) as any) }));
+  const unassignedLabel = t('leads.unassigned');
+  const sourceLabel = (src: string) => t(('source.' + src) as never);
+  const ACTION_LABEL_KEY: Record<string, string> = {
+    'Assign Rep': 'leadDetail.nba.assignRep',
+    'Log Call': 'leadDetail.nba.logCall',
+    'Schedule Follow-up': 'leadDetail.nba.scheduleFollowUp',
+    'Log Meeting': 'leadDetail.nba.logMeeting',
+    'Edit Lead': 'leadDetail.nba.editLead',
+    'Inspect Lead': 'leadDetail.nba.inspectLead',
+  };
+  const actionLabelOf = (label: string | null) =>
+    label ? (ACTION_LABEL_KEY[label] ? t(ACTION_LABEL_KEY[label] as never) : label) : label;
+  const ACT_TEXT: Record<string, string> = {
+    'No active sales action required': 'act.noAction',
+    'Assign a sales representative': 'act.assignRep',
+    'Follow up immediately': 'act.followUpNow',
+    'Call lead for initial discovery': 'act.initialCall',
+    'Schedule closing meeting or proposal review': 'act.scheduleClosing',
+    'Log proposal check-in or stakeholder meeting': 'act.logProposal',
+    'Send proposal update or advance closing terms': 'act.sendProposal',
+    'Follow up to re-engage prospect': 'act.reengage',
+    'Complete budget and qualification notes': 'act.completeBudget',
+    'Prepare for scheduled follow-up': 'act.prepareFollowUp',
+    'Create a follow-up for demo or proposal': 'act.createFollowUpDemo',
+    'Create a follow-up task': 'act.createFollowUpTask',
+  };
+  const actionTextOf = (x: string) => (ACT_TEXT[x] ? t(ACT_TEXT[x] as never) : x);
+  const enumParam = (k: string, v: string) =>
+    k === 'status' || k === 'stage'
+      ? t(('stage.' + v) as never)
+      : k === 'priority'
+        ? t(('priority.' + v) as never)
+        : k === 'source'
+          ? t(('source.' + v) as never)
+          : v;
+  const withEnums = (params?: Record<string, string | number>) => {
+    if (!params) return params;
+    const o: Record<string, string | number> = {};
+    Object.keys(params).forEach((k) => {
+      const val = params[k];
+      o[k] = typeof val === 'string' ? enumParam(k, val) : val;
+    });
+    return o;
+  };
+  const nbaReasonOf = (n: { reason: string; i18nKey?: string; i18nParams?: Record<string, string | number> }) =>
+    n.i18nKey ? t(n.i18nKey as never, withEnums(n.i18nParams)) : n.reason;
+  const activityOptions: { value: 'call' | 'meeting' | 'note'; label: string }[] = [
+    { value: 'call', label: t('leadDetail.actCall') },
+    { value: 'meeting', label: t('leadDetail.actMeeting') },
+    { value: 'note', label: t('leadDetail.actNote') },
+  ];
+  const activityLabelOf = (type: string) =>
+    ({
+      call: t('leadDetail.actCall'),
+      meeting: t('leadDetail.actMeeting'),
+      note: t('leadDetail.actNote'),
+      status_change: t('leadDetail.actStatusChange'),
+      follow_up: t('leadDetail.actFollowUp'),
+    } as Record<string, string>)[type] ?? type;
   const [copiedField, setCopiedField] = useState<'email' | 'phone' | null>(null);
   const [activityType, setActivityType] =
     useState<Extract<ActivityType, 'call' | 'meeting' | 'note'>>('call');
@@ -294,21 +363,21 @@ export function LeadDetailDrawer({
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span>{lead.accountName || 'Direct Prospect'}</span>
+              <span>{lead.accountName || t('leadDetail.directProspect')}</span>
               <span aria-hidden="true">·</span>
-              <span>{lead.source}</span>
+              <span>{sourceLabel(lead.source)}</span>
               <span aria-hidden="true">·</span>
               <span className={lead.priority === 'High' ? 'text-amber-700 font-semibold' : ''}>
-                {lead.priority} Priority
+                {t('leads.prioritySuffix', { priority: t(('priority.' + lead.priority) as any) })}
               </span>
             </div>
             <h2 className="mt-1 font-display text-lg font-semibold text-slate-900 truncate">
               {lead.fullName}
             </h2>
             <p className="text-xs text-slate-500">
-              {lead.roleTitle || 'Contact'}
+              {lead.roleTitle || t('leadDetail.contact')}
               {provenance
-                ? ` · Synced from ${provenance.providerName} (${provenance.externalResourceLabel})`
+                ? ` · ${t('leadDetail.syncedFrom', { provider: provenance.providerName })} (${provenance.externalResourceLabel})`
                 : ''}
             </p>
           </div>
@@ -320,13 +389,13 @@ export function LeadDetailDrawer({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               >
                 <Edit3 className="h-3.5 w-3.5" />
-                Edit
+                {t('leadDetail.edit')}
               </button>
             )}
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close lead details"
+              aria-label={t('leadDetail.closeAria')}
               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             >
               <X className="h-4 w-4" />
@@ -339,14 +408,14 @@ export function LeadDetailDrawer({
           {/* Summary metrics row */}
           <div className="grid grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
             <div>
-              <p className="text-xs text-slate-500">Budget / Value</p>
+              <p className="text-xs text-slate-500">{t('leadDetail.budgetValue')}</p>
               <p className="mt-1 font-mono text-lg font-semibold text-slate-900 tabular-nums">
                 {formatCurrency(lead.budget, currency)}
               </p>
             </div>
             <div>
               <label htmlFor="drawer-status" className="block text-xs text-slate-500">
-                Pipeline Stage
+                {t('leadDetail.pipelineStage')}
               </label>
               <select
                 id="drawer-status"
@@ -355,9 +424,9 @@ export function LeadDetailDrawer({
                 onChange={(e) => onStatusChange(lead, e.target.value as LeadStatus)}
                 className={`mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold focus:border-blue-500 focus:outline-none ${statusMeta.textClass}`}
               >
-                {PIPELINE_STAGES.map((stage) => (
-                  <option key={stage} value={stage}>
-                    {stage}
+                {stageOptions.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
                   </option>
                 ))}
               </select>
@@ -369,17 +438,17 @@ export function LeadDetailDrawer({
             <section aria-label="Lead intelligence analysis" className="space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-slate-900">
-                  Lead Intelligence
+                  {t('leadDetail.intelligence')}
                 </h3>
                 <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                  Rule-based prioritization
+                  {t('leadDetail.ruleBased')}
                 </span>
               </div>
 
               {/* Score + Temperature + Follow-up Health Strip */}
               <div className="grid grid-cols-3 gap-3 rounded-xl border border-slate-200 bg-white p-4">
                 <div>
-                  <p className="text-[11px] text-slate-500">Priority Score</p>
+                  <p className="text-[11px] text-slate-500">{t('leadDetail.priorityScore')}</p>
                   <div className="mt-1 flex items-baseline gap-1">
                     <span className="font-mono text-xl font-bold text-slate-900 tabular-nums">
                       {intelligence.score}
@@ -397,24 +466,24 @@ export function LeadDetailDrawer({
                 </div>
 
                 <div>
-                  <p className="text-[11px] text-slate-500">Classification</p>
+                  <p className="text-[11px] text-slate-500">{t('leadDetail.classification')}</p>
                   <p className={`mt-1.5 text-xs font-semibold ${tempMeta.textClass}`}>
-                    {intelligence.temperature}
+                    {intelligence.temperatureI18nKey ? t(intelligence.temperatureI18nKey as never) : intelligence.temperature}
                   </p>
                   <p className="mt-0.5 text-[11px] text-slate-500">
-                    {intelligence.isClosed ? `Closed (${lead.status})` : 'Active pipeline'}
+                    {intelligence.isClosed ? t('leadDetail.closedWith', { status: lead.status }) : t('leadDetail.activePipeline')}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-[11px] text-slate-500">Follow-up Health</p>
+                  <p className="text-[11px] text-slate-500">{t('leads.thFollowUpHealth')}</p>
                   <p className={`mt-1.5 text-xs font-semibold ${healthMeta.textClass}`}>
-                    {intelligence.followUpHealth.label}
+                    {intelligence.followUpHealth.i18nKey ? t(intelligence.followUpHealth.i18nKey as never, intelligence.followUpHealth.i18nParams) : intelligence.followUpHealth.label}
                   </p>
                   <p className="mt-0.5 text-[11px] text-slate-500 truncate">
                     {intelligence.followUpHealth.nextDueAt
                       ? formatShortDate(intelligence.followUpHealth.nextDueAt)
-                      : 'Not scheduled'}
+                      : t('leadDetail.notScheduled')}
                   </p>
                 </div>
               </div>
@@ -424,9 +493,13 @@ export function LeadDetailDrawer({
                 <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-3 text-xs text-rose-900">
                   <ShieldAlert className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" />
                   <div>
-                    <p className="font-semibold">Manager Intervention Recommended</p>
+                    <p className="font-semibold">{t('leadDetail.intervention')}</p>
                     <p className="mt-0.5 text-rose-800 leading-relaxed">
-                      {intelligence.interventionReasons.join(' · ')}
+                      {intelligence.interventionReasonItems && intelligence.interventionReasonItems.length > 0
+                        ? intelligence.interventionReasonItems
+                            .map((item) => t(item.i18nKey as never, item.i18nParams))
+                            .join(' · ')
+                        : intelligence.interventionReasons.join(' · ')}
                     </p>
                   </div>
                 </div>
@@ -436,19 +509,19 @@ export function LeadDetailDrawer({
               <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-slate-500">
-                    Next Best Action
+                    {t('leadDetail.nba')}
                   </span>
                   <span className={`text-[11px] font-semibold ${nbaMeta.textClass}`}>
                     {intelligence.nextBestAction.priority === 'None'
-                      ? 'Closed Stage'
-                      : `${intelligence.nextBestAction.priority} Priority`}
+                      ? t('leadDetail.closedStage')
+                      : t('leads.prioritySuffix', { priority: t(('priority.' + intelligence.nextBestAction.priority) as any) })}
                   </span>
                 </div>
                 <p className="text-sm font-semibold text-slate-900">
-                  {intelligence.nextBestAction.action}
+                  {actionTextOf(intelligence.nextBestAction.action)}
                 </p>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  {intelligence.nextBestAction.reason}
+                  {nbaReasonOf(intelligence.nextBestAction)}
                 </p>
 
                 {canExecuteRecommendedAction(intelligence.nextBestAction.actionType) &&
@@ -463,7 +536,7 @@ export function LeadDetailDrawer({
                         }
                         className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 transition-colors"
                       >
-                        {intelligence.nextBestAction.actionLabel}
+                        {actionLabelOf(intelligence.nextBestAction.actionLabel)}
                       </button>
                       {editable &&
                         !intelligence.isClosed &&
@@ -476,7 +549,7 @@ export function LeadDetailDrawer({
                             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                           >
                             <CalendarPlus className="h-3.5 w-3.5 text-slate-400" />
-                            Schedule Follow-up
+                            {t('leadDetail.scheduleFollowUp')}
                           </button>
                         )}
                     </div>
@@ -491,14 +564,14 @@ export function LeadDetailDrawer({
                 >
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-slate-900">
-                      Schedule Next Follow-up
+                      {t('leadDetail.scheduleNext')}
                     </span>
                     <button
                       type="button"
                       onClick={() => setFollowUpFormOpen(false)}
                       className="text-xs text-slate-500 hover:text-slate-800"
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </button>
                   </div>
                   <input
@@ -506,44 +579,47 @@ export function LeadDetailDrawer({
                     type="text"
                     value={followUpTitle}
                     onChange={(e) => setFollowUpTitle(e.target.value)}
-                    placeholder={`Follow-up task for ${lead.fullName}...`}
+                    placeholder={t('leadDetail.followUpTaskPlaceholder', { name: lead.fullName })}
                     required
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
                   />
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <select
-                      aria-label="Follow-up type"
+                      aria-label={t('leadDetail.followUpTypeAria')}
                       value={followUpType}
                       onChange={(e) => setFollowUpType(e.target.value as FollowUpType)}
                       className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
                     >
-                      <option value="Call">Call</option>
-                      <option value="Demo">Demo</option>
-                      <option value="Proposal">Proposal</option>
-                      <option value="Email">Email</option>
+                      {followUpTypeOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
                     <select
-                      aria-label="Follow-up priority"
+                      aria-label={t('leadDetail.followUpPriorityAria')}
                       value={followUpPriority}
                       onChange={(e) =>
                         setFollowUpPriority(e.target.value as FollowUpPriority)
                       }
                       className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"
                     >
-                      <option value="High">High</option>
-                      <option value="Normal">Normal</option>
-                      <option value="Low">Low</option>
+                      {followUpPriorityOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
                     </select>
                     <input
                       type="date"
-                      aria-label="Follow-up due date"
+                      aria-label={t('leadDetail.dueDateAria')}
                       value={followUpDate}
                       onChange={(e) => setFollowUpDate(e.target.value)}
                       className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono text-xs text-slate-700"
                     />
                     <input
                       type="text"
-                      aria-label="Follow-up due time"
+                      aria-label={t('leadDetail.dueTimeAria')}
                       value={followUpTime}
                       onChange={(e) => setFollowUpTime(e.target.value)}
                       className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-mono text-xs text-slate-700"
@@ -555,7 +631,7 @@ export function LeadDetailDrawer({
                       disabled={!followUpTitle.trim() || submittingFollowUp}
                       className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
                     >
-                      {submittingFollowUp ? 'Saving...' : 'Save Follow-up'}
+                      {submittingFollowUp ? t('leadDetail.saving') : t('leadDetail.saveFollowUp')}
                     </button>
                   </div>
                 </form>
@@ -565,10 +641,10 @@ export function LeadDetailDrawer({
               <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
                 <div className="border-b border-slate-100 px-4 py-2.5 flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-900">
-                    Scoring Explanation
+                    {t('leadDetail.scoringExplanation')}
                   </span>
                   <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                    Total: {intelligence.score} pts
+                    {t('leadDetail.totalPoints', { n: String(intelligence.score) })}
                   </span>
                 </div>
                 <div className="divide-y divide-slate-100">
@@ -578,9 +654,32 @@ export function LeadDetailDrawer({
                       className="flex items-start justify-between gap-3 px-4 py-2.5 text-xs"
                     >
                       <div className="min-w-0">
-                        <p className="font-medium text-slate-800">{factor.label}</p>
+                        <p className="font-medium text-slate-800">
+                          {factor.id === 'follow-up'
+                            ? t('leadDetail.f.followUp' as never, {
+                                label: intelligence.followUpHealth.i18nKey
+                                  ? t(intelligence.followUpHealth.i18nKey as never, intelligence.followUpHealth.i18nParams)
+                                  : intelligence.followUpHealth.label,
+                              })
+                            : factor.i18nKey
+                              ? t(factor.i18nKey as never, withEnums(factor.i18nParams))
+                              : factor.label}
+                        </p>
                         <p className="mt-0.5 text-[11px] text-slate-500 leading-relaxed">
-                          {factor.detail}
+                          {factor.id === 'follow-up'
+                            ? intelligence.followUpHealth.detailI18nKey
+                              ? t(intelligence.followUpHealth.detailI18nKey as never, intelligence.followUpHealth.detailI18nParams)
+                              : intelligence.followUpHealth.detail
+                            : factor.detailItemsI18n && factor.detailItemsI18n.length > 0
+                            ? factor.detailItemsI18n
+                                .map((it) => t(it.i18nKey as never, withEnums(it.i18nParams)))
+                                .join(' · ')
+                            : factor.detailI18nKey
+                              ? t(factor.detailI18nKey as never, factor.detailI18nParams)
+                              : factor.detail}
+                          {factor.detailExtraI18nKey
+                            ? ` · ${t(factor.detailExtraI18nKey as never, factor.detailExtraI18nParams)}`
+                            : ''}
                         </p>
                       </div>
                       <span
@@ -600,7 +699,7 @@ export function LeadDetailDrawer({
                 </div>
                 <div className="border-t border-slate-100 bg-slate-50/70 px-4 py-2 text-[11px] text-slate-500 flex items-start gap-1.5">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-slate-400 mt-0.5" />
-                  <span>{intelligence.disclaimer}</span>
+                  <span>{intelligence.disclaimerI18nKey ? t(intelligence.disclaimerI18nKey as never) : intelligence.disclaimer}</span>
                 </div>
               </div>
             </section>
@@ -609,15 +708,15 @@ export function LeadDetailDrawer({
           {/* Predictive Sales Intelligence (Separate from Phase 1 Heuristic Score) */}
           {(conversionPrediction || riskPrediction) && (
             <section
-              aria-label="Predictive conversion and risk intelligence"
+              aria-label={t('leadDetail.predictive')}
               className="space-y-3"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-semibold text-slate-900">
-                  Predictive Conversion &amp; Loss Risk
+                  {t('leadDetail.predictive')}
                 </h3>
                 <span className="text-[11px] text-slate-500">
-                  Separate from heuristic score
+                  {t('leadDetail.predictiveSub')}
                 </span>
               </div>
 
@@ -626,16 +725,16 @@ export function LeadDetailDrawer({
                   <div className="p-4 space-y-2 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-slate-800">
-                        Conversion Likelihood
+                        {t('leadDetail.conversionLikelihood')}
                       </span>
                       <span className="font-mono font-bold text-slate-900 tabular-nums">
                         {conversionPrediction.predictedProbabilityPercent !== null
                           ? `${conversionPrediction.predictedProbabilityPercent}% · ${conversionPrediction.category}`
-                          : 'Insufficient Historical Data'}
+                          : t('leads.insufficientHistory')}
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500 leading-relaxed">
-                      Data Support: <strong className="text-slate-700">{conversionPrediction.confidenceLabel}</strong> · Period:{' '}
+                      {t('leadDetail.dataSupport')}: <strong className="text-slate-700">{conversionPrediction.confidenceLabel}</strong> · {t('pi.period')}{' '}
                       {conversionPrediction.dataPeriodUsed}
                     </p>
                     <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -656,7 +755,7 @@ export function LeadDetailDrawer({
                   <div className="p-4 space-y-2 text-xs">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-slate-800">
-                        Observed Loss Risk
+                        {t('leadDetail.observedLossRisk')}
                       </span>
                       <span
                         className={`font-mono font-bold tabular-nums ${
@@ -671,9 +770,7 @@ export function LeadDetailDrawer({
                       </span>
                     </div>
                     <p className="text-[11px] text-slate-500">
-                      Inactivity: {riskPrediction.inactivityDays}d · Stage Dwell:{' '}
-                      {riskPrediction.stageDwellDays}d · Overdue Follow-ups:{' '}
-                      {riskPrediction.overdueFollowUpCount}
+                      {t('leadDetail.inactivity', { d: String(riskPrediction.inactivityDays), s: String(riskPrediction.stageDwellDays), o: String(riskPrediction.overdueFollowUpCount) })}
                     </p>
                     <ul className="space-y-1 text-[11px] text-slate-600">
                       {riskPrediction.supportingFactors.map((factor) => (
@@ -684,7 +781,7 @@ export function LeadDetailDrawer({
                       ))}
                     </ul>
                     <p className="text-[11px] font-medium text-blue-700">
-                      Recommended Intervention: {riskPrediction.recommendedIntervention}
+                      {t('leadDetail.recommendedIntervention')} {riskPrediction.recommendedIntervention}
                     </p>
                   </div>
                 )}
@@ -705,7 +802,7 @@ export function LeadDetailDrawer({
 
           {/* Contact & Ownership */}
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold text-slate-900">Contact &amp; Ownership</h3>
+            <h3 className="text-xs font-semibold text-slate-900">{t('leadDetail.contactOwnership')}</h3>
             <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
               <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div className="flex items-center gap-2.5 min-w-0 text-slate-700">
@@ -719,11 +816,11 @@ export function LeadDetailDrawer({
                 >
                   {copiedField === 'email' ? (
                     <>
-                      <Check className="h-3.5 w-3.5" /> Copied
+                      <Check className="h-3.5 w-3.5" /> {t('leadDetail.copied')}
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5" /> Copy
+                      <Copy className="h-3.5 w-3.5" /> {t('leadDetail.copy')}
                     </>
                   )}
                 </button>
@@ -731,7 +828,7 @@ export function LeadDetailDrawer({
               <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div className="flex items-center gap-2.5 min-w-0 text-slate-700 font-mono text-xs tabular-nums">
                   <Phone className="h-4 w-4 shrink-0 text-slate-400" />
-                  <span>{lead.phone || 'Not provided'}</span>
+                  <span>{lead.phone || t('leadDetail.notProvided')}</span>
                 </div>
                 {lead.phone && (
                   <button
@@ -741,11 +838,11 @@ export function LeadDetailDrawer({
                   >
                     {copiedField === 'phone' ? (
                       <>
-                        <Check className="h-3.5 w-3.5" /> Copied
+                        <Check className="h-3.5 w-3.5" /> {t('leadDetail.copied')}
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3.5 w-3.5" /> Copy
+                        <Copy className="h-3.5 w-3.5" /> {t('leadDetail.copy')}
                       </>
                     )}
                   </button>
@@ -754,20 +851,20 @@ export function LeadDetailDrawer({
               <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
                 <div className="flex items-center gap-2.5 text-slate-700">
                   <Package className="h-4 w-4 shrink-0 text-slate-400" />
-                  <span>{lead.interestedProduct || 'General Inquiry'}</span>
+                  <span>{lead.interestedProduct || t('leadDetail.generalInquiry')}</span>
                 </div>
                 <span className="text-slate-500">
-                  Created {formatShortDate(lead.createdAt)}
+                  {t('leadDetail.createdAt', { date: formatShortDate(lead.createdAt) })}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
                 <div className="flex items-center gap-2.5 text-slate-700">
                   <Building2 className="h-4 w-4 shrink-0 text-slate-400" />
-                  <span>Last touch: {formatShortDate(lead.lastContactAt)}</span>
+                  <span>{t('leadDetail.lastTouch', { date: formatShortDate(lead.lastContactAt) })}</span>
                 </div>
                 <span className="flex items-center gap-1 text-slate-500">
                   <Calendar className="h-3.5 w-3.5" />
-                  Next: {formatShortDate(intelligence?.followUpHealth.nextDueAt ?? lead.nextFollowUpAt)}
+                  {t('leadDetail.nextTouch', { date: formatShortDate(intelligence?.followUpHealth.nextDueAt ?? lead.nextFollowUpAt) })}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
@@ -781,19 +878,19 @@ export function LeadDetailDrawer({
                     />
                   )}
                   <span className="text-xs font-medium text-slate-800">
-                    {rep?.fullName ?? 'Unassigned'}
+                    {rep?.fullName ?? t('leads.unassigned')}
                   </span>
                 </div>
                 {assignable && (
                   <select
                     ref={assignSelectRef}
-                    aria-label="Reassign lead owner"
+                    aria-label={t('leadDetail.reassignOwnerAria')}
                     value={lead.assignedTo}
                     onChange={(e) => onAssignChange(lead, e.target.value)}
                     className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
                   >
                     <option value="" disabled>
-                      Unassigned
+                      {unassignedLabel}
                     </option>
                     {teamMembers.map((m) => (
                       <option key={m.uid} value={m.uid}>
@@ -808,16 +905,16 @@ export function LeadDetailDrawer({
 
           {/* Qualification notes */}
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-slate-900">Qualification Notes</h3>
+            <h3 className="text-xs font-semibold text-slate-900">{t('leadDetail.qualificationNotes')}</h3>
             <p className="rounded-xl border border-slate-200 bg-slate-50/50 p-4 text-sm text-slate-700 leading-relaxed">
-              {lead.notes || 'No qualification notes recorded yet.'}
+              {lead.notes || t('leadDetail.noNotes')}
             </p>
           </div>
 
           {/* Activity Log */}
           <div className="space-y-3">
             <h3 className="text-xs font-semibold text-slate-900">
-              Activity &amp; Interactions ({leadActivities.length})
+              {t('leadDetail.activitiesTitle')} ({leadActivities.length})
             </h3>
 
             {editable && (
@@ -827,7 +924,7 @@ export function LeadDetailDrawer({
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-slate-700">
-                    Record customer interaction
+                    {t('leadDetail.recordInteraction')}
                   </span>
                   <select
                     value={activityType}
@@ -836,12 +933,14 @@ export function LeadDetailDrawer({
                         e.target.value as Extract<ActivityType, 'call' | 'meeting' | 'note'>
                       )
                     }
-                    aria-label="Activity type"
+                    aria-label={t('leadDetail.activityTypeAria')}
                     className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 focus:border-blue-500 focus:outline-none"
                   >
-                    <option value="call">Call</option>
-                    <option value="meeting">Meeting</option>
-                    <option value="note">Note</option>
+                    {activityOptions.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <textarea
@@ -849,7 +948,7 @@ export function LeadDetailDrawer({
                   rows={2}
                   value={summary}
                   onChange={(e) => setSummary(e.target.value)}
-                  placeholder="Summarize call outcome, meeting notes, or next step..."
+                  placeholder={t('leadDetail.summarizePlaceholder')}
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
                 />
                 <div className="flex justify-end">
@@ -859,7 +958,7 @@ export function LeadDetailDrawer({
                     className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-40 transition-colors"
                   >
                     <MessageSquarePlus className="h-3.5 w-3.5" />
-                    {submittingActivity ? 'Saving...' : 'Save Activity'}
+                    {submittingActivity ? t('leadDetail.saving') : t('leadDetail.saveActivity')}
                   </button>
                 </div>
               </form>
@@ -867,7 +966,7 @@ export function LeadDetailDrawer({
 
             {leadActivities.length === 0 ? (
               <p className="text-xs text-slate-500 py-2">
-                No activities logged for this lead in Firestore yet.
+                {t('leadDetail.noActivities')}
               </p>
             ) : (
               <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
@@ -875,7 +974,7 @@ export function LeadDetailDrawer({
                   <div key={item.id} className="px-4 py-3">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-slate-800">
-                        {ACTIVITY_LABELS[item.type]} · {item.createdByName}
+                        {activityLabelOf(item.type)} · {item.createdByName}
                       </span>
                       <span className="font-mono text-slate-400 tabular-nums">
                         {formatShortDate(item.createdAt)}
@@ -901,11 +1000,11 @@ export function LeadDetailDrawer({
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-rose-600 hover:text-rose-700"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Delete Lead
+                {t('leadDetail.deleteLead')}
               </button>
             ) : (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-rose-700 font-medium">Confirm delete?</span>
+                <span className="text-xs text-rose-700 font-medium">{t('leadDetail.confirmDelete')}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -914,20 +1013,20 @@ export function LeadDetailDrawer({
                   }}
                   className="rounded-md bg-rose-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-rose-700"
                 >
-                  Delete
+                  {t('leadDetail.deleteAction')}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
                   className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
-                  Cancel
+                  {t('common.cancel')}
                 </button>
               </div>
             )
           ) : (
             <span className="text-[11px] text-slate-400">
-              Manager permission required to delete leads
+              {t('leadDetail.deleteDenied')}
             </span>
           )}
           <button
@@ -935,7 +1034,7 @@ export function LeadDetailDrawer({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white px-4 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
           >
-            Done
+            {t('leadDetail.done')}
           </button>
         </div>
       </div>

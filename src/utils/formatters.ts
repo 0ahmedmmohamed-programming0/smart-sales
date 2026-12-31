@@ -15,7 +15,7 @@ export function formatCurrency(
       style: 'currency',
       currency,
       notation: compact && Math.abs(amount) >= 100000 ? 'compact' : 'standard',
-      maximumFractionDigits: compact ? 1 : 0,
+      maximumFractionDigits: compact && Math.abs(amount) >= 100000 ? 1 : 0,
     }).format(amount);
   } catch {
     return `$${amount.toLocaleString('en-US')}`;
@@ -28,7 +28,8 @@ export function formatShortDate(dateValue: string | null | undefined): string {
     dateValue.length === 10 ? `${dateValue}T00:00:00` : dateValue;
   const parsed = new Date(normalized);
   if (Number.isNaN(parsed.getTime())) return dateValue;
-  return new Intl.DateTimeFormat('en-US', {
+  const locale = document.documentElement.dir === 'rtl' ? 'ar-EG' : 'en-US';
+  return new Intl.DateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

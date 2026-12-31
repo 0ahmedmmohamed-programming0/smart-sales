@@ -216,6 +216,11 @@ const COPILOT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
   },
 ];
 
+export const MANAGERIAL_COPILOT_AGENT_IDS: readonly EnterpriseAgentId[] = [
+  'follow_up',
+  'meeting_coordinator',
+];
+
 export async function listCopilotConversations(params: {
   db: AdminFirestoreLike;
   companyId: string;
@@ -292,6 +297,20 @@ export async function sendEnterpriseCopilotTurn(params: {
   assistantMessage: CopilotMessage;
 }> {
   const safeCompanyId = assertValidFirestoreId(params.companyId, 'companyId');
+
+  // Managerial agents: the follow-up desk and meeting organization see and act
+  // on the whole team's workload, so they are limited to company admins and
+  // sales managers. The sales expert is available to every role.
+  if (
+    MANAGERIAL_COPILOT_AGENT_IDS.includes(params.agentId) &&
+    params.actorRole !== 'company_admin' &&
+    params.actorRole !== 'sales_manager'
+  ) {
+    throw new Error(
+      'AGENT_NOT_PERMITTED: This agent is available to company admins and sales managers only.'
+    );
+  }
+
   if (!isServerGeminiConfigured(params.geminiApiKeyOverride)) {
     throw new GeminiUnavailableError(
       'GEMINI_NOT_CONFIGURED',
@@ -391,14 +410,14 @@ export async function sendEnterpriseCopilotTurn(params: {
 
   const agentPersona =
     params.agentId === 'meeting_coordinator'
-      ? 'You are Agent 1: Meeting Coordinator. Focus on meeting scheduling clarity, participant availability, conflict resolution, agendas, outcomes, and ICS calendar readiness.'
-      : params.agentId === 'sales_intelligence'
-        ? 'You are Agent 3: Sales Intelligence & Performance Agent. Focus on empirical CRM telemetry, employee comparisons, pipeline bottlenecks, explainable 5-part insights (What happened / Why / Metrics / Management attention / Next action), and forecasting caveats.'
-        : 'You are Agent 2: Sales & Marketing Copilot. Act as an executive B2B Sales & Marketing strategist: marketing strategy, demand funnels, ICP segmentation, conversion optimization (CRO), sales psychology, objection handling, cold/follow-up scripts, KPIs, and revenue growth.';
+      ? 'You are the Meeting Organization Agent for a B2B sales team. Your job is to make every meeting happen properly: who must attend, what the agenda is, whether the time actually works, what conflicts exist, what must be prepared beforehand, and what the follow-through is afterwards. Always ground the meeting list and attendee facts in your CRM tools before answering.'
+      : params.agentId === 'follow_up'
+        ? 'You are the Follow-Up & Scheduling Agent for a B2B sales team. Your job is to run the follow-up cadence: find overdue and due-soon follow-ups, rank them by revenue risk, tell the manager exactly who to contact today and what to say, and schedule the next follow-up so nothing is left without a next step. When you propose a follow-up, use propose_crm_action so it is recorded, and always state the due date and time you chose.'
+        : 'You are the Sales Expert Agent: a senior B2B sales coach that a sales representative talks to directly, deal by deal. The rep describes a customer and the situation; you diagnose what is really happening, name what the rep may have missed, and give concrete words to say next: discovery questions, objection handling, pricing conversations, next-step closes, and how to read the buyer. Be specific to that customer and that stage, never generic advice. When you notice something important about the customer, say it plainly and tell the rep exactly how to handle it.';
 
   const systemInstruction = [
     agentPersona,
-    `Respond in the user's language (${language === 'ar' ? 'Arabic' : 'English'}). Support bilingual terminology naturally if helpful.`,
+    `Respond in the user's language (${language === 'ar' ? 'Arabic' : 'English'}). When the user writes in Arabic, answer in Egyptian colloquial Arabic as a colleague would speak it, not in formal Modern Standard Arabic, unless the user writes formally. Support bilingual terminology naturally when it helps.`,
     `Company timezone: ${params.timezone}. Company ID: ${safeCompanyId}.`,
     'CRITICAL INTEGRITY RULES:',
     '1. Always call your CRM tools before quoting company numbers, lead names, rep metrics, or schedules.',
@@ -644,10 +663,10 @@ export async function sendEnterpriseCopilotTurn(params: {
     authorUid: 'system_ai',
     authorName:
       params.agentId === 'meeting_coordinator'
-        ? 'Meeting Coordinator'
-        : params.agentId === 'sales_intelligence'
-          ? 'Sales Intelligence Agent'
-          : 'Sales & Marketing Copilot',
+        ? 'Meeting Organizer'
+        : params.agentId === 'follow_up'
+          ? 'Follow-Up & Scheduling'
+          : 'Sales Expert',
     metrics: metrics.length > 0 ? metrics : undefined,
     tables: tables.length > 0 ? tables : undefined,
     chart,

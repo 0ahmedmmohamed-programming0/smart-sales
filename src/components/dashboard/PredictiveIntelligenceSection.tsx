@@ -168,7 +168,7 @@ export function PredictiveIntelligenceSection({
           <p className="text-xs text-slate-500">
             {t('pi.sub')} ·{' '}
             <span className={`font-semibold ${SUFFICIENCY_TEXT_CLASS[modelMetadata.sufficiency]}`}>
-              {modelMetadata.sufficiency === 'Insufficient Data' ? t('pi.insufficientData') : modelMetadata.sufficiency}
+              {modelMetadata.sufficiency === 'Insufficient Data' ? t('common.insufficientData') : modelMetadata.sufficiency}
             </span>
           </p>
         </div>
@@ -321,7 +321,7 @@ export function PredictiveIntelligenceSection({
                           <td className="py-3 pl-5 pr-3">
                             <p className="font-semibold text-slate-900">{lead.fullName}</p>
                             <p className="text-[11px] text-slate-500">
-                              {lead.status} · {lead.source} ·{' '}
+                              {t(('stage.' + String(lead.status)) as never)} · {lead.source} ·{' '}
                               <span className="font-mono tabular-nums">
                                 {formatCurrency(lead.budget, currency)}
                               </span>
@@ -341,7 +341,7 @@ export function PredictiveIntelligenceSection({
                                 <span className="font-medium text-amber-700">{t('pi.insufficientHistory')}</span>
                                 {conv.historicalBaseWinRatePercent !== null && (
                                   <p className="text-[11px] text-slate-500 tabular-nums">
-                                    Raw base rate: {conv.historicalBaseWinRatePercent}%
+                                    {t('dash.rawBaseRate', { value: conv.historicalBaseWinRatePercent })}
                                   </p>
                                 )}
                               </div>
@@ -354,7 +354,7 @@ export function PredictiveIntelligenceSection({
                                 SUFFICIENCY_TEXT_CLASS[conv.confidenceLabel]
                               }`}
                             >
-                              {conv.confidenceLabel}
+                              {conv.confidenceLabel === 'Insufficient Data' ? t('common.insufficientData') : conv.confidenceLabel}
                             </span>
                           </td>
 
@@ -365,7 +365,7 @@ export function PredictiveIntelligenceSection({
                                   {risk.riskScore}/100
                                 </span>{' '}
                                 <span className={`font-semibold ${RISK_TEXT_CLASS[risk.riskCategory]}`}>
-                                  · {risk.riskCategory}
+                                  · {risk.riskCategory === 'Moderate Risk' ? t('risk.moderate') : risk.riskCategory}
                                 </span>
                               </div>
                             ) : (
@@ -427,7 +427,7 @@ export function PredictiveIntelligenceSection({
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-slate-900">{lead.fullName}</p>
                         <p className="text-[11px] text-slate-500">
-                          {lead.status} · {lead.source} ·{' '}
+                          {t(('stage.' + String(lead.status)) as never)} · {lead.source} ·{' '}
                           <span className="font-mono tabular-nums">
                             {formatCurrency(lead.budget, currency)}
                           </span>
@@ -477,7 +477,7 @@ export function PredictiveIntelligenceSection({
                     SUFFICIENCY_TEXT_CLASS[expPipeline.confidenceLabel]
                   }`}
                 >
-                  {expPipeline.confidenceLabel}
+                  {expPipeline.confidenceLabel === 'Insufficient Data' ? t('common.insufficientData') : expPipeline.confidenceLabel}
                 </span>
               </div>
 

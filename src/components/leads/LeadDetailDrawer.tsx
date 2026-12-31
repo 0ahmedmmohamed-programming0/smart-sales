@@ -504,7 +504,7 @@ export function LeadDetailDrawer({
                     {intelligence.temperatureI18nKey ? t(intelligence.temperatureI18nKey as never) : intelligence.temperature}
                   </span>
                   <p className="mt-0.5 text-[11px] text-slate-500">
-                    {intelligence.isClosed ? t('leadDetail.closedWith', { status: lead.status }) : t('leadDetail.activePipeline')}
+                    {intelligence.isClosed ? t('leadDetail.closedWith', { status: t(('stage.' + String(lead.status)) as never) }) : t('leadDetail.activePipeline')}
                   </p>
                 </div>
 

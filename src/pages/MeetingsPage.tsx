@@ -562,7 +562,7 @@ export function MeetingsPage({
               >
                 {teamMembers.map((m) => (
                   <option key={m.uid} value={m.uid}>
-                    {m.fullName} ({m.role})
+                    {m.fullName} ({t(('role.' + String(m.role)) as never)})
                   </option>
                 ))}
               </select>
@@ -780,10 +780,10 @@ export function MeetingsPage({
                   <EmptyState
                     title={
                       tab === 'upcoming'
-                        ? 'No upcoming meetings scheduled'
+                        ? t('meet.emptyTitle')
                         : 'No completed or cancelled meetings yet'
                     }
-                    description="Use the Natural Language Coordinator or scheduling form above to book company and lead meetings."
+                    description={t('meet.emptyHint')}
                   />
                 </div>
               );

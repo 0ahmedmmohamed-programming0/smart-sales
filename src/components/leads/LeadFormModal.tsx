@@ -12,6 +12,7 @@ import type {
 } from '../../types/crm';
 import { PIPELINE_STAGES } from '../../utils/formatters';
 import { Modal } from '../ui/Modal';
+import { useI18n } from '../../i18n';
 
 const LEAD_SOURCES: LeadSource[] = [
   'Inbound Web',
@@ -44,6 +45,7 @@ export function LeadFormModal({
   initialLead,
   defaultStatus = 'New',
 }: LeadFormModalProps) {
+  const { t } = useI18n();
   const [fullName, setFullName] = useState('');
   const [accountName, setAccountName] = useState('');
   const [roleTitle, setRoleTitle] = useState('');
@@ -310,7 +312,7 @@ export function LeadFormModal({
             >
               {PIPELINE_STAGES.map((stage) => (
                 <option key={stage} value={stage}>
-                  {stage}
+                  {t(('stage.' + String(stage)) as never)}
                 </option>
               ))}
             </select>

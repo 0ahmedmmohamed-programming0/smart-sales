@@ -16,6 +16,7 @@ import {
   PIPELINE_STAGES,
 } from '../utils/formatters';
 import { Avatar } from '../components/ui/Avatar';
+import { useI18n } from '../i18n';
 
 interface PipelinePageProps {
   leads: Lead[];
@@ -40,6 +41,7 @@ export function PipelinePage({
   onSelectLead,
   onAddLeadInStage,
 }: PipelinePageProps) {
+  const { t } = useI18n();
   const [repFilter, setRepFilter] = useState<string>('All');
   const [draggedLeadId, setDraggedLeadId] = useState<string | null>(null);
   const [dropTargetStage, setDropTargetStage] = useState<LeadStatus | null>(null);
@@ -157,7 +159,7 @@ export function PipelinePage({
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h2 className={`text-sm font-semibold ${meta.textClass}`}>
-                        {stage}
+                        {t(('stage.' + String(stage)) as never)}
                       </h2>
                       <span className="font-mono text-xs text-slate-400 tabular-nums">
                         {stageLeads.length}
@@ -258,7 +260,7 @@ export function PipelinePage({
                             >
                               {PIPELINE_STAGES.map((opt) => (
                                 <option key={opt} value={opt}>
-                                  {opt}
+                                  {t(('stage.' + String(opt)) as never)}
                                 </option>
                               ))}
                             </select>

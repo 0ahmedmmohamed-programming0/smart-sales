@@ -606,7 +606,7 @@ export function SalesPerformanceDashboard({
                               {rep.fullName}
                             </p>
                             <p className="text-[11px] text-slate-500 truncate">
-                              {rep.region}
+                              {rep.region === 'Global' ? t('dash.allBranches') : rep.region}
                             </p>
                           </div>
                         </div>
@@ -666,7 +666,7 @@ export function SalesPerformanceDashboard({
                         <p className="font-semibold text-slate-900 truncate">
                           {rep.fullName}
                         </p>
-                        <p className="text-[11px] text-slate-500">{rep.region}</p>
+                        <p className="text-[11px] text-slate-500">{rep.region === 'Global' ? t('dash.allBranches') : rep.region}</p>
                       </div>
                     </div>
                     {renderTrendLabel(rep.trendDirection, t)}

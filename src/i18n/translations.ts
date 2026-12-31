@@ -1139,6 +1139,12 @@ export const EN = {
   'ig.thScore': 'Lead Score',
   'ig.thNext': 'Next Best Action',
   'ig.showingFirst': 'Showing first {n} valid rows',
+  'meet.emptyTitle': 'No upcoming meetings scheduled',
+  'meet.emptyHint': 'Use the Natural Language Coordinator or the form above to book company and lead meetings.',
+  'dash.allBranches': 'Global',
+  'dash.rawBaseRate': 'Raw base rate: {value}%',
+  'common.insufficientData': 'Insufficient Data',
+  'risk.moderate': 'Moderate Risk',
 } as const;
 
 export type TranslationKey = keyof typeof EN;
@@ -2271,4 +2277,10 @@ export const AR: Record<TranslationKey, string> = {
   'ig.thScore': 'سكور العميل',
   'ig.thNext': 'أفضل إجراء تالي',
   'ig.showingFirst': 'بيتم عرض أول {n} صفوف صحيحة',
+  'meet.emptyTitle': 'مفيش اجتماعات جاية',
+  'meet.emptyHint': 'استخدم منسّق الاجتماعات بالكلام أو الفورم اللي فوق عشان تحجز اجتماعات الشركة والعملاء.',
+  'dash.allBranches': 'كل الفروع',
+  'dash.rawBaseRate': 'المعدل الأساسي: {value}%',
+  'common.insufficientData': 'بيانات مش كفاية',
+  'risk.moderate': 'خطورة متوسطة',
 };

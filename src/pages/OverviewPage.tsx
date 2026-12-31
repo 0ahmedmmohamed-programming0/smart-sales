@@ -568,7 +568,7 @@ export function OverviewPage({
                           </div>
                         </td>
                         <td className={`py-3 px-3 text-xs font-semibold ${statusMeta.textClass}`}>
-                          {lead.status}
+                          {t(('stage.' + String(lead.status)) as never)}
                         </td>
                         <td className="py-3 pl-3 pr-5 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
                           {formatCurrency(lead.budget, currency)}
@@ -591,7 +591,7 @@ export function OverviewPage({
                       </div>
                       <div className="flex items-center justify-between gap-2 text-[11px]">
                         <span className="text-slate-500 truncate">{lead.accountName || lead.email}</span>
-                        <span className={`font-semibold shrink-0 ${statusMeta.textClass}`}>{lead.status}</span>
+                        <span className={`font-semibold shrink-0 ${statusMeta.textClass}`}>{t(('stage.' + String(lead.status)) as never)}</span>
                       </div>
                       {intel ? (
                         <p className="text-[11px] text-slate-500">{t('leads.cardScoreTemp')}: <span className="font-mono font-semibold text-slate-700">{intel.score}</span></p>

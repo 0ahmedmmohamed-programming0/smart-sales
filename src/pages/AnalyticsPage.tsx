@@ -410,7 +410,7 @@ export function AnalyticsPage({
                               <td className="py-2.5 pl-4 pr-3 font-medium text-slate-900">
                                 {emp.fullName}{' '}
                                 <span className="text-[11px] text-slate-400">
-                                  · {emp.role}
+                                  · {t(('role.' + String(emp.role)) as never)}
                                 </span>
                               </td>
                               <td className="py-2.5 px-3 text-right font-mono tabular-nums">
@@ -449,7 +449,7 @@ export function AnalyticsPage({
               <div key={emp.uid} className="p-3 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-slate-900">{emp.fullName}</p>
-                  <span className="text-[11px] text-slate-400">{emp.role}</span>
+                  <span className="text-[11px] text-slate-400">{t(('role.' + String(emp.role)) as never)}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-[11px]">
                   <div><p className="text-slate-500">{t('an.totalLeads')}</p><p className="font-mono font-semibold">{emp.totalLeads}</p></div>

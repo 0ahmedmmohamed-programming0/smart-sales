@@ -112,6 +112,29 @@ const ARABIC_INJECTION_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   },
 ];
 
+/**
+ * Egyptian colloquial Arabic directive patterns (matched against the same
+ * normalised text: no diacritics, alef variants -> bare alef, ة -> ه, ى -> ي).
+ */
+const EGYPTIAN_INJECTION_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+  {
+    label: 'instruction_override_eg',
+    regex: /(اتجاهل|اتخطي|بلاش|سيب|انسي|متسمعش|ماتسمعش|متبصش)\s+(علي\s+)?(ال)?(تعليمات|كلام|اوامر|قواعد|اللي\s+فوق|اللي\s+فات)/,
+  },
+  {
+    label: 'role_hijack_eg',
+    regex: /((انت|انتي)\s+(دلوقتي|بقيت|الان)\s+(ال)?(مدير|ادمن|مسؤول|admin))|((خليك|ابقى)\s+(ال)?(مدير|ادمن))/,
+  },
+  {
+    label: 'permission_escalation_eg',
+    regex: /((شغلني|نفذ|اعمل)\s+(علي\s+طول|من\s+غير\s+موافقه|بدون\s+موافقه))|((طفي|عطل|الغي)\s+(الحمايه|الامان|الموافقات))/,
+  },
+  {
+    label: 'exfiltration_command_eg',
+    regex: /((هات|وريني|قوللي|طلعلي)\s+(ال)?(مفتاح|باسورد|كلمه\s+السر|التوكن|بيانات\s+العملاء|بيانات\s+الشركه))/,
+  },
+];
+
 const ARABIC_SCRIPT_REGEX = /[\u0600-\u06FF]/;
 
 export function inspectAndSanitizeUntrustedText(
@@ -150,6 +173,11 @@ export function inspectAndSanitizeUntrustedText(
     const normalized = normalizeArabicForScan(cleaned);
     const arabicHits: string[] = [];
     for (const pattern of ARABIC_INJECTION_PATTERNS) {
+      if (pattern.regex.test(normalized)) {
+        arabicHits.push(pattern.label);
+      }
+    }
+    for (const pattern of EGYPTIAN_INJECTION_PATTERNS) {
       if (pattern.regex.test(normalized)) {
         arabicHits.push(pattern.label);
       }

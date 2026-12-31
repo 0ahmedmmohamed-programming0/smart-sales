@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -32,7 +33,7 @@ import { formatFirebaseError } from '../../services/firestoreError';
 function BrandHeader() {
   return (
     <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 text-white shadow-sm">
+      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-400 text-ink-950 shadow-sm">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
             d="M4 17L9.5 11.5L13.5 15.5L20 8"
@@ -51,10 +52,10 @@ function BrandHeader() {
         </svg>
       </div>
       <div>
-        <span className="font-display text-lg font-bold tracking-tight text-slate-900">
+        <span className="font-display text-lg font-bold tracking-tight text-fg">
           SmartSales AI
         </span>
-        <p className="text-xs text-slate-500">Multi-Tenant Revenue CRM</p>
+        <p className="text-xs text-fg-subtle">Multi-Tenant Revenue CRM</p>
       </div>
     </div>
   );
@@ -64,8 +65,8 @@ export function FirebaseSetupRequiredView() {
   const status = getFirebaseIntegrationStatus();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-xl rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-xl rounded-xl border border-hairline bg-surface p-6 sm:p-8 shadow-sm space-y-6">
         <BrandHeader />
 
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 leading-relaxed">
@@ -76,15 +77,15 @@ export function FirebaseSetupRequiredView() {
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-slate-900">Required Environment Variables</p>
-          <div className="rounded-lg border border-slate-200 bg-slate-950 p-4 font-mono text-xs text-slate-200 space-y-1">
+          <p className="text-xs font-semibold text-fg">Required Environment Variables</p>
+          <div className="rounded-lg border border-hairline bg-ink-950 p-4 font-mono text-xs text-ink-100 space-y-1">
             {status.requiredEnvVars.map((envVar) => (
               <div key={envVar}>{envVar}=&quot;...&quot;</div>
             ))}
           </div>
         </div>
 
-        <p className="text-xs text-slate-500 leading-relaxed">
+        <p className="text-xs text-fg-subtle leading-relaxed">
           Once configured, restart the development server and reload this page to enable Firebase Authentication and multi-tenant Firestore persistence.
         </p>
       </div>
@@ -178,11 +179,11 @@ export function AuthPortalView({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-canvas flex flex-col lg:flex-row">
       {/* Left dark-navy brand panel */}
-      <div className="hidden lg:flex lg:w-[440px] xl:w-[480px] shrink-0 flex-col justify-between bg-[#0B1324] text-slate-100 p-10">
+      <div className="hidden lg:flex lg:w-[440px] xl:w-[480px] shrink-0 flex-col justify-between bg-ink-950 text-slate-100 p-10">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 text-white">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-400 text-ink-950">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path
                 d="M4 17L9.5 11.5L13.5 15.5L20 8"
@@ -209,26 +210,26 @@ export function AuthPortalView({
           <h1 className="font-display text-3xl font-bold tracking-tight text-white leading-tight">
             {t('auth.heroTagline')}
           </h1>
-          <p className="text-sm text-slate-300 leading-relaxed">
+          <p className="text-sm text-ink-200 leading-relaxed">
             {t('auth.heroBody')}
           </p>
-          <div className="space-y-3 border-t border-slate-800 pt-6 text-xs text-slate-300">
+          <div className="space-y-3 border-t border-white/8 pt-6 text-xs text-ink-200">
             <div className="flex items-center gap-2.5">
-              <ShieldCheck className="h-4 w-4 text-blue-400 shrink-0" />
+              <ShieldCheck className="h-4 w-4 text-brand-300 shrink-0" />
               <span>{t('auth.f1')}</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <Users className="h-4 w-4 text-blue-400 shrink-0" />
+              <Users className="h-4 w-4 text-brand-300 shrink-0" />
               <span>{t('auth.f2')}</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <Building2 className="h-4 w-4 text-blue-400 shrink-0" />
+              <Building2 className="h-4 w-4 text-brand-300 shrink-0" />
               <span>{t('auth.f3')}</span>
             </div>
           </div>
         </div>
 
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-fg-subtle">
           {t('auth.secured')}
         </p>
       </div>
@@ -250,9 +251,14 @@ export function AuthPortalView({
             </div>
           )}
 
-          <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="card-elevated p-6 sm:p-8 space-y-6"
+          >
             {/* Mode Switcher */}
-            <div className="grid grid-cols-3 rounded-lg border border-slate-200 bg-slate-50 p-1">
+            <div className="grid grid-cols-3 rounded-lg border border-hairline bg-canvas p-1">
               {(
                 [
                   { id: 'login', label: t('auth.tabsSignIn') },
@@ -270,8 +276,8 @@ export function AuthPortalView({
                   }}
                   className={`rounded-md py-1.5 text-xs font-medium transition-colors ${
                     tab === item.id
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-surface text-fg shadow-xs'
+                      : 'text-fg-muted hover:text-fg'
                   }`}
                 >
                   {item.label}
@@ -280,14 +286,14 @@ export function AuthPortalView({
             </div>
 
             <div>
-              <h2 className="font-display text-xl font-bold text-slate-900">
+              <h2 className="font-display text-xl font-bold text-fg">
                 {tab === 'login'
                   ? t('auth.signInTitle')
                   : tab === 'register'
                     ? 'Create your CRM account'
                     : 'Reset your password'}
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-fg-subtle">
                 {tab === 'login'
                   ? t('auth.signInSub')
                   : tab === 'register'
@@ -319,7 +325,7 @@ export function AuthPortalView({
             {tab === 'login' && (
               <form onSubmit={handleLogin} className="space-y-4">
                 <div>
-                  <label htmlFor="login-email" className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="login-email" className="block text-xs font-medium text-fg-muted mb-1">
                     {t('auth.workEmail')}
                   </label>
                   <input
@@ -329,12 +335,12 @@ export function AuthPortalView({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
                   />
                 </div>
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label htmlFor="login-password" className="block text-xs font-medium text-slate-700">
+                    <label htmlFor="login-password" className="block text-xs font-medium text-fg-muted">
                       {t('auth.password')}
                     </label>
                     <button
@@ -343,7 +349,7 @@ export function AuthPortalView({
                         setTab('reset');
                         setError(null);
                       }}
-                      className="text-xs font-medium text-blue-600 hover:text-blue-700"
+                      className="text-xs font-medium text-brand-300 hover:text-brand-300"
                     >
                       {t('auth.forgot')}
                     </button>
@@ -355,13 +361,13 @@ export function AuthPortalView({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={t('auth.passwordPlaceholder')}
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
                 >
                   {busy ? t('auth.signingIn') : t('auth.tabsSignIn')}
                   <ArrowRight className="h-4 w-4" />
@@ -372,7 +378,7 @@ export function AuthPortalView({
             {tab === 'register' && (
               <form onSubmit={handleRegister} className="space-y-4">
                 <div>
-                  <label htmlFor="reg-name" className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="reg-name" className="block text-xs font-medium text-fg-muted mb-1">
                     {t('auth.fullName')}
                   </label>
                   <input
@@ -382,11 +388,11 @@ export function AuthPortalView({
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="e.g. Claire Mercer"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-email" className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="reg-email" className="block text-xs font-medium text-fg-muted mb-1">
                     {t('auth.workEmail')}
                   </label>
                   <input
@@ -396,11 +402,11 @@ export function AuthPortalView({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
                   />
                 </div>
                 <div>
-                  <label htmlFor="reg-password" className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="reg-password" className="block text-xs font-medium text-fg-muted mb-1">
                     {t('auth.passwordMin')}
                   </label>
                   <input
@@ -411,13 +417,13 @@ export function AuthPortalView({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Create a strong password"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
                 >
                   {busy ? 'Creating account...' : 'Create Account'}
                   <ArrowRight className="h-4 w-4" />
@@ -428,7 +434,7 @@ export function AuthPortalView({
             {tab === 'reset' && (
               <form onSubmit={handleResetPassword} className="space-y-4">
                 <div>
-                  <label htmlFor="reset-email" className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="reset-email" className="block text-xs font-medium text-fg-muted mb-1">
                     {t('auth.accountEmail')}
                   </label>
                   <input
@@ -438,13 +444,13 @@ export function AuthPortalView({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@company.com"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
+                    className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
                 >
                   <KeyRound className="h-4 w-4" />
                   {busy ? 'Sending email...' : 'Send Password Reset Email'}
@@ -454,10 +460,10 @@ export function AuthPortalView({
 
             <div className="relative">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200" />
+                <div className="w-full border-t border-hairline" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="bg-white px-2.5 text-slate-400">{t('auth.orContinue')}</span>
+                <span className="bg-surface px-2.5 text-fg-subtle">{t('auth.orContinue')}</span>
               </div>
             </div>
 
@@ -465,7 +471,7 @@ export function AuthPortalView({
               type="button"
               onClick={handleGoogleSignIn}
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors"
+              className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-hairline bg-surface px-4 py-2.5 text-sm font-medium text-fg-muted hover:bg-canvas disabled:opacity-60 transition-colors"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -487,7 +493,7 @@ export function AuthPortalView({
               </svg>
               {t('auth.google')}
             </button>
-          </div>
+          </motion.div>
         </div>
       </div>
     </div>
@@ -548,16 +554,16 @@ export function EmailVerificationView({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-5">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+      <div className="w-full max-w-md rounded-xl border border-hairline bg-surface p-6 sm:p-8 shadow-xs space-y-5">
         <BrandHeader />
 
-        <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50/70 p-4">
-          <MailCheck className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
-          <div className="text-xs text-slate-700 leading-relaxed">
-            <p className="font-semibold text-slate-900">Verify your email address</p>
+        <div className="flex items-start gap-3 rounded-xl border border-brand-400/30 bg-brand-400/10/70 p-4">
+          <MailCheck className="h-5 w-5 text-brand-300 shrink-0 mt-0.5" />
+          <div className="text-xs text-fg-muted leading-relaxed">
+            <p className="font-semibold text-fg">Verify your email address</p>
             <p className="mt-1">
-              We sent a verification link to <strong className="text-slate-900">{user.email}</strong>.
+              We sent a verification link to <strong className="text-fg">{user.email}</strong>.
               Firestore security rules require a verified email before creating or accessing company records.
             </p>
           </div>
@@ -579,7 +585,7 @@ export function EmailVerificationView({
             type="button"
             disabled={busy}
             onClick={handleCheckVerified}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
           >
             <RefreshCw className="h-4 w-4" />
             {busy ? 'Checking...' : "I've Verified My Email"}
@@ -589,7 +595,7 @@ export function EmailVerificationView({
             type="button"
             disabled={busy}
             onClick={handleResend}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-medium text-fg-muted hover:bg-canvas transition-colors"
           >
             Resend Verification Email
           </button>
@@ -597,7 +603,7 @@ export function EmailVerificationView({
           <button
             type="button"
             onClick={() => signOutUser()}
-            className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors"
+            className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-medium text-fg-subtle hover:text-fg transition-colors"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -677,21 +683,21 @@ export function CompanyOnboardingView({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10">
+      <div className="w-full max-w-lg rounded-xl border border-hairline bg-surface p-6 sm:p-8 shadow-xs space-y-6">
         <div className="flex items-start justify-between gap-4">
           <BrandHeader />
           <button
             type="button"
             onClick={() => signOutUser()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-hairline px-3 py-1.5 text-xs font-medium text-fg-muted hover:bg-canvas"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
           </button>
         </div>
 
-        <div className="grid grid-cols-2 rounded-lg border border-slate-200 bg-slate-50 p-1">
+        <div className="grid grid-cols-2 rounded-lg border border-hairline bg-canvas p-1">
           <button
             type="button"
             onClick={() => {
@@ -700,8 +706,8 @@ export function CompanyOnboardingView({
             }}
             className={`rounded-md py-2 text-xs font-medium transition-colors ${
               mode === 'create'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-surface text-fg shadow-xs'
+                : 'text-fg-muted hover:text-fg'
             }`}
           >
             Register New Company
@@ -714,8 +720,8 @@ export function CompanyOnboardingView({
             }}
             className={`rounded-md py-2 text-xs font-medium transition-colors ${
               mode === 'join'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-surface text-fg shadow-xs'
+                : 'text-fg-muted hover:text-fg'
             }`}
           >
             Join Invited Company
@@ -734,12 +740,12 @@ export function CompanyOnboardingView({
 
         {mode === 'create' ? (
           <form onSubmit={handleCreateCompany} className="space-y-4">
-            <p className="text-xs text-slate-600 leading-relaxed">
+            <p className="text-xs text-fg-muted leading-relaxed">
               This initializes your isolated company workspace, registers you as the first{' '}
-              <strong className="text-slate-900">Company Admin</strong>, and provisions workspace settings atomically.
+              <strong className="text-fg">Company Admin</strong>, and provisions workspace settings atomically.
             </p>
             <div>
-              <label htmlFor="ob-name" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ob-name" className="block text-xs font-medium text-fg-muted mb-1">
                 Your Full Name *
               </label>
               <input
@@ -750,11 +756,11 @@ export function CompanyOnboardingView({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Claire Mercer"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="ob-company" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ob-company" className="block text-xs font-medium text-fg-muted mb-1">
                 Company Name *
               </label>
               <input
@@ -765,11 +771,11 @@ export function CompanyOnboardingView({
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="e.g. Acme Revenue Corp"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="ob-domain" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="ob-domain" className="block text-xs font-medium text-fg-muted mb-1">
                 Company Domain (optional)
               </label>
               <input
@@ -779,13 +785,13 @@ export function CompanyOnboardingView({
                 value={companyDomain}
                 onChange={(e) => setCompanyDomain(e.target.value)}
                 placeholder="e.g. acmerevenue.com"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
             >
               {busy ? 'Initializing workspace...' : 'Initialize Company Workspace'}
               <ArrowRight className="h-4 w-4" />
@@ -793,11 +799,11 @@ export function CompanyOnboardingView({
           </form>
         ) : (
           <form onSubmit={handleJoinCompany} className="space-y-4">
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Signed in as <strong className="text-slate-900">{user.email}</strong>. Enter the Company ID where a Company Admin or Sales Manager invited this email address.
+            <p className="text-xs text-fg-muted leading-relaxed">
+              Signed in as <strong className="text-fg">{user.email}</strong>. Enter the Company ID where a Company Admin or Sales Manager invited this email address.
             </p>
             <div>
-              <label htmlFor="join-name" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="join-name" className="block text-xs font-medium text-fg-muted mb-1">
                 Your Full Name
               </label>
               <input
@@ -806,11 +812,11 @@ export function CompanyOnboardingView({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Marcus Vance"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="join-cid" className="block text-xs font-medium text-slate-700 mb-1">
+              <label htmlFor="join-cid" className="block text-xs font-medium text-fg-muted mb-1">
                 Company ID *
               </label>
               <input
@@ -820,13 +826,13 @@ export function CompanyOnboardingView({
                 value={joinCompanyId}
                 onChange={(e) => setJoinCompanyId(e.target.value)}
                 placeholder="e.g. comp_acme_x9k2a1"
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-lg border border-hairline px-3 py-2 font-mono text-sm text-fg focus:border-blue-500 focus:outline-none"
               />
             </div>
             <button
               type="submit"
               disabled={busy}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-400 px-4 py-2.5 text-sm font-medium text-ink-950 hover:bg-brand-300 disabled:opacity-60 transition-colors"
             >
               {busy ? 'Joining company...' : 'Accept Invite & Join Workspace'}
               <ArrowRight className="h-4 w-4" />

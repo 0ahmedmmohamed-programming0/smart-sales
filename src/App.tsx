@@ -7,6 +7,7 @@ import {
   FirebaseSetupRequiredView,
 } from './components/auth/AuthScreens';
 import { Sidebar } from './components/layout/Sidebar';
+import { PageTransition } from './components/ui/motion';
 import { Topbar } from './components/layout/Topbar';
 import { LeadDetailDrawer } from './components/leads/LeadDetailDrawer';
 import type { DrawerActionIntent } from './components/leads/LeadDetailDrawer';
@@ -487,10 +488,10 @@ export default function App() {
 
   if (!session.authReady || session.membershipLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <div className="rounded-xl border border-slate-200 bg-white px-6 py-5 text-center shadow-xs">
-          <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
-          <p className="mt-3 text-xs font-medium text-slate-600">
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <div className="rounded-xl border border-hairline bg-surface px-6 py-5 text-center shadow-xs">
+          <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-hairline border-t-blue-600" />
+          <p className="mt-3 text-xs font-medium text-fg-muted">
             Loading SmartSales AI workspace...
           </p>
         </div>
@@ -513,7 +514,7 @@ export default function App() {
 
   if (session.membershipError) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
         <div className="w-full max-w-md space-y-4">
           <ErrorBanner
             message={session.membershipError}
@@ -522,7 +523,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => signOutUser()}
-            className="w-full rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="w-full rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-medium text-fg-muted hover:bg-canvas"
           >
             Sign Out
           </button>
@@ -1003,7 +1004,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen bg-canvas text-fg">
       <Sidebar
         activeRoute={activeRoute}
         onSelectRoute={handleNavigate}
@@ -1045,6 +1046,7 @@ export default function App() {
             </div>
           )}
 
+          <PageTransition routeKey={activeRoute}>
           {activeRoute === 'overview' && (
             <OverviewPage
               leads={crm.leads}
@@ -1077,7 +1079,7 @@ export default function App() {
 
           {isLeadsWorkspaceRoute && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200 bg-white p-1.5 w-fit">
+              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-hairline bg-surface p-1.5 w-fit">
                 {(
                   [
                     { id: 'leads', label: t('leads.tabAll', { count: crm.leads.length }) },
@@ -1094,8 +1096,8 @@ export default function App() {
                     onClick={() => handleNavigate(sub.id)}
                     className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
                       activeRoute === sub.id
-                        ? 'bg-slate-900 text-white'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                        ? 'bg-ink-800 text-white'
+                        : 'text-fg-muted hover:bg-canvas hover:text-fg'
                     }`}
                   >
                     {sub.label}
@@ -1300,6 +1302,7 @@ export default function App() {
               }
             />
           )}
+          </PageTransition>
         </main>
       </div>
 
@@ -1354,7 +1357,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 rounded-lg border border-slate-800 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg"
+          className="fixed bottom-5 right-5 z-50 rounded-lg border border-white/8 bg-ink-800 px-4 py-2.5 text-xs font-medium text-white shadow-lg"
         >
           {toastMessage}
         </div>

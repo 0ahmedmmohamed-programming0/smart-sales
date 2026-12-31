@@ -41,21 +41,21 @@ export function Modal({
       onClick={onClose}
     >
       <div
-        className={`w-full ${maxWidthClass} rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden`}
+        className={`w-full ${maxWidthClass} rounded-xl border border-hairline bg-surface shadow-xl overflow-hidden`}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-hairline px-6 py-4">
           <div>
-            <h2 id="modal-title" className="text-base font-semibold text-slate-900">
+            <h2 id="modal-title" className="text-base font-semibold text-fg">
               {title}
             </h2>
-            {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+            {subtitle && <p className="mt-0.5 text-xs text-fg-subtle">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-sunken hover:text-fg-muted transition-colors"
           >
             <X className="h-4 w-4" />
           </button>

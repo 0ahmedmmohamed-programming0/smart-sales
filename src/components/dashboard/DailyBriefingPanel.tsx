@@ -31,22 +31,22 @@ export function DailyBriefingPanel({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25 }}
       aria-label={t('brief.title')}
-      className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+      className="card overflow-hidden"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-blue-600 shrink-0" />
-            <h2 className="font-display text-base font-semibold text-slate-900">
+            <Sparkles className="h-4 w-4 text-brand-300 shrink-0" />
+            <h2 className="font-display text-base font-semibold text-fg">
               {t('brief.title')}
             </h2>
             {briefing && (
-              <span className="font-mono text-xs text-slate-500">
+              <span className="font-mono text-xs text-fg-subtle">
                 · {locale === 'ar' && briefing.dateKey ? new Date(briefing.dateKey).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' }) : briefing.dateKey} ({briefing.timezone})
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-xs text-fg-muted">
             {briefing
               ? briefing.aiNarrative || (briefing.headlineItem ? t(briefing.headlineItem.key as never, briefing.headlineItem.params) : briefing.headline)
               : loading
@@ -59,7 +59,7 @@ export function DailyBriefingPanel({
           <button
             type="button"
             onClick={() => onNavigate('ai-assistant')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-fg-muted hover:bg-canvas transition-colors"
           >
             {t('brief.openWorkspace')}
             <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
@@ -69,7 +69,7 @@ export function DailyBriefingPanel({
             onClick={onRefresh}
             disabled={loading}
             aria-label={t('brief.refreshAria')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-canvas px-3 py-1.5 text-xs font-medium text-fg-muted hover:bg-surface-sunken disabled:opacity-60 transition-colors"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             {t('brief.refresh')}
@@ -78,7 +78,7 @@ export function DailyBriefingPanel({
       </div>
 
       {briefing ? (
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-hairline">
           {/* Today telemetry tiles */}
           <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
             {[
@@ -97,8 +97,8 @@ export function DailyBriefingPanel({
                     : tile.tone === 'warn'
                       ? 'border-amber-200 bg-amber-50/70'
                       : tile.tone === 'info'
-                        ? 'border-blue-100 bg-blue-50/50'
-                        : 'border-slate-200 bg-white'
+                        ? 'border-brand-400/20 bg-brand-400/10'
+                        : 'border-hairline bg-surface'
                 }`}
               >
                 <p
@@ -108,27 +108,27 @@ export function DailyBriefingPanel({
                       : tile.tone === 'warn'
                         ? 'text-amber-700'
                         : tile.tone === 'info'
-                          ? 'text-blue-700'
-                          : 'text-slate-900'
+                          ? 'text-brand-300'
+                          : 'text-fg'
                   }`}
                 >
                   {tile.value}
                 </p>
-                <p className="mt-1.5 text-[11px] font-medium leading-tight text-slate-500">{tile.label}</p>
+                <p className="mt-1.5 text-[11px] font-medium leading-tight text-fg-subtle">{tile.label}</p>
               </div>
             ))}
           </div>
 
           {/* 3-column operational details */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
+          <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-hairline">
             {/* Opportunities & Warnings */}
             <div className="p-5 space-y-3">
               <div>
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
                   <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
                   {t('brief.opportunities')}
                 </p>
-                <ul className="mt-2 space-y-1.5 text-xs text-slate-600">
+                <ul className="mt-2 space-y-1.5 text-xs text-fg-muted">
                   {(briefing.opportunityItems && briefing.opportunityItems.length > 0 ? briefing.opportunityItems.map((it) => t(it.key as never, it.params)) : briefing.opportunities).map((op, i) => (
                     <li key={i} className="leading-relaxed">
                       · {op}
@@ -137,7 +137,7 @@ export function DailyBriefingPanel({
                 </ul>
               </div>
               {briefing.warnings.length > 0 && (
-                <div className="pt-2 border-t border-slate-100">
+                <div className="pt-2 border-t border-hairline">
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-rose-700">
                     <AlertTriangle className="h-3.5 w-3.5" />
                     {t('brief.attention')}
@@ -156,28 +156,28 @@ export function DailyBriefingPanel({
             {/* Upcoming Meetings */}
             <div className="p-5">
               <div className="flex items-center justify-between">
-                <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-                  <CalendarClock className="h-3.5 w-3.5 text-blue-600" />
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+                  <CalendarClock className="h-3.5 w-3.5 text-brand-300" />
                   {t('brief.upcomingMeetings')}
                 </p>
                 <button
                   type="button"
                   onClick={() => onNavigate('meetings')}
-                  className="text-[11px] font-medium text-blue-600 hover:text-blue-700"
+                  className="text-[11px] font-medium text-brand-300 hover:text-brand-300"
                 >
                   {t('brief.openMeetings')}
                 </button>
               </div>
               {briefing.upcomingMeetings.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-xs text-fg-subtle">
                   {t('brief.noMeetings')}
                 </p>
               ) : (
                 <div className="mt-2.5 space-y-2">
                   {briefing.upcomingMeetings.slice(0, 4).map((m) => (
                     <div key={m.id} className="text-xs">
-                      <p className="font-medium text-slate-900 truncate">{m.title}</p>
-                      <p className="text-[11px] text-slate-500 font-mono tabular-nums">
+                      <p className="font-medium text-fg truncate">{m.title}</p>
+                      <p className="text-[11px] text-fg-subtle font-mono tabular-nums">
                         {new Date(m.startAtIso).toLocaleString('en-US', {
                           month: 'short',
                           day: 'numeric',
@@ -196,10 +196,10 @@ export function DailyBriefingPanel({
             {/* Recommended Next Actions & Team Highlights */}
             <div className="p-5 space-y-3">
               <div>
-                <p className="text-xs font-semibold text-slate-900">
+                <p className="text-xs font-semibold text-fg">
                   {t('brief.nextActions')}
                 </p>
-                <ul className="mt-2 space-y-1.5 text-xs text-slate-700">
+                <ul className="mt-2 space-y-1.5 text-xs text-fg-muted">
                   {(briefing.nextActionItems && briefing.nextActionItems.length > 0 ? briefing.nextActionItems.map((it) => t(it.key as never, it.params)) : briefing.nextActions).map((act, i) => (
                     <li key={i} className="leading-relaxed">
                       {i + 1}. {act}
@@ -208,12 +208,12 @@ export function DailyBriefingPanel({
                 </ul>
               </div>
               {briefing.employeeHighlights.length > 0 && (
-                <div className="pt-2 border-t border-slate-100">
-                  <p className="text-xs font-semibold text-slate-900">{t('brief.team')}</p>
+                <div className="pt-2 border-t border-hairline">
+                  <p className="text-xs font-semibold text-fg">{t('brief.team')}</p>
                   <div className="mt-1.5 space-y-1">
                     {briefing.employeeHighlights.slice(0, 3).map((emp) => (
-                      <p key={emp.uid} className="text-[11px] text-slate-600 truncate">
-                        <span className="font-semibold text-slate-800">{emp.fullName}:</span>{' '}
+                      <p key={emp.uid} className="text-[11px] text-fg-muted truncate">
+                        <span className="font-semibold text-fg">{emp.fullName}:</span>{' '}
                         {emp.summaryItem ? t(emp.summaryItem.key as never, emp.summaryItem.params) : emp.summary}
                       </p>
                     ))}
@@ -226,17 +226,17 @@ export function DailyBriefingPanel({
       ) : (
         <div className="px-5 py-6">
           {loading ? (
-            <p className="text-xs text-slate-500">{t('brief.loadingPanel')}</p>
+            <p className="text-xs text-fg-subtle">{t('brief.loadingPanel')}</p>
           ) : (
-            <div className="flex items-start gap-3 rounded-xl bg-slate-50/80 p-4">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+            <div className="flex items-start gap-3 rounded-xl bg-surface-muted p-4">
+              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-400/10 text-brand-300">
                 <Sparkles className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-sm font-semibold text-fg">
                   {t('brief.emptyTitle')}
                 </p>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                <p className="mt-1 text-xs leading-relaxed text-fg-muted">
                   {t('brief.emptyBody')}
                 </p>
               </div>

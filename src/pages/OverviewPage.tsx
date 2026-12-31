@@ -49,6 +49,10 @@ import { useI18n } from '../i18n/index.tsx';
 import { formatActivitySummary } from '../services/activitiesService';
 import { Avatar } from '../components/ui/Avatar';
 import { TableLoadingSkeleton } from '../components/ui/DataState';
+import { CountUp, Stagger, StaggerItem } from '../components/ui/motion';
+
+const intFormat = (value: number) => Math.round(value).toLocaleString('en-US');
+const percentFormat = (value: number) => `${Math.round(value)}%`;
 
 interface OverviewPageProps {
   leads: Lead[];
@@ -129,28 +133,44 @@ export function OverviewPage({
     .filter((f) => !f.completed)
     .slice(0, 4);
 
-  const kpis = [
+  const currencyFormat = (value: number) => formatCurrency(value, currency);
+
+  const kpis: Array<{
+    key: string;
+    label: string;
+    raw: number | null;
+    format: (value: number) => string;
+    fallback: string;
+    sub: string;
+    accent: string;
+  }> = [
     {
       key: 'total',
       label: t('dash.kpi.totalLeads'),
-      value: totalLeads.toLocaleString('en-US'),
+      raw: totalLeads,
+      format: intFormat,
+      fallback: '—',
       sub:
         totalLeads === 0
           ? t('dash.kpi.noLeads')
           : t('dash.kpi.activeOpportunities', { count: performanceReport.summary.activeLeads }),
-      accent: 'bg-blue-500',
+      accent: 'bg-brand-400',
     },
     {
       key: 'new',
       label: t('dash.kpi.newLeads'),
-      value: newLeads.toLocaleString('en-US'),
+      raw: newLeads,
+      format: intFormat,
+      fallback: '—',
       sub: t('dash.kpi.stageNew'),
       accent: 'bg-sky-400',
     },
     {
       key: 'qualified',
       label: t('dash.kpi.qualified'),
-      value: qualifiedLeads.toLocaleString('en-US'),
+      raw: qualifiedLeads,
+      format: intFormat,
+      fallback: '—',
       sub: t('dash.kpi.shareOfTotal', {
         percent: Math.round((qualifiedLeads / Math.max(totalLeads, 1)) * 100),
       }),
@@ -159,10 +179,9 @@ export function OverviewPage({
     {
       key: 'conversion',
       label: t('dash.kpi.conversion'),
-      value:
-        performanceReport.summary.overallConversionRate !== null
-          ? `${performanceReport.summary.overallConversionRate}%`
-          : '—',
+      raw: performanceReport.summary.overallConversionRate,
+      format: percentFormat,
+      fallback: '—',
       sub: t('dash.kpi.wonLost', {
         won: performanceReport.summary.wonLeads,
         lost: performanceReport.summary.lostLeads,
@@ -172,7 +191,9 @@ export function OverviewPage({
     {
       key: 'budget',
       label: t('dash.kpi.wonBudget'),
-      value: formatCurrency(performanceReport.revenue.estimatedWonBudget, currency),
+      raw: performanceReport.revenue.estimatedWonBudget,
+      format: currencyFormat,
+      fallback: '—',
       sub: t('dash.kpi.onWonLeads'),
       accent: 'bg-amber-500',
     },
@@ -182,16 +203,16 @@ export function OverviewPage({
     <div className="space-y-6">
       {/* Top context row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-xl text-sm leading-relaxed text-slate-600">{t('dash.subtitle')}</p>
+        <p className="max-w-xl text-sm leading-relaxed text-fg-muted">{t('dash.subtitle')}</p>
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center rounded-lg border border-slate-200 bg-white p-0.5">
+          <div className="flex items-center rounded-lg border border-hairline bg-surface p-0.5">
             <button
               type="button"
               onClick={() => setChartWindow('6M')}
               className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
                 chartWindow === '6M'
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-ink-800 text-white'
+                  : 'text-fg-muted hover:text-fg'
               }`}
             >
               {t('dash.months6')}
@@ -201,8 +222,8 @@ export function OverviewPage({
               onClick={() => setChartWindow('8M')}
               className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
                 chartWindow === '8M'
-                  ? 'bg-slate-900 text-white'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-ink-800 text-white'
+                  : 'text-fg-muted hover:text-fg'
               }`}
             >
               {t('dash.months8')}
@@ -211,7 +232,7 @@ export function OverviewPage({
           <button
             type="button"
             onClick={onAddLead}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-brand-400 px-4 py-2 text-xs font-medium text-ink-950 hover:bg-brand-300 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" />
             {t('dash.addLead')}
@@ -230,43 +251,44 @@ export function OverviewPage({
       )}
 
       {/* 5 KPI Cards */}
-      <section
-        aria-label={t('dash.kpi.totalLeads')}
-        className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5"
-      >
-        {kpis.map((kpi) => (
-          <div
-            key={kpi.key}
-            className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-[0_10px_28px_-14px_rgba(37,99,235,0.45)] sm:p-5"
-          >
-            <span
-              className={`absolute inset-x-0 top-0 h-1 ${kpi.accent}`}
-              aria-hidden="true"
-            />
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              {kpi.label}
-            </p>
-            <p className="mt-2 whitespace-nowrap font-display text-lg font-bold leading-tight tracking-tight text-slate-900 tabular-nums sm:text-xl xl:text-2xl">
-              {kpi.value}
-            </p>
-            <p className="mt-2 text-[11px] font-medium leading-snug text-slate-500 sm:text-xs">
-              {kpi.sub}
-            </p>
-          </div>
-        ))}
+      <section aria-label={t('dash.kpi.totalLeads')}>
+        <Stagger className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+          {kpis.map((kpi) => (
+            <StaggerItem
+              key={kpi.key}
+              className="group card card-interactive relative overflow-hidden p-4 sm:p-5"
+            >
+              <span
+                className={`absolute inset-x-0 top-0 h-1 ${kpi.accent}`}
+                aria-hidden="true"
+              />
+              <p className="stat-label">{kpi.label}</p>
+              <p className="stat-value mt-2 whitespace-nowrap text-lg leading-tight text-fg sm:text-xl xl:text-2xl">
+                {kpi.raw !== null && Number.isFinite(kpi.raw) ? (
+                  <CountUp value={kpi.raw} format={kpi.format} fallback={kpi.fallback} />
+                ) : (
+                  kpi.fallback
+                )}
+              </p>
+              <p className="mt-2 text-[11px] font-medium leading-snug text-fg-subtle sm:text-xs">
+                {kpi.sub}
+              </p>
+            </StaggerItem>
+          ))}
+        </Stagger>
       </section>
 
       {/* Lead Intelligence Summary (Calculated from Live Firestore Data) */}
       <section
         aria-label="Lead intelligence summary"
-        className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+        className="card overflow-hidden"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-3.5">
           <div>
-            <h2 className="font-display text-base font-semibold text-slate-900">
+            <h2 className="font-display text-base font-semibold text-fg">
               {t('dash.intel.title')}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-fg-subtle">
               {t('dash.intel.sub', {
                 count: intelligenceSummary.evaluatedActiveLeadsCount,
               })}
@@ -275,26 +297,26 @@ export function OverviewPage({
           <button
             type="button"
             onClick={() => onInspectLeadsFilter({ temperature: 'All', interventionOnly: false })}
-            className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-xs font-medium text-brand-300 hover:text-brand-300 whitespace-nowrap"
           >
             {t('dash.intel.openQueue')}
             <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
           </button>
         </div>
 
-        <div className="grid grid-cols-2 divide-slate-100 sm:divide-x lg:grid-cols-4">
+        <div className="grid grid-cols-2 divide-hairline sm:divide-x lg:grid-cols-4">
           <button
             type="button"
             onClick={() =>
               onInspectLeadsFilter({ temperature: 'Hot Lead', interventionOnly: false })
             }
-            className="p-5 text-left hover:bg-slate-50/80 transition-colors"
+            className="p-5 text-left hover:bg-surface-muted transition-colors"
           >
-            <p className="text-xs font-medium text-slate-500">{t('dash.intel.hot')}</p>
+            <p className="text-xs font-medium text-fg-subtle">{t('dash.intel.hot')}</p>
             <p className="mt-1.5 font-display text-2xl font-bold text-emerald-700 tabular-nums">
               {intelligenceSummary.hotLeadsCount.toLocaleString('en-US')}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500">{t('dash.intel.hotSub')}</p>
+            <p className="mt-1.5 text-xs text-fg-subtle">{t('dash.intel.hotSub')}</p>
           </button>
 
           <button
@@ -302,19 +324,19 @@ export function OverviewPage({
             onClick={() =>
               onInspectLeadsFilter({ temperature: 'At Risk', interventionOnly: false })
             }
-            className="p-5 text-left hover:bg-slate-50/80 transition-colors"
+            className="p-5 text-left hover:bg-surface-muted transition-colors"
           >
-            <p className="text-xs font-medium text-slate-500">{t('dash.intel.atRisk')}</p>
+            <p className="text-xs font-medium text-fg-subtle">{t('dash.intel.atRisk')}</p>
             <p
               className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
                 intelligenceSummary.atRiskLeadsCount > 0
                   ? 'text-rose-700'
-                  : 'text-slate-900'
+                  : 'text-fg'
               }`}
             >
               {intelligenceSummary.atRiskLeadsCount.toLocaleString('en-US')}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500">
+            <p className="mt-1.5 text-xs text-fg-subtle">
               {t('d2.staleRisk')}
             </p>
           </button>
@@ -322,19 +344,19 @@ export function OverviewPage({
           <button
             type="button"
             onClick={() => onNavigate('follow-ups')}
-            className="p-5 text-left hover:bg-slate-50/80 transition-colors"
+            className="p-5 text-left hover:bg-surface-muted transition-colors"
           >
-            <p className="text-xs font-medium text-slate-500">{t('d2.overdueFollowUps')}</p>
+            <p className="text-xs font-medium text-fg-subtle">{t('d2.overdueFollowUps')}</p>
             <p
               className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
                 intelligenceSummary.overdueFollowUpsCount > 0
                   ? 'text-amber-700'
-                  : 'text-slate-900'
+                  : 'text-fg'
               }`}
             >
               {intelligenceSummary.overdueFollowUpsCount.toLocaleString('en-US')}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500">
+            <p className="mt-1.5 text-xs text-fg-subtle">
               {t('d2.acrossLeads', { count: intelligenceSummary.overdueFollowUpLeadsCount })}
             </p>
           </button>
@@ -344,21 +366,21 @@ export function OverviewPage({
             onClick={() =>
               onInspectLeadsFilter({ temperature: 'All', interventionOnly: true })
             }
-            className="p-5 text-left hover:bg-slate-50/80 transition-colors"
+            className="p-5 text-left hover:bg-surface-muted transition-colors"
           >
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-fg-subtle">
               {t('d2.managerNeeded')}
             </p>
             <p
               className={`mt-1.5 font-display text-2xl font-bold tabular-nums ${
                 intelligenceSummary.managerInterventionCount > 0
                   ? 'text-rose-700'
-                  : 'text-slate-900'
+                  : 'text-fg'
               }`}
             >
               {intelligenceSummary.managerInterventionCount.toLocaleString('en-US')}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500">
+            <p className="mt-1.5 text-xs text-fg-subtle">
               {t('d2.interventionHint')}
             </p>
           </button>
@@ -399,10 +421,10 @@ export function OverviewPage({
       {/* Historical Trends Row */}
       <section aria-label="Historical trends" className="space-y-4">
         {!performanceReport.revenue.hasHistoricalTrends && leads.length > 0 && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-white px-5 py-3 text-xs text-slate-600">
-            <Info className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
+          <div className="flex items-start gap-2.5 card px-5 py-3 text-xs text-fg-muted">
+            <Info className="h-4 w-4 shrink-0 text-brand-300 mt-0.5" />
             <p>
-              <strong className="font-semibold text-slate-800">
+              <strong className="font-semibold text-fg">
                 {t('d2.historyAvail')}
               </strong>{' '}
               Current leads span {performanceReport.revenue.historicalMonthsCount} calendar month
@@ -411,27 +433,27 @@ export function OverviewPage({
         )}
 
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="card p-5 sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-base font-semibold text-slate-900">
+                <h2 className="font-display text-base font-semibold text-fg">
                   {t('dash.leadsGrowth')}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-fg-subtle">
                   {t('dash.leadsGrowthSub')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('analytics')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand-300 hover:text-brand-300 whitespace-nowrap"
               >
                 {t('d2.fullAnalytics')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
             {leads.length === 0 ? (
-              <p className="py-12 text-center text-xs text-slate-500">
+              <p className="py-12 text-center text-xs text-fg-subtle">
                 {loading
                   ? 'Loading monthly lead trends...'
                   : 'No dated lead records available yet for historical trend visualization.'}
@@ -441,27 +463,27 @@ export function OverviewPage({
             )}
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="card p-5 sm:p-6">
             <div className="mb-4 flex items-center justify-between gap-2">
               <div>
-                <h2 className="font-display text-base font-semibold text-slate-900">
+                <h2 className="font-display text-base font-semibold text-fg">
                   {t('d2.wonPacing')}
                 </h2>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-fg-subtle">
                   {t('d2.wonPacingHint')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('pipeline')}
-                className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-xs font-medium text-brand-300 hover:text-brand-300 whitespace-nowrap"
               >
                 {t('d2.openPipeline')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
             {leads.length === 0 ? (
-              <p className="py-12 text-center text-xs text-slate-500">
+              <p className="py-12 text-center text-xs text-fg-subtle">
                 {loading
                   ? 'Loading budget pacing...'
                   : 'No lead budget records available yet for historical comparison.'}
@@ -475,18 +497,18 @@ export function OverviewPage({
 
       {/* Recent Leads + Upcoming Follow-ups */}
       <section className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="xl:col-span-2 card overflow-hidden">
+          <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
             <div>
-              <h2 className="font-display text-base font-semibold text-slate-900">
+              <h2 className="font-display text-base font-semibold text-fg">
                 {t('d2.recentLeads')}
               </h2>
-              <p className="text-xs text-slate-500">{t('d2.latestOpps')}</p>
+              <p className="text-xs text-fg-subtle">{t('d2.latestOpps')}</p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('leads')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-300 hover:text-brand-300 whitespace-nowrap"
             >
               {t('d2.viewAllLeads')}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -497,14 +519,14 @@ export function OverviewPage({
             <TableLoadingSkeleton rows={4} />
           ) : recentLeads.length === 0 ? (
             <div className="px-6 py-12 text-center">
-              <p className="text-sm font-medium text-slate-900">{t('d2.noLeadsYet')}</p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="text-sm font-medium text-fg">{t('d2.noLeadsYet')}</p>
+              <p className="mt-1 text-xs text-fg-subtle">
                 {t('d2.firstLeadHint')}
               </p>
               <button
                 type="button"
                 onClick={onAddLead}
-                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700"
+                className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-brand-400 px-4 py-2 text-xs font-medium text-ink-950 hover:bg-brand-300"
               >
                 <Plus className="h-4 w-4" />
                 {t('d2.addFirstLead')}
@@ -515,7 +537,7 @@ export function OverviewPage({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                  <tr className="border-b border-hairline bg-surface-muted text-[11px] font-semibold text-fg-subtle">
                     <th className="py-2.5 pl-5 pr-3">{t('d2.customer')}</th>
                     <th className="py-2.5 px-3 hidden sm:table-cell">{t('d2.intelligence')}</th>
                     <th className="py-2.5 px-3 hidden md:table-cell">{t('d2.owner')}</th>
@@ -523,7 +545,7 @@ export function OverviewPage({
                     <th className="py-2.5 pl-3 pr-5 text-right">{t('d2.budget')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-sm">
+                <tbody className="divide-y divide-hairline text-sm">
                   {recentLeads.map((lead) => {
                     const rep = teamMembers.find((m) => m.uid === lead.assignedTo);
                     const statusMeta = LEAD_STATUS_META[lead.status];
@@ -533,24 +555,24 @@ export function OverviewPage({
                       <tr
                         key={lead.id}
                         onClick={() => onSelectLead(lead)}
-                        className="cursor-pointer hover:bg-slate-50/80 transition-colors"
+                        className="cursor-pointer hover:bg-surface-muted transition-colors"
                       >
                         <td className="py-3 pl-5 pr-3">
-                          <p className="font-medium text-slate-900">{lead.fullName}</p>
-                          <p className="text-xs text-slate-500">
+                          <p className="font-medium text-fg">{lead.fullName}</p>
+                          <p className="text-xs text-fg-subtle">
                             {lead.accountName || lead.email}
                           </p>
                         </td>
                         <td className="py-3 px-3 text-xs hidden sm:table-cell">
                           {intel && tempMeta ? (
-                            <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                            <span className="font-mono font-semibold text-fg tabular-nums">
                               {intel.score}{' '}
                               <span className={`font-sans ${tempMeta.textClass}`}>
                                 · {intel.temperatureI18nKey ? t(intel.temperatureI18nKey as never) : intel.temperature}
                               </span>
                             </span>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-fg-subtle">—</span>
                           )}
                         </td>
                         <td className="py-3 px-3 hidden md:table-cell">
@@ -563,7 +585,7 @@ export function OverviewPage({
                                 size="xs"
                               />
                             )}
-                            <span className="text-xs text-slate-700">
+                            <span className="text-xs text-fg-muted">
                               {rep?.fullName ?? 'Unassigned'}
                             </span>
                           </div>
@@ -571,7 +593,7 @@ export function OverviewPage({
                         <td className={`py-3 px-3 text-xs font-semibold ${statusMeta.textClass}`}>
                           {t(('stage.' + String(lead.status)) as never)}
                         </td>
-                        <td className="py-3 pl-3 pr-5 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums">
+                        <td className="py-3 pl-3 pr-5 text-right font-mono text-xs font-semibold text-fg tabular-nums">
                           {formatCurrency(lead.budget, currency)}
                         </td>
                       </tr>
@@ -580,22 +602,22 @@ export function OverviewPage({
                 </tbody>
               </table>
             </div>
-              <div className="md:hidden divide-y divide-slate-100">
+              <div className="md:hidden divide-y divide-hairline">
                 {recentLeads.map((lead) => {
                   const intel = intelligenceMap.get(lead.id);
                   const statusMeta = LEAD_STATUS_META[lead.status];
                   return (
-                    <div key={lead.id} onClick={() => onSelectLead(lead)} className="p-3 space-y-1.5 cursor-pointer active:bg-slate-50">
+                    <div key={lead.id} onClick={() => onSelectLead(lead)} className="p-3 space-y-1.5 cursor-pointer active:bg-canvas">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-slate-900 truncate">{lead.fullName}</p>
-                        <p className="font-mono text-xs font-semibold text-slate-900 shrink-0">{formatCurrency(lead.budget, currency)}</p>
+                        <p className="text-sm font-semibold text-fg truncate">{lead.fullName}</p>
+                        <p className="font-mono text-xs font-semibold text-fg shrink-0">{formatCurrency(lead.budget, currency)}</p>
                       </div>
                       <div className="flex items-center justify-between gap-2 text-[11px]">
-                        <span className="text-slate-500 truncate">{lead.accountName || lead.email}</span>
+                        <span className="text-fg-subtle truncate">{lead.accountName || lead.email}</span>
                         <span className={`font-semibold shrink-0 ${statusMeta.textClass}`}>{t(('stage.' + String(lead.status)) as never)}</span>
                       </div>
                       {intel ? (
-                        <p className="text-[11px] text-slate-500">{t('leads.cardScoreTemp')}: <span className="font-mono font-semibold text-slate-700">{intel.score}</span></p>
+                        <p className="text-[11px] text-fg-subtle">{t('leads.cardScoreTemp')}: <span className="font-mono font-semibold text-fg-muted">{intel.score}</span></p>
                       ) : null}
                     </div>
                   );
@@ -606,39 +628,39 @@ export function OverviewPage({
         </div>
 
         {/* Upcoming Follow-ups */}
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="card overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
             <div>
-              <h2 className="font-display text-base font-semibold text-slate-900">
+              <h2 className="font-display text-base font-semibold text-fg">
                 {t('d2.upcomingFollowUps')}
               </h2>
-              <p className="text-xs text-slate-500">{t('d2.upcomingFollowUpsSub')}</p>
+              <p className="text-xs text-fg-subtle">{t('d2.upcomingFollowUpsSub')}</p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('follow-ups')}
-              className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              className="text-xs font-medium text-brand-300 hover:text-brand-300 whitespace-nowrap"
             >
               {t('d2.seeQueue')}
             </button>
           </div>
 
-          <div className="divide-y divide-slate-100 flex-1">
+          <div className="divide-y divide-hairline flex-1">
             {upcomingFollowUps.length === 0 ? (
-              <div className="px-5 py-10 text-center text-xs text-slate-500">
+              <div className="px-5 py-10 text-center text-xs text-fg-subtle">
                 {t('d2.noFollowUps')}
               </div>
             ) : (
               upcomingFollowUps.map((item) => (
                 <div
                   key={item.id}
-                  className="flex items-start gap-3 px-5 py-3.5 hover:bg-slate-50/70 transition-colors"
+                  className="flex items-start gap-3 px-5 py-3.5 hover:bg-surface-muted transition-colors"
                 >
                   <button
                     type="button"
                     onClick={() => onToggleFollowUp(item)}
                     aria-label={`Mark "${item.title}" as completed`}
-                    className="mt-0.5 text-slate-400 hover:text-blue-600 transition-colors shrink-0"
+                    className="mt-0.5 text-fg-subtle hover:text-brand-300 transition-colors shrink-0"
                   >
                     {item.completed ? (
                       <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -647,15 +669,15 @@ export function OverviewPage({
                     )}
                   </button>
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-slate-900 leading-snug">
+                    <p className="text-xs font-semibold text-fg leading-snug">
                       {item.title}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">
+                    <p className="mt-1 text-xs text-fg-subtle">
                       {item.leadName}
                       {item.leadAccount ? ` · ${item.leadAccount}` : ''}
                     </p>
-                    <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-slate-500 tabular-nums">
-                      <CalendarClock className="h-3 w-3 text-slate-400" />
+                    <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-fg-subtle tabular-nums">
+                      <CalendarClock className="h-3 w-3 text-fg-subtle" />
                       <span>
                         {formatShortDate(item.dueDate)} · {item.dueTime}
                       </span>
@@ -678,21 +700,21 @@ export function OverviewPage({
 
       {/* Recent Activity Timeline */}
       <section aria-label="Recent activity timeline">
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
-          <div className="border-b border-slate-200 px-5 py-4">
-            <h2 className="font-display text-base font-semibold text-slate-900">
+        <div className="card overflow-hidden">
+          <div className="border-b border-hairline px-5 py-4">
+            <h2 className="font-display text-base font-semibold text-fg">
               {t('d2.activityTimeline')}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-fg-subtle">
               {t('d2.activityHint')}
             </p>
           </div>
           {activities.length === 0 ? (
-            <p className="px-5 py-10 text-center text-xs text-slate-500">
+            <p className="px-5 py-10 text-center text-xs text-fg-subtle">
               {t('d2.noActivities')}
             </p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-hairline">
               {activities.slice(0, 6).map((activity) => {
                 const actor = teamMembers.find((m) => m.uid === activity.createdBy);
                 return (
@@ -707,14 +729,14 @@ export function OverviewPage({
                       className="mt-0.5"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs text-slate-700 leading-relaxed">
-                        <span className="font-semibold text-slate-900">
+                      <p className="text-xs text-fg-muted leading-relaxed">
+                        <span className="font-semibold text-fg">
                           {activity.createdByName}
                         </span>{' '}
-                        · <span className="font-medium text-slate-900">{activity.leadName}</span>:{' '}
+                        · <span className="font-medium text-fg">{activity.leadName}</span>:{' '}
                         {formatActivitySummary(activity, t)}
                       </p>
-                      <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                      <p className="mt-0.5 font-mono text-[11px] text-fg-subtle">
                         {formatRelativeTime(activity.createdAt)}
                       </p>
                     </div>

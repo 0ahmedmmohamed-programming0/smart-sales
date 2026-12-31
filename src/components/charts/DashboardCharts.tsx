@@ -45,20 +45,20 @@ export function LeadsGrowthChart({ data }: LeadsGrowthChartProps) {
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-4 text-xs text-slate-600">
+        <div className="flex items-center gap-4 text-xs text-fg-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-brand-400" />
             {t('chart.newLeads')}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-slate-800" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-ink-800" />
             {t('chart.qualifiedLeads')}
           </span>
         </div>
         {activePoint && (
-          <div className="font-mono text-xs text-slate-600 tabular-nums">
-            {activePoint.month}: <span className="font-semibold text-slate-900">{activePoint.newLeads}</span> {t('chart.newShort')} ·{' '}
-            <span className="font-semibold text-slate-900">{activePoint.qualifiedLeads}</span> {t('chart.qualifiedShort')}
+          <div className="font-mono text-xs text-fg-muted tabular-nums">
+            {activePoint.month}: <span className="font-semibold text-fg">{activePoint.newLeads}</span> {t('chart.newShort')} ·{' '}
+            <span className="font-semibold text-fg">{activePoint.qualifiedLeads}</span> {t('chart.qualifiedShort')}
           </div>
         )}
       </div>
@@ -226,9 +226,9 @@ export function SalesPerformanceChart({
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-4 text-xs text-slate-600">
+        <div className="flex items-center gap-4 text-xs text-fg-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-blue-600" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-brand-400" />
             {t('chart.wonBudget')}
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -237,9 +237,9 @@ export function SalesPerformanceChart({
           </span>
         </div>
         {activePoint && (
-          <div className="font-mono text-xs text-slate-600 tabular-nums">
+          <div className="font-mono text-xs text-fg-muted tabular-nums">
             {activePoint.month}:{' '}
-            <span className="font-semibold text-slate-900">
+            <span className="font-semibold text-fg">
               {formatCurrency(activePoint.revenue, currency)}
             </span>{' '}
             vs {formatCurrency(activePoint.target, currency)}

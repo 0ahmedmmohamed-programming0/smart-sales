@@ -13,6 +13,7 @@
 export const EN = {
   'app.name': 'SmartSales AI',
   'app.tagline': 'Multi-tenant revenue CRM',
+  'splash.skip': 'Skip',
 
   'nav.dashboard': 'Dashboard',
   'nav.leads': 'Leads',
@@ -1187,6 +1188,7 @@ export type TranslationKey = keyof typeof EN;
 export const AR: Record<TranslationKey, string> = {
   'app.name': 'سمارت سيلز',
   'app.tagline': 'نظام إدارة علاقات العملاء للفرق',
+  'splash.skip': 'تخطي',
 
   'nav.dashboard': 'الرئيسية',
   'nav.leads': 'العملاء المحتملون',

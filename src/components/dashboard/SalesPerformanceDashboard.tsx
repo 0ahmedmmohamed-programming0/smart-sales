@@ -44,8 +44,8 @@ const SEVERITY_META: Record<
   },
   info: {
     label: 'Advisory',
-    textClass: 'text-blue-700',
-    borderClass: 'border-blue-200',
+    textClass: 'text-brand-300',
+    borderClass: 'border-brand-400/30',
   },
 };
 
@@ -74,9 +74,9 @@ function renderTrendLabel(direction: TrendDirection, t: ReturnType<typeof useI18
     );
   }
   if (direction === 'stable') {
-    return <span className="text-xs font-medium text-slate-700">{t('perf.trend.steady')}</span>;
+    return <span className="text-xs font-medium text-fg-muted">{t('perf.trend.steady')}</span>;
   }
-  return <span className="text-xs text-slate-400">{t('perf.trend.insufficient')}</span>;
+  return <span className="text-xs text-fg-subtle">{t('perf.trend.insufficient')}</span>;
 }
 
 export function SalesPerformanceDashboard({
@@ -93,29 +93,29 @@ export function SalesPerformanceDashboard({
       {/* Revenue & Execution Intelligence Overview */}
       <section
         aria-label={t('perf.revenueAria')}
-        className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+        className="card overflow-hidden"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-4">
           <div>
-            <h2 className="font-display text-base font-semibold text-slate-900">
+            <h2 className="font-display text-base font-semibold text-fg">
               {t('perf.revenueTitle')}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-fg-subtle">
               {scope === 'company'
                 ? t('perf.subtitle')
                 : 'Personal pipeline execution and conversion analytics (scoped to your leads)'}
             </p>
           </div>
-          <span className="text-[11px] font-medium text-slate-500">
+          <span className="text-[11px] font-medium text-fg-subtle">
             {scope === 'company' ? t('d2.companyScope') : t('d2.personalScope')} · {t('d2.liveData')}
           </span>
         </div>
 
         {/* Honest Financial Data Scope Notice */}
-        <div className="flex items-start gap-2.5 border-b border-slate-100 bg-slate-50/70 px-5 py-3 text-xs text-slate-600">
-          <Info className="h-4 w-4 shrink-0 text-blue-600 mt-0.5" />
+        <div className="flex items-start gap-2.5 border-b border-hairline bg-surface-muted px-5 py-3 text-xs text-fg-muted">
+          <Info className="h-4 w-4 shrink-0 text-brand-300 mt-0.5" />
           <p className="leading-relaxed">
-            <strong className="font-semibold text-slate-800">
+            <strong className="font-semibold text-fg">
               {t('perf.noticeLabel')}
             </strong>{' '}
             {t('perf.limitationSummary')}
@@ -123,27 +123,27 @@ export function SalesPerformanceDashboard({
         </div>
 
         {/* 4 Executive Revenue & Execution Indicators */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-hairline">
           <div className="p-5">
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-fg-subtle">
               {t('perf.activePipelineBudget')}
             </p>
-            <p className="mt-1.5 font-display text-2xl font-bold text-slate-900 tabular-nums">
+            <p className="mt-1.5 font-display text-2xl font-bold text-fg tabular-nums">
               {formatCurrency(revenue.estimatedActivePipelineBudget, currency)}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+            <p className="mt-1.5 text-xs text-fg-subtle tabular-nums">
               {t('pi.activeLeadsBudget', { count: summary.activeLeads, percent: revenue.budgetCoveragePercent })}
             </p>
           </div>
 
           <div className="p-5">
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-fg-subtle">
               {t('pi.wonLeadBudgets')}
             </p>
             <p className="mt-1.5 font-display text-2xl font-bold text-emerald-700 tabular-nums">
               {formatCurrency(revenue.estimatedWonBudget, currency)}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+            <p className="mt-1.5 text-xs text-fg-subtle tabular-nums">
               {t('pi.wonVsLostShort', { won: revenue.wonCount, lost: revenue.lostCount })}
               {revenue.decidedWinRate !== null
                 ? ' ' + t('pi.winRate', { rate: revenue.decidedWinRate })
@@ -152,15 +152,15 @@ export function SalesPerformanceDashboard({
           </div>
 
           <div className="p-5">
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-fg-subtle">
               {t('pi.followUpCompletion')}
             </p>
-            <p className="mt-1.5 font-display text-2xl font-bold text-slate-900 tabular-nums">
+            <p className="mt-1.5 font-display text-2xl font-bold text-fg tabular-nums">
               {summary.followUpCompletionRate !== null
                 ? `${summary.followUpCompletionRate}%`
                 : '—'}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+            <p className="mt-1.5 text-xs text-fg-subtle tabular-nums">
               {summary.totalFollowUps > 0
                 ? t('pi.completedOfOverdue2', { done: summary.completedFollowUps, total: summary.totalFollowUps, overdue: summary.overdueFollowUps })
                 : t('pi.noFollowUps')}
@@ -168,13 +168,13 @@ export function SalesPerformanceDashboard({
           </div>
 
           <div className="p-5">
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-fg-subtle">
               {t('pi.avgFirstContact')}
             </p>
-            <p className="mt-1.5 font-display text-2xl font-bold text-slate-900 tabular-nums">
+            <p className="mt-1.5 font-display text-2xl font-bold text-fg tabular-nums">
               {formatResponseHours(summary.avgHoursToFirstContact)}
             </p>
-            <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
+            <p className="mt-1.5 text-xs text-fg-subtle tabular-nums">
               {summary.firstContactSampleSize > 0
                 ? t('pi.measuredAcross', { count: summary.firstContactSampleSize })
                 : t('pi.noContactTs')}
@@ -186,32 +186,32 @@ export function SalesPerformanceDashboard({
       {/* Management Insights */}
       <section
         aria-label={t('perf.insightsAria')}
-        className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+        className="card overflow-hidden"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-4">
           <div>
-            <h2 className="font-display text-base font-semibold text-slate-900">
+            <h2 className="font-display text-base font-semibold text-fg">
               {t('perf.insightsTitle')}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-fg-subtle">
               {t('perf.insightsSub')}
             </p>
           </div>
-          <span className="font-mono text-xs text-slate-500 tabular-nums">
+          <span className="font-mono text-xs text-fg-subtle tabular-nums">
             {t('perf.insightsCount', { count: insights.length })}
           </span>
         </div>
 
         {summary.totalLeads === 0 ? (
-          <div className="px-5 py-8 text-center text-xs text-slate-500">
+          <div className="px-5 py-8 text-center text-xs text-fg-subtle">
             {t('perf.insightsEmpty')}
           </div>
         ) : insights.length === 0 ? (
-          <div className="px-5 py-8 text-center text-xs text-slate-500">
+          <div className="px-5 py-8 text-center text-xs text-fg-subtle">
             {t('perf.insightsNone')}
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:gap-px bg-slate-100">
+          <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:gap-px bg-surface-sunken">
             {insights.map((insight) => {
               const sev = SEVERITY_META[insight.severity];
               const ins = insight.i18nKey
@@ -232,11 +232,11 @@ export function SalesPerformanceDashboard({
               return (
                 <article
                   key={insight.id}
-                  className="bg-white p-5 space-y-2.5 flex flex-col justify-between"
+                  className="bg-surface p-5 space-y-2.5 flex flex-col justify-between"
                 >
                   <div className="space-y-2">
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-sm font-semibold text-slate-900 leading-snug">
+                      <h3 className="text-sm font-semibold text-fg leading-snug">
                         {ins.title}
                       </h3>
                       <span className={`text-xs font-semibold shrink-0 ${sev.textClass}`}>
@@ -244,23 +244,23 @@ export function SalesPerformanceDashboard({
                       </span>
                     </div>
 
-                    <div className="space-y-1.5 text-xs text-slate-600 leading-relaxed">
+                    <div className="space-y-1.5 text-xs text-fg-muted leading-relaxed">
                       <p>
-                        <span className="font-semibold text-slate-800">{t('perf.whatDataShows')}</span>
+                        <span className="font-semibold text-fg">{t('perf.whatDataShows')}</span>
                         {ins.what}
                       </p>
                       <p>
-                        <span className="font-semibold text-slate-800">{t('perf.whyItMatters')}</span>
+                        <span className="font-semibold text-fg">{t('perf.whyItMatters')}</span>
                         {ins.why}
                       </p>
                       <p>
-                        <span className="font-semibold text-slate-800">{t('perf.recommendedAction')}</span>
+                        <span className="font-semibold text-fg">{t('perf.recommendedAction')}</span>
                         {ins.action}
                       </p>
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-slate-500 tabular-nums">
+                  <div className="pt-2 border-t border-hairline flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-fg-subtle tabular-nums">
                     {ins.metrics.map((metric, idx) => (
                       <span key={metric} className="inline-flex items-center gap-2">
                         {idx > 0 && <span aria-hidden="true">·</span>}
@@ -278,20 +278,20 @@ export function SalesPerformanceDashboard({
       {/* Pipeline Intelligence + Lead Source Intelligence */}
       <section className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {/* Pipeline Stage Intelligence */}
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="card overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
             <div>
-              <h2 className="font-display text-base font-semibold text-slate-900">
+              <h2 className="font-display text-base font-semibold text-fg">
                 {t('perf.pipelineTitle')}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-fg-subtle">
                 {t('perf.pipelineSub')}
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('pipeline')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-300 hover:text-brand-300 whitespace-nowrap"
             >
               {t('perf.pipelineBoard')}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -300,35 +300,35 @@ export function SalesPerformanceDashboard({
 
           <div className="p-5 space-y-4 flex-1">
             {/* Key Stage Snapshot */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-lg border border-hairline bg-surface-muted p-3.5 text-xs">
               <div>
-                <span className="text-slate-500">{t('perf.activeLeads')}</span>
-                <p className="mt-0.5 font-mono text-base font-bold text-slate-900 tabular-nums">
+                <span className="text-fg-subtle">{t('perf.activeLeads')}</span>
+                <p className="mt-0.5 font-mono text-base font-bold text-fg tabular-nums">
                   {pipeline.totalActiveLeads}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">{t('perf.qualified')}</span>
+                <span className="text-fg-subtle">{t('perf.qualified')}</span>
                 <p className="mt-0.5 font-mono text-base font-bold text-indigo-700 tabular-nums">
                   {pipeline.qualifiedLeads}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">{t('perf.negotiation')}</span>
+                <span className="text-fg-subtle">{t('perf.negotiation')}</span>
                 <p className="mt-0.5 font-mono text-base font-bold text-amber-700 tabular-nums">
                   {pipeline.negotiationLeads}
                 </p>
               </div>
               <div>
-                <span className="text-slate-500">{t('perf.wonLost')}</span>
-                <p className="mt-0.5 font-mono text-base font-bold text-slate-900 tabular-nums">
+                <span className="text-fg-subtle">{t('perf.wonLost')}</span>
+                <p className="mt-0.5 font-mono text-base font-bold text-fg tabular-nums">
                   {pipeline.wonLeads} / {pipeline.lostLeads}
                 </p>
               </div>
             </div>
 
             {pipeline.totalLeads === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-500">
+              <p className="py-6 text-center text-xs text-fg-subtle">
                 {t('perf.pipelineEmpty')}
               </p>
             ) : (
@@ -348,18 +348,18 @@ export function SalesPerformanceDashboard({
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-3 font-mono text-slate-600 tabular-nums">
+                        <div className="flex items-center gap-3 font-mono text-fg-muted tabular-nums">
                           <span>
                             {row.count} ({row.sharePercent}%)
                           </span>
-                          <span className="font-semibold text-slate-900 w-24 text-right">
+                          <span className="font-semibold text-fg w-24 text-right">
                             {formatCurrency(row.estimatedBudget, currency, true)}
                           </span>
                         </div>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-sunken">
                         <div
-                          className="h-full rounded-full bg-blue-600"
+                          className="h-full rounded-full bg-brand-400"
                           style={{
                             width: `${row.count > 0 ? Math.max(row.sharePercent, 4) : 0}%`,
                           }}
@@ -372,13 +372,13 @@ export function SalesPerformanceDashboard({
             )}
 
             {/* Bottleneck & Stage History Explanation */}
-            <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3.5 text-xs space-y-1.5">
-              <div className="flex items-center gap-1.5 font-semibold text-slate-800">
+            <div className="rounded-lg border border-hairline bg-surface-muted p-3.5 text-xs space-y-1.5">
+              <div className="flex items-center gap-1.5 font-semibold text-fg">
                 <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0" />
                 <span>{t('perf.bottleneckTitle')}</span>
               </div>
               {pipeline.bottlenecks.length > 0 ? (
-                <ul className="space-y-1 text-slate-600 list-disc pl-4">
+                <ul className="space-y-1 text-fg-muted list-disc pl-4">
                   {pipeline.bottlenecks.map((b) => (
                     <li key={b.stage}>
                       {b.i18nKey
@@ -388,14 +388,14 @@ export function SalesPerformanceDashboard({
                   ))}
                 </ul>
               ) : pipeline.highestConcentrationStage ? (
-                <p className="text-slate-600">
+                <p className="text-fg-muted">
                   {t('perf.highestConcentration', { stage: t(('stage.' + pipeline.highestConcentrationStage) as never) })}
                 </p>
               ) : (
-                <p className="text-slate-500">{t('perf.bottleneckNone')}</p>
+                <p className="text-fg-subtle">{t('perf.bottleneckNone')}</p>
               )}
               {!pipeline.hasSufficientStageHistory && pipeline.totalActiveLeads > 0 && (
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-fg-subtle">
                   {t('perf.stageHistoryNote')}
                 </p>
               )}
@@ -404,20 +404,20 @@ export function SalesPerformanceDashboard({
         </div>
 
         {/* Lead Source Intelligence */}
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="card overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
             <div>
-              <h2 className="font-display text-base font-semibold text-slate-900">
+              <h2 className="font-display text-base font-semibold text-fg">
                 {t('perf.sourceTitle')}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-fg-subtle">
                 {t('perf.sourceSub')}
               </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('analytics')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-300 hover:text-brand-300 whitespace-nowrap"
             >
               {t('perf.fullAnalytics')}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -427,7 +427,7 @@ export function SalesPerformanceDashboard({
           <div className="hidden md:block overflow-x-auto flex-1">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                <tr className="border-b border-hairline bg-surface-muted text-[11px] font-semibold text-fg-subtle">
                   <th className="py-2.5 pl-5 pr-3">{t('perf.th.source')}</th>
                   <th className="py-2.5 px-2.5 text-right">{t('perf.th.leads')}</th>
                   <th className="py-2.5 px-2.5 text-right">{t('perf.th.qual')}</th>
@@ -436,7 +436,7 @@ export function SalesPerformanceDashboard({
                   <th className="py-2.5 pl-2.5 pr-5">{t('perf.th.qualitySignal')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs">
+              <tbody className="divide-y divide-hairline text-xs">
                 {leadSources.sources.map((src) => {
                   const verdictColor =
                     src.qualityVerdict === 'Strong Performer'
@@ -445,28 +445,28 @@ export function SalesPerformanceDashboard({
                         ? 'text-rose-700'
                         : src.qualityVerdict === 'Developing'
                           ? 'text-amber-700'
-                          : 'text-slate-400';
+                          : 'text-fg-subtle';
 
                   return (
-                    <tr key={t(('source.' + src.source) as never)} className="hover:bg-slate-50/70">
+                    <tr key={t(('source.' + src.source) as never)} className="hover:bg-surface-muted">
                       <td className="py-3 pl-5 pr-3">
-                        <p className="font-semibold text-slate-900 whitespace-nowrap">
+                        <p className="font-semibold text-fg whitespace-nowrap">
                           {t(('source.' + src.source) as never)}
                         </p>
-                        <p className="font-mono text-[11px] text-slate-500 tabular-nums">
+                        <p className="font-mono text-[11px] text-fg-subtle tabular-nums">
                           {t('perf.wonEst', { amount: formatCurrency(src.estimatedWonBudget, currency, true) })}
                         </p>
                       </td>
-                      <td className="py-3 px-2.5 text-right font-mono text-slate-700 tabular-nums">
+                      <td className="py-3 px-2.5 text-right font-mono text-fg-muted tabular-nums">
                         {src.totalLeads}
                       </td>
-                      <td className="py-3 px-2.5 text-right font-mono text-slate-700 tabular-nums">
+                      <td className="py-3 px-2.5 text-right font-mono text-fg-muted tabular-nums">
                         {src.qualifiedLeads}
                       </td>
-                      <td className="py-3 px-2.5 text-right font-mono text-slate-700 tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-2.5 text-right font-mono text-fg-muted tabular-nums whitespace-nowrap">
                         {src.wonLeads} / {src.lostLeads}
                       </td>
-                      <td className="py-3 px-2.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                      <td className="py-3 px-2.5 text-right font-mono font-semibold text-fg tabular-nums">
                         {src.conversionRate !== null ? `${src.conversionRate}%` : '—'}
                       </td>
                       <td className={`py-3 pl-2.5 pr-5 font-medium whitespace-nowrap ${verdictColor}`}>
@@ -479,7 +479,7 @@ export function SalesPerformanceDashboard({
             </table>
           </div>
 
-          <div className="divide-y divide-slate-100 md:hidden">
+          <div className="divide-y divide-hairline md:hidden">
             {leadSources.sources.map((src) => {
               const verdictColor =
                 src.qualityVerdict === 'Strong Performer'
@@ -488,15 +488,15 @@ export function SalesPerformanceDashboard({
                     ? 'text-rose-700'
                     : src.qualityVerdict === 'Developing'
                       ? 'text-amber-700'
-                      : 'text-slate-400';
+                      : 'text-fg-subtle';
               return (
                 <div key={t(('source.' + src.source) as never)} className="px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-900">
+                      <p className="truncate font-semibold text-fg">
                         {t(('source.' + src.source) as never)}
                       </p>
-                      <p className="font-mono text-[11px] text-slate-500 tabular-nums">
+                      <p className="font-mono text-[11px] text-fg-subtle tabular-nums">
                         {t('perf.wonEst', { amount: formatCurrency(src.estimatedWonBudget, currency, true) })}
                       </p>
                     </div>
@@ -506,22 +506,22 @@ export function SalesPerformanceDashboard({
                   </div>
                   <dl className="mt-2 grid grid-cols-4 gap-2 text-[11px]">
                     <div>
-                      <dt className="text-slate-500">{t('perf.th.leads')}</dt>
-                      <dd className="font-mono font-semibold text-slate-900 tabular-nums">{src.totalLeads}</dd>
+                      <dt className="text-fg-subtle">{t('perf.th.leads')}</dt>
+                      <dd className="font-mono font-semibold text-fg tabular-nums">{src.totalLeads}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">{t('perf.th.qual')}</dt>
-                      <dd className="font-mono font-semibold text-slate-900 tabular-nums">{src.qualifiedLeads}</dd>
+                      <dt className="text-fg-subtle">{t('perf.th.qual')}</dt>
+                      <dd className="font-mono font-semibold text-fg tabular-nums">{src.qualifiedLeads}</dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">{t('perf.wonLost')}</dt>
-                      <dd className="whitespace-nowrap font-mono font-semibold text-slate-900 tabular-nums">
+                      <dt className="text-fg-subtle">{t('perf.wonLost')}</dt>
+                      <dd className="whitespace-nowrap font-mono font-semibold text-fg tabular-nums">
                         {src.wonLeads} / {src.lostLeads}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-slate-500">{t('perf.th.conv')}</dt>
-                      <dd className="font-mono font-semibold text-slate-900 tabular-nums">{src.conversionRate !== null ? `${src.conversionRate}%` : '—'}</dd>
+                      <dt className="text-fg-subtle">{t('perf.th.conv')}</dt>
+                      <dd className="font-mono font-semibold text-fg tabular-nums">{src.conversionRate !== null ? `${src.conversionRate}%` : '—'}</dd>
                     </div>
                   </dl>
                 </div>
@@ -529,8 +529,8 @@ export function SalesPerformanceDashboard({
             })}
           </div>
 
-          <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-3 text-[11px] text-slate-500 flex items-center gap-2">
-            <BarChart2 className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <div className="border-t border-hairline bg-surface-muted px-5 py-3 text-[11px] text-fg-subtle flex items-center gap-2">
+            <BarChart2 className="h-3.5 w-3.5 shrink-0 text-fg-subtle" />
             <span>
               {leadSources.topConvertingSource
                 ? `Top converting channel: ${leadSources.topConvertingSource}.`
@@ -544,14 +544,14 @@ export function SalesPerformanceDashboard({
       {/* Team Performance Comparison (RBAC-Scoped) */}
       <section
         aria-label={t('perf.teamAria')}
-        className="rounded-xl border border-slate-200 bg-white overflow-hidden"
+        className="card overflow-hidden"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline px-5 py-4">
           <div>
-            <h2 className="font-display text-base font-semibold text-slate-900">
+            <h2 className="font-display text-base font-semibold text-fg">
               {scope === 'company' ? t('perf.teamTitle') : t('perf.myMetrics')}
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-fg-subtle">
               {t('perf.teamSub')}
             </p>
           </div>
@@ -559,7 +559,7 @@ export function SalesPerformanceDashboard({
             <button
               type="button"
               onClick={() => onNavigate('team')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-300 hover:text-brand-300 whitespace-nowrap"
             >
               {t('perf.teamDirectory')}
               <ArrowRight className="h-3.5 w-3.5" />
@@ -568,7 +568,7 @@ export function SalesPerformanceDashboard({
         </div>
 
         {teamPerformance.length === 0 ? (
-          <p className="px-5 py-10 text-center text-xs text-slate-500">
+          <p className="px-5 py-10 text-center text-xs text-fg-subtle">
             {t('perf.teamEmpty')}
           </p>
         ) : (
@@ -577,7 +577,7 @@ export function SalesPerformanceDashboard({
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                  <tr className="border-b border-hairline bg-surface-muted text-[11px] font-semibold text-fg-subtle">
                     <th className="py-2.5 pl-5 pr-3">{t('perf.th.rep')}</th>
                     <th className="py-2.5 px-3 text-right">{t('perf.th.assigned')}</th>
                     <th className="py-2.5 px-3 text-right">{t('perf.wonLost')}</th>
@@ -590,9 +590,9 @@ export function SalesPerformanceDashboard({
                     <th className="py-2.5 pl-3 pr-5 text-right">{t('perf.th.wonBudget')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-xs">
+                <tbody className="divide-y divide-hairline text-xs">
                   {teamPerformance.map((rep) => (
-                    <tr key={rep.uid} className="hover:bg-slate-50/70">
+                    <tr key={rep.uid} className="hover:bg-surface-muted">
                       <td className="py-3.5 pl-5 pr-3">
                         <div className="flex items-center gap-2.5">
                           <Avatar
@@ -602,46 +602,46 @@ export function SalesPerformanceDashboard({
                             size="xs"
                           />
                           <div className="min-w-0">
-                            <p className="font-semibold text-slate-900 truncate">
+                            <p className="font-semibold text-fg truncate">
                               {rep.fullName}
                             </p>
-                            <p className="text-[11px] text-slate-500 truncate">
+                            <p className="text-[11px] text-fg-subtle truncate">
                               {rep.region === 'Global' ? t('dash.allBranches') : rep.region}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-3 text-right font-mono text-slate-800 tabular-nums">
+                      <td className="py-3.5 px-3 text-right font-mono text-fg tabular-nums">
                         {rep.totalAssignedLeads}
                       </td>
-                      <td className="py-3.5 px-3 text-right font-mono text-slate-700 tabular-nums whitespace-nowrap">
+                      <td className="py-3.5 px-3 text-right font-mono text-fg-muted tabular-nums whitespace-nowrap">
                         {rep.wonLeads} / {rep.lostLeads}
                       </td>
-                      <td className="py-3.5 px-3 text-right font-mono text-slate-700 tabular-nums">
+                      <td className="py-3.5 px-3 text-right font-mono text-fg-muted tabular-nums">
                         {rep.completedActivities}
                       </td>
-                      <td className="py-3.5 px-3 text-right font-mono text-slate-700 tabular-nums">
+                      <td className="py-3.5 px-3 text-right font-mono text-fg-muted tabular-nums">
                         {rep.followUpCompletionRate !== null
                           ? `${rep.followUpCompletionRate}%`
                           : '—'}
                       </td>
                       <td
                         className={`py-3.5 px-3 text-right font-mono font-semibold tabular-nums ${
-                          rep.overdueFollowUps > 0 ? 'text-rose-700' : 'text-slate-600'
+                          rep.overdueFollowUps > 0 ? 'text-rose-700' : 'text-fg-muted'
                         }`}
                       >
                         {rep.overdueFollowUps}
                       </td>
-                      <td className="py-3.5 px-3 text-right font-mono text-slate-700 tabular-nums">
+                      <td className="py-3.5 px-3 text-right font-mono text-fg-muted tabular-nums">
                         {formatResponseHours(rep.avgHoursToFirstContact)}
                       </td>
-                      <td className="py-3.5 px-3 text-right font-mono font-semibold text-slate-900 tabular-nums">
+                      <td className="py-3.5 px-3 text-right font-mono font-semibold text-fg tabular-nums">
                         {rep.conversionRate !== null ? `${rep.conversionRate}%` : '—'}
                       </td>
                       <td className="py-3.5 px-3 whitespace-nowrap" title={rep.trendDetail}>
                         {renderTrendLabel(rep.trendDirection, t)}
                       </td>
-                      <td className="py-3.5 pl-3 pr-5 text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                      <td className="py-3.5 pl-3 pr-5 text-right font-mono font-semibold text-fg tabular-nums whitespace-nowrap">
                         {formatCurrency(rep.estimatedWonBudget, currency, true)}
                       </td>
                     </tr>
@@ -651,7 +651,7 @@ export function SalesPerformanceDashboard({
             </div>
 
             {/* Mobile Cards */}
-            <div className="md:hidden divide-y divide-slate-100">
+            <div className="md:hidden divide-y divide-hairline">
               {teamPerformance.map((rep) => (
                 <div key={rep.uid} className="p-4 space-y-2.5 text-xs">
                   <div className="flex items-center justify-between gap-3">
@@ -663,42 +663,42 @@ export function SalesPerformanceDashboard({
                         size="sm"
                       />
                       <div className="min-w-0">
-                        <p className="font-semibold text-slate-900 truncate">
+                        <p className="font-semibold text-fg truncate">
                           {rep.fullName}
                         </p>
-                        <p className="text-[11px] text-slate-500">{rep.region === 'Global' ? t('dash.allBranches') : rep.region}</p>
+                        <p className="text-[11px] text-fg-subtle">{rep.region === 'Global' ? t('dash.allBranches') : rep.region}</p>
                       </div>
                     </div>
                     {renderTrendLabel(rep.trendDirection, t)}
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 rounded-lg border border-slate-200 bg-slate-50/60 p-2.5 font-mono tabular-nums">
+                  <div className="grid grid-cols-3 gap-2 rounded-lg border border-hairline bg-surface-muted p-2.5 font-mono tabular-nums">
                     <div>
-                      <span className="block font-sans text-[10px] text-slate-500">
+                      <span className="block font-sans text-[10px] text-fg-subtle">
                         Leads / Won
                       </span>
-                      <span className="font-semibold text-slate-900">
+                      <span className="font-semibold text-fg">
                         {rep.totalAssignedLeads} / {rep.wonLeads}
                       </span>
                     </div>
                     <div>
-                      <span className="block font-sans text-[10px] text-slate-500">
+                      <span className="block font-sans text-[10px] text-fg-subtle">
                         Overdue
                       </span>
                       <span
                         className={`font-semibold ${
-                          rep.overdueFollowUps > 0 ? 'text-rose-700' : 'text-slate-900'
+                          rep.overdueFollowUps > 0 ? 'text-rose-700' : 'text-fg'
                         }`}
                       >
                         {rep.overdueFollowUps}
                       </span>
                     </div>
                     <div>
-                      <span className="block font-sans text-[10px] text-slate-500">
+                      <span className="block font-sans text-[10px] text-fg-subtle">
                         First Touch
                       </span>
-                      <span className="font-semibold text-slate-900 inline-flex items-center gap-1">
-                        <Clock className="h-3 w-3 text-slate-400" />
+                      <span className="font-semibold text-fg inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3 text-fg-subtle" />
                         {formatResponseHours(rep.avgHoursToFirstContact)}
                       </span>
                     </div>

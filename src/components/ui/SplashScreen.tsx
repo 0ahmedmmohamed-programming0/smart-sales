@@ -72,6 +72,7 @@ export function SplashScreen() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-400/50 to-transparent"
           />
+
           <div className="relative flex flex-col items-center gap-5 px-6 text-center">
             <motion.div
               initial={{ opacity: 0, scale: 0.94 }}
@@ -96,6 +97,7 @@ export function SplashScreen() {
                 />
               </svg>
             </motion.div>
+
             <div className="relative overflow-hidden">
               <motion.h1
                 initial={{ opacity: 0, y: 10 }}
@@ -118,6 +120,7 @@ export function SplashScreen() {
                 }}
               />
             </div>
+
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -127,6 +130,7 @@ export function SplashScreen() {
               {t('app.tagline')}
             </motion.p>
           </div>
+
           <button
             type="button"
             onClick={dismiss}

@@ -28,7 +28,7 @@ export function Avatar({
     return (
       <div
         aria-label={name}
-        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-slate-200 font-semibold text-slate-700 select-none ${SIZE_CLASSES[size]} ${className}`}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full bg-slate-200 font-semibold text-fg-muted select-none ${SIZE_CLASSES[size]} ${className}`}
       >
         {initials}
       </div>

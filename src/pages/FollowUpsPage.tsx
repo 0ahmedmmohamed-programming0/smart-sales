@@ -177,7 +177,7 @@ export function FollowUpsPage({
         {leads.length === 0 ? (
           <EmptyState
             title="Create a lead before scheduling follow-ups"
-            description="Every follow-up task links to a company lead record in Firestore."
+            description="كل متابعة مرتبطة بعميل مسجّل في Firestore."
             actionLabel="Add First Lead"
             onAction={onAddLead}
             icon={<CalendarClock className="h-5 w-5" />}
@@ -185,7 +185,7 @@ export function FollowUpsPage({
         ) : filtered.length === 0 ? (
           <EmptyState
             title="No follow-ups scheduled"
-            description="Schedule a call, demo, or proposal check-in to keep deals moving forward."
+            description="حدّد مكالمة أو عرض أو متابعة عرض سعر عشان الصفقات تتحرك."
             actionLabel="Schedule Follow-up"
             onAction={() => {
               if (!selectedLeadId && leads[0]) setSelectedLeadId(leads[0].id);
@@ -303,7 +303,7 @@ export function FollowUpsPage({
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title="Schedule Follow-up"
-        subtitle="Create a scheduled task linked to a company lead in Cloud Firestore."
+        subtitle="مهمة مجدولة مرتبطة بعميل في Firestore."
         maxWidthClass="max-w-lg"
       >
         <form onSubmit={handleCreate} className="space-y-4">
@@ -334,7 +334,7 @@ export function FollowUpsPage({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Walk through annual enterprise pricing proposal"
+              placeholder="مثال: مناقشة عرض سعر سنوي للشركة"
               required
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
             />

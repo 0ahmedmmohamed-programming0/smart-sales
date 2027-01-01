@@ -64,6 +64,31 @@ function toDatetimeLocalValue(iso: string): string {
 }
 
 import { useI18n } from '../i18n';
+const MEETING_TYPE_AR: Record<string, string> = {
+  discovery_call: 'مكالمة استكشافية',
+  demo: 'عرض',
+  follow_up: 'متابعة',
+  negotiation: 'تفاوض',
+  onboarding: 'تأهيل',
+  check_in: 'اطمئنان',
+  review: 'مراجعة',
+};
+
+const MEETING_STATUS_AR: Record<string, string> = {
+  scheduled: 'مجدول',
+  completed: 'مكتمل',
+  cancelled: 'ملغي',
+  no_show: 'مفيش حضور',
+  in_progress: 'جاري',
+};
+
+const EMAIL_STATUS_AR: Record<string, string> = {
+  sent: 'تم الإرسال',
+  failed: 'فشل',
+  pending: 'في الانتظار',
+  not_requested: 'مطلوبة',
+};
+
 export function MeetingsPage({
   currentUserUid,
   currentUserRole,
@@ -203,7 +228,7 @@ export function MeetingsPage({
       <div className="rounded-xl border border-slate-200 bg-white p-8">
         <EmptyState
           title={t('me.mgrOnly')}
-          description="Meeting Coordinator and calendar automation are restricted strictly to Company Admins and Sales Managers."
+          description="منسّق الاجتماعات وأتمتة التقويم متاحة لمديري الشركة ومديري المبيعات بس."
         />
       </div>
     );
@@ -785,7 +810,7 @@ export function MeetingsPage({
                     title={
                       tab === 'upcoming'
                         ? t('meet.emptyTitle')
-                        : 'No completed or cancelled meetings yet'
+                        : 'مفيش اجتماعات مكتملة أو ملغية لسه'
                     }
                     description={t('meet.emptyHint')}
                   />
@@ -793,76 +818,83 @@ export function MeetingsPage({
               );
             }
             return (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-hairline">
                 {list.map((mtg) => (
                   <div
                     key={mtg.id}
-                    className="flex flex-wrap items-start justify-between gap-4 px-5 py-4 hover:bg-slate-50/70"
+                    className="flex flex-wrap items-start justify-between gap-4 px-5 py-4 transition-colors hover:bg-ink-50/[0.03]"
                   >
-                    <div className="space-y-1 min-w-0 max-w-2xl">
+                    <div className="space-y-2 min-w-0 max-w-2xl">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-semibold text-slate-900">
-                          {mtg.title}
-                        </h3>
-                        <span className="text-xs font-medium text-blue-700">
-                          · {mtg.meetingType.replace('_', ' ')}
+                        <h3 className="text-sm font-semibold text-fg">{mtg.title}</h3>
+                        <span className="inline-flex items-center rounded-full border border-[#c9a961]/30 bg-[#c9a961]/10 px-2 py-0.5 text-[11px] font-medium text-[#e2c98d]">
+                          {(MEETING_TYPE_AR as Record<string, string>)[mtg.meetingType] ??
+                            mtg.meetingType.replace('_', ' ')}
                         </span>
                         <span
-                          className={`text-xs font-semibold ${
+                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${
                             mtg.status === 'cancelled' || mtg.status === 'no_show'
-                              ? 'text-rose-700'
+                              ? 'border-rose-200 bg-rose-50/70 text-rose-700'
                               : mtg.status === 'completed'
-                                ? 'text-emerald-700'
-                                : 'text-slate-600'
+                                ? 'border-ink-50/18 bg-ink-50/[0.06] text-ink-200'
+                                : 'border-[#c9a961]/35 bg-[#c9a961]/12 text-[#f0d68c]'
                           }`}
                         >
-                          · {mtg.status}
+                          {(MEETING_STATUS_AR as Record<string, string>)[mtg.status] ?? mtg.status}
                         </span>
                       </div>
 
-                      <p className="font-mono text-xs text-slate-600 tabular-nums">
-                        <CalendarClock className="mr-1 inline h-3.5 w-3.5 text-slate-400" />
-                        {new Date(mtg.startAtIso).toLocaleString('en-US', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                          timeZone: mtg.timezone || timezone,
-                        })}{' '}
-                        ({mtg.durationMinutes}m · {mtg.timezone || timezone})
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#c9a961]/25 bg-[#c9a961]/[0.08] px-2.5 py-1 font-mono text-[11px] tabular-nums text-[#f0d68c]">
+                          <CalendarClock className="h-3.5 w-3.5" />
+                          {new Date(mtg.startAtIso).toLocaleString('ar-EG', {
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                            timeZone: mtg.timezone || timezone,
+                          })}
+                        </span>
+                        <span className="inline-flex items-center rounded-lg border border-hairline bg-ink-50/[0.05] px-2.5 py-1 font-mono text-[11px] tabular-nums text-ink-200">
+                          {mtg.durationMinutes} دقيقة
+                        </span>
+                        <span className="inline-flex items-center rounded-lg border border-hairline bg-ink-50/[0.05] px-2.5 py-1 font-mono text-[11px] text-ink-300">
+                          {mtg.timezone || timezone}
+                        </span>
+                      </div>
 
-                      <p className="text-xs text-slate-500">
-                        <Users className="mr-1 inline h-3.5 w-3.5 text-slate-400" />
-                        Owner: <span className="font-medium text-slate-700">{mtg.assignedEmployeeName}</span>
-                        {mtg.leadName ? ` · Lead: ${mtg.leadName}` : ''}
+                      <p className="text-xs text-fg-muted">
+                        <Users className="mr-1 inline h-3.5 w-3.5 text-fg-subtle" />
+                        المسؤول: <span className="font-medium text-fg">{mtg.assignedEmployeeName}</span>
+                        {mtg.leadName ? ` · العميل: ${mtg.leadName}` : ''}
                         {mtg.locationOrLink ? ` · ${mtg.locationOrLink}` : ''}
                       </p>
 
                       {mtg.emailDeliveryStatus !== 'not_requested' && (
-                        <p className="text-[11px] text-slate-500">
-                          Calendar Invite:{' '}
+                        <p className="text-[11px] text-fg-subtle">
+                          دعوة التقويم:{' '}
                           <span
                             className={`font-semibold ${
                               mtg.emailDeliveryStatus === 'sent'
-                                ? 'text-emerald-700'
+                                ? 'text-[#e2c98d]'
                                 : mtg.emailDeliveryStatus === 'failed'
                                   ? 'text-rose-700'
-                                  : 'text-amber-700'
+                                  : 'text-ink-200'
                             }`}
                           >
-                            {mtg.emailDeliveryStatus}
+                            {(EMAIL_STATUS_AR as Record<string, string>)[mtg.emailDeliveryStatus] ??
+                              mtg.emailDeliveryStatus}
                           </span>
                           {mtg.lastEmailError ? ` — ${mtg.lastEmailError}` : ''}
                         </p>
                       )}
 
                       {mtg.outcome && (
-                        <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
-                          <p className="font-semibold text-slate-900">
-                            Outcome ({mtg.outcome.attendance}): {mtg.outcome.summary}
+                        <div className="mt-2 rounded-xl border border-[#c9a961]/20 bg-ink-50/[0.04] p-3 text-xs text-fg-muted">
+                          <p className="font-semibold text-fg">
+                            النتيجة ({mtg.outcome.attendance}): {mtg.outcome.summary}
                           </p>
                           {mtg.outcome.nextSteps.length > 0 && (
-                            <p className="mt-1 text-slate-600">
-                              Next Steps: {mtg.outcome.nextSteps.join(' · ')}
+                            <p className="mt-1 text-fg-muted">
+                              الخطوات الجاية: {mtg.outcome.nextSteps.join(' · ')}
                             </p>
                           )}
                         </div>
@@ -878,15 +910,15 @@ export function MeetingsPage({
                             setAttendance('attended');
                             setOutcomeSummary('');
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#c9a961]/30 bg-[#c9a961]/10 px-3 py-1.5 text-xs font-medium text-[#f0d68c] hover:bg-[#c9a961]/16 transition-colors"
                         >
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+                          <CheckCircle2 className="h-3.5 w-3.5" />
                           {t('me.recordOutcome')}
                         </button>
                         <button
                           type="button"
                           onClick={() => setCancelTarget(mtg)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50/40 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50/70 transition-colors"
                         >
                           <XCircle className="h-3.5 w-3.5" />
                           {t('me.cancel')}
@@ -902,7 +934,7 @@ export function MeetingsPage({
           <div className="p-8">
             <EmptyState
               title={t('me.noQueued')}
-              description="Email invite, update, and cancellation delivery records appear here with idempotent retry tracking."
+              description="سجل إرسال الدعوات والتحديثات والإلغاءات بيظهر هنا مع تتبع إعادة المحاولة."
             />
           </div>
         ) : (

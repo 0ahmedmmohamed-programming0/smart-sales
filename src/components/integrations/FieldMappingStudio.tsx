@@ -234,7 +234,7 @@ export function FieldMappingStudio({
             type="text"
             value={newSourceName}
             onChange={(e) => setNewSourceName(e.target.value)}
-            placeholder="Add external column name (e.g. Deal Value)"
+            placeholder="اكتب اسم العمود الخارجي (مثال: قيمة الصفقة)"
             className="h-9 flex-1 min-w-[200px] rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
           />
           <button

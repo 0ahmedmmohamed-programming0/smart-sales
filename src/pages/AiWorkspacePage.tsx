@@ -181,7 +181,7 @@ export function AiWorkspacePage({
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-8">
         <EmptyState
-          title="Explicit Agent Permission Required"
+          title="مطلوب إذن صريح للوكيل"
           description="Enterprise AI Workspace agents are managed by your Company Admin. Request explicit agent access or contact your administrator."
         />
       </div>

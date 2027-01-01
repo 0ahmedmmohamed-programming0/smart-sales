@@ -372,7 +372,7 @@ export function AuthPortalView({
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    placeholder="e.g. Claire Mercer"
+                    placeholder="مثال: محمد أحمد"
                     className="w-full rounded-full border border-ink-50/12 bg-ink-50/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-ink-50/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-ink-50/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
                   />
                 </div>
@@ -401,7 +401,7 @@ export function AuthPortalView({
                     minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Create a strong password"
+                    placeholder="اختار كلمة سر قوية"
                     className="w-full rounded-full border border-ink-50/12 bg-ink-50/[0.04] px-4 py-3 text-sm text-[#f7f4ef] placeholder:text-ink-50/25 transition-all duration-200 focus:border-brand-400/70 focus:bg-ink-50/[0.07] focus:outline-none focus:ring-4 focus:ring-brand-400/15"
                   />
                 </div>
@@ -740,7 +740,7 @@ export function CompanyOnboardingView({
                 maxLength={120}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Claire Mercer"
+                placeholder="مثال: محمد أحمد"
                 className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none"
               />
             </div>
@@ -755,7 +755,7 @@ export function CompanyOnboardingView({
                 maxLength={120}
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="e.g. Acme Revenue Corp"
+                placeholder="مثال: شركة النيل للتجارة"
                 className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none"
               />
             </div>
@@ -769,7 +769,7 @@ export function CompanyOnboardingView({
                 maxLength={120}
                 value={companyDomain}
                 onChange={(e) => setCompanyDomain(e.target.value)}
-                placeholder="e.g. acmerevenue.com"
+                placeholder="مثال: nile-trade.com"
                 className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none"
               />
             </div>
@@ -796,7 +796,7 @@ export function CompanyOnboardingView({
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g. Marcus Vance"
+                placeholder="مثال: أحمد محمود"
                 className="w-full rounded-lg border border-hairline px-3 py-2 text-sm text-fg focus:border-blue-500 focus:outline-none"
               />
             </div>
@@ -810,7 +810,7 @@ export function CompanyOnboardingView({
                 required
                 value={joinCompanyId}
                 onChange={(e) => setJoinCompanyId(e.target.value)}
-                placeholder="e.g. comp_acme_x9k2a1"
+                placeholder="مثال: comp_nile_x9k2a1"
                 className="w-full rounded-lg border border-hairline px-3 py-2 font-mono text-sm text-fg focus:border-blue-500 focus:outline-none"
               />
             </div>

@@ -225,8 +225,8 @@ export function TeamPage({
           {filteredMembers.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white">
               <EmptyState
-                title="No team members match your search"
-                description="Invite sales managers or representatives to collaborate inside your company workspace."
+                title="مفيش أعضاء فريق مطابقين لبحثك"
+                description="اعزم مديري مبيعات أو مندوبين يشتغلوا معاك في مساحة عمل الشركة."
                 actionLabel={allowTeamManage ? 'Invite Member' : undefined}
                 onAction={allowTeamManage ? () => setInviteModalOpen(true) : undefined}
               />

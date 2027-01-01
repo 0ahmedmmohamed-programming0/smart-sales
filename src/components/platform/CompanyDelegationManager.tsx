@@ -214,7 +214,7 @@ export function CompanyDelegationManager({
                 required
                 value={platformOwnerUid}
                 onChange={(e) => setPlatformOwnerUid(e.target.value)}
-                placeholder="e.g. Verified superAdmins UID"
+                placeholder="مثال: UID موثّق للـsuperAdmins"
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-mono text-slate-900 focus:border-blue-500 focus:outline-none"
               />
             </div>
@@ -301,7 +301,7 @@ export function CompanyDelegationManager({
               minLength={5}
               value={justification}
               onChange={(e) => setJustification(e.target.value)}
-              placeholder="e.g. Support ticket #1042 — troubleshoot lead pipeline sync"
+              placeholder="مثال: تذكرة دعم #1042 — مشكلة في مزامنة الصفقات"
               className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
             />
           </div>

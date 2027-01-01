@@ -167,7 +167,7 @@ export function LeadFormModal({
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Hannah Lindqvist"
+              placeholder="مثال: محمد أحمد"
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
               required
             />
@@ -181,7 +181,7 @@ export function LeadFormModal({
               type="text"
               value={accountName}
               onChange={(e) => setAccountName(e.target.value)}
-              placeholder="e.g. Nordic Freight Systems"
+              placeholder="مثال: شركة النيل للشحن"
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
@@ -227,7 +227,7 @@ export function LeadFormModal({
               type="text"
               value={interestedProduct}
               onChange={(e) => setInterestedProduct(e.target.value)}
-              placeholder="e.g. Enterprise CRM"
+              placeholder="مثال: نظام CRM للمؤسسات"
               className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
             />
           </div>
@@ -328,7 +328,7 @@ export function LeadFormModal({
             type="text"
             value={roleTitle}
             onChange={(e) => setRoleTitle(e.target.value)}
-            placeholder="e.g. VP of Operations"
+            placeholder="مثال: مدير العمليات"
             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
           />
         </div>
@@ -342,7 +342,7 @@ export function LeadFormModal({
             rows={3}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Key requirements, next steps, or stakeholder context..."
+            placeholder="المتطلبات الأساسية، الخطوات الجاية، أو أصحاب القرار..."
             className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
           />
         </div>

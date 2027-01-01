@@ -479,7 +479,7 @@ export function IntegrationsPage({
           {filteredDefinitions.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white">
               <EmptyState
-                title="No matching integrations"
+                title="مفيش تكاملات مطابقة"
                 description={t('ig.clearFilters')}
                 actionLabel="Reset Filters"
                 onAction={() => {
@@ -693,7 +693,7 @@ export function IntegrationsPage({
 
             {syncHistory.length === 0 ? (
               <EmptyState
-                title="No synchronization history yet"
+                title="مفيش سجل مزامنة لسه"
                 description="{t('ig.connectSheets')} and run a Dry-Run Preview or Import to record real synchronization summaries here."
               />
             ) : (
@@ -1188,8 +1188,8 @@ export function IntegrationsPage({
         onClose={() => {
           if (!runningLiveSync) setConfirmImportOpen(false);
         }}
-        title="Review Synchronization Preview & Confirm Import"
-        subtitle="Explicit approval is required before writing imported or updated leads into Cloud Firestore."
+        title="راجع معاينة المزامنة وأكّد الاستيراد"
+        subtitle="مطلوب موافقة صريحة قبل كتابة العملاء المستوردين أو المحدّثين في Firestore."
         maxWidthClass="max-w-3xl"
       >
         {previewResult && (

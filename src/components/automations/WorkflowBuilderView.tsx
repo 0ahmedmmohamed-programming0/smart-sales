@@ -372,7 +372,7 @@ export function WorkflowBuilderView({
                   disabled={!allowManage}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. High-Priority Inbound Routing"
+                  placeholder="مثال: توجيه العملاء الواردين أولوية عالية"
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 disabled:bg-slate-50 focus:border-blue-500 focus:outline-none"
                 />
               </div>
@@ -389,7 +389,7 @@ export function WorkflowBuilderView({
                   disabled={!allowManage}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Describe business purpose and team expectations"
+                  placeholder="اكتب الغرض التجاري وتوقعات الفريق"
                   className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 disabled:bg-slate-50 focus:border-blue-500 focus:outline-none"
                 />
               </div>

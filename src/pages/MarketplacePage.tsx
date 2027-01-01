@@ -1300,7 +1300,7 @@ export function MarketplacePage({
                           }))
                         }
                         aria-label={`Platform review note for ${extName(manifest)}`}
-                        placeholder="Platform governance review note..."
+                        placeholder="ملاحظة مراجعة حوكمة المنصة..."
                         className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
                       />
                       <button

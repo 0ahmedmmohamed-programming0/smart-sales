@@ -934,15 +934,25 @@ export async function generateDailySalesBriefing(params: {
     nextActions.push('Review pipeline conversion pacing in Reports or launch a Copilot strategy check.');
   }
 
+  // The headline must say the same thing the warnings below it say, and both
+  // must match the customer-analysis numbers on the dashboard.
+  const atRiskCount = intelSummary.atRiskLeadsCount;
   const headline =
-    warnings.length > 0
-      ? `${overdueFollowUpsList.length} overdue follow-ups and ${upcomingMeetings.length} upcoming meetings need attention today.`
-      : `${newLeadsToday} new leads today · ${upcomingMeetings.length} upcoming meetings · ${pendingFollowUpsList.length} open follow-ups.`;
+    atRiskCount > 0
+      ? `${atRiskCount} lead(s) at risk and ${overdueFollowUpsList.length} overdue follow-ups need attention today.`
+      : warnings.length > 0
+        ? `${overdueFollowUpsList.length} overdue follow-ups and ${upcomingMeetings.length} upcoming meetings need attention today.`
+        : `${newLeadsToday} new leads today · ${upcomingMeetings.length} upcoming meetings · ${pendingFollowUpsList.length} open follow-ups.`;
 
   const headlineItem: { key: string; params: Record<string, string | number> } =
-    warnings.length > 0
-      ? { key: 'brief.headline.attention', params: { overdue: overdueFollowUpsList.length, meetings: upcomingMeetings.length } }
-      : { key: 'brief.headline.summary', params: { leads: newLeadsToday, meetings: upcomingMeetings.length, followUps: pendingFollowUpsList.length } };
+    atRiskCount > 0
+      ? {
+          key: 'brief.headline.risk',
+          params: { atRisk: atRiskCount, overdue: overdueFollowUpsList.length },
+        }
+      : warnings.length > 0
+        ? { key: 'brief.headline.attention', params: { overdue: overdueFollowUpsList.length, meetings: upcomingMeetings.length } }
+        : { key: 'brief.headline.summary', params: { leads: newLeadsToday, meetings: upcomingMeetings.length, followUps: pendingFollowUpsList.length } };
 
   const warningItems: { key: string; params?: Record<string, string | number> }[] = [];
   if (intelSummary.atRiskLeadsCount > 0) {
@@ -965,7 +975,7 @@ export async function generateDailySalesBriefing(params: {
   if (nextActionItems.length === 0) nextActionItems.push({ key: 'brief.next.pacing' });
 
   const scopeKey =
-    params.actorRole === 'sales_rep' ? `rep:${params.actorUid}` : 'company';
+    (params.actorRole === 'sales_rep' ? `rep:${params.actorUid}` : 'company') + '::v2';
   const nowIso = new Date(now).toISOString();
   let aiNarrative: string | undefined;
   // Reuse today's saved briefing narrative when it exists: the deterministic

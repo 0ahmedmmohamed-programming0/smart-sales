@@ -53,9 +53,14 @@ export function DailyBriefingPanel({
     ? (briefing.warningItems && briefing.warningItems.length > 0
         ? briefing.warningItems
         : briefing.warnings.map((text) => ({ key: '', params: {}, text } as never))
-      ).map((item: { key: string; params?: Record<string, string | number> }) =>
-        item.key ? t(item.key as never, item.params as never) : String((item as { text?: string }).text ?? '')
-      )
+      ).map((item: { key: string; params?: Record<string, string | number> }) => {
+        if (!item.key) return String((item as { text?: string }).text ?? '');
+        const params =
+          item.key === 'brief.warn.bottleneck' && item.params && item.params.stage
+            ? { ...item.params, stage: t(('stage.' + String(item.params.stage)) as never) }
+            : item.params;
+        return t(item.key as never, params as never);
+      })
     : [];
   const hasAttention = attentionChips.length > 0;
 

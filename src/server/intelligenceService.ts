@@ -898,7 +898,7 @@ export async function generateDailySalesBriefing(params: {
       const synth = await generateGeminiStructuredJson<{ brief: string }>({
         apiKeyOverride: params.geminiApiKeyOverride,
         systemInstruction:
-          'Write a crisp 2-sentence executive sales manager daily briefing strictly grounded in the JSON numbers provided. Never invent metrics.',
+          'Write a crisp 2-sentence executive sales manager daily briefing strictly grounded in the JSON numbers provided. Never invent metrics. Write it in Egyptian Arabic (the product UI language is Arabic); keep numbers and dates as digits.',
         userPrompt: JSON.stringify({
           dateKey,
           timezone: config.timezone,

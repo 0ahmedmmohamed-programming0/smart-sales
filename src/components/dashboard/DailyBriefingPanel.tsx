@@ -69,7 +69,15 @@ export function DailyBriefingPanel({
           </div>
           <p className="mt-1 text-xs text-fg-muted">
             {briefing
-              ? briefing.aiNarrative || (briefing.headlineItem ? t(briefing.headlineItem.key as never, briefing.headlineItem.params) : briefing.headline)
+              ? (briefing.aiNarrative &&
+                (locale === 'ar'
+                  ? /[\u0600-\u06FF]/.test(briefing.aiNarrative)
+                  : /[A-Za-z]/.test(briefing.aiNarrative))
+                  ? briefing.aiNarrative
+                  : null) ||
+                (briefing.headlineItem
+                  ? t(briefing.headlineItem.key as never, briefing.headlineItem.params)
+                  : briefing.headline)
               : loading
                 ? t('brief.loading')
                 : t('brief.sub')}

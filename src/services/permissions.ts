@@ -1,10 +1,10 @@
 import type { FollowUp, Lead, TeamMember, UserRole } from '../types/crm.ts';
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  super_admin: 'Super Admin',
-  company_admin: 'Company Admin',
-  sales_manager: 'Sales Manager',
-  sales_rep: 'Sales Representative',
+  super_admin: 'مدير المنصة',
+  company_admin: 'مدير الشركة',
+  sales_manager: 'مدير مبيعات',
+  sales_rep: 'مندوب مبيعات',
 };
 
 export function canViewAllCompanyLeads(role: UserRole): boolean {

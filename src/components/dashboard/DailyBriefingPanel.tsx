@@ -7,6 +7,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { aiTextSafe } from '../../lib/aiTextGuard';
 import { useI18n } from '../../i18n/index.tsx';
 import type { NavRoute } from '../../types/crm';
 import type { DailySalesBriefing } from '../../types/enterprise';
@@ -89,8 +90,8 @@ export function DailyBriefingPanel({
             {briefing
               ? (briefing.aiNarrative &&
                 (locale === 'ar'
-                  ? /[\u0600-\u06FF]/.test(briefing.aiNarrative)
-                  : /[A-Za-z]/.test(briefing.aiNarrative))
+                  ? /[\u0600-\u06FF]/.test(briefing.aiNarrative) && aiTextSafe(briefing.aiNarrative, locale)
+                  : /[A-Za-z]/.test(briefing.aiNarrative) && aiTextSafe(briefing.aiNarrative, locale))
                   ? briefing.aiNarrative
                   : null) ||
                 (briefing.headlineItem

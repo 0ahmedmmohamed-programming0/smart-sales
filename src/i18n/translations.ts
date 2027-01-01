@@ -1272,7 +1272,7 @@ export const AR: Record<TranslationKey, string> = {
   'brief.overdueTasks': 'مهام متأخرة',
   'brief.meetings48': 'اجتماعات (٤٨ ساعة)',
   'brief.uncontacted': 'أولويات مستنية رد',
-  'brief.headline.risk': '{atRisk} عميل في خطر و{overdue} متابعة متأخرة محتاجين انتباه النهاردة.',
+  'brief.headline.risk': '{atRisk} عميل في خطر محتاجين تدخل إداري فوري النهاردة.',
   'brief.headline.attention': '{overdue} متابعة متأخرة و{meetings} اجتماع محتاجين انتباه النهاردة.',
   'brief.headline.summary': '{leads} عميل جديد النهاردة · {meetings} اجتماع جاي · {followUps} متابعة مفتوحة.',
   'brief.warn.atRisk': '{count} عميل في خطر محتاج متابعة فورية.',

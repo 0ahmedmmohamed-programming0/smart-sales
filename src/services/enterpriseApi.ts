@@ -351,9 +351,29 @@ export async function fetchIntelligenceReport(params: {
   return res.report;
 }
 
-export async function fetchDailyBriefing(): Promise<DailySalesBriefing> {
+export interface DailyBriefingPayload {
+  companyId: string;
+  actorRole?: string;
+  timezone?: string;
+  datasets: {
+    leads: unknown[];
+    activities: unknown[];
+    followUps: unknown[];
+    teamMembers: unknown[];
+    meetings: unknown[];
+  };
+}
+
+export async function fetchDailyBriefing(
+  payload?: DailyBriefingPayload
+): Promise<DailySalesBriefing> {
+  // When the caller already holds the datasets, send them: the server builds the
+  // same briefing without touching Firestore through the Admin SDK.
   const res = await apiRequest<{ briefing: DailySalesBriefing }>(
-    '/api/enterprise/briefings/daily'
+    '/api/enterprise/briefings/daily',
+    payload
+      ? { method: 'POST', body: JSON.stringify(payload) }
+      : undefined
   );
   return res.briefing;
 }

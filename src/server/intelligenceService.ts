@@ -746,19 +746,38 @@ export async function generateEnterpriseIntelligenceReport(params: {
 }
 
 export async function generateDailySalesBriefing(params: {
-  db: AdminFirestoreLike;
+  /** Optional: omit when the caller supplies `datasetsOverride`. */
+  db?: AdminFirestoreLike | null;
   companyId: string;
   actorUid: string;
   actorRole: UserRole;
   nowMs?: () => number;
   geminiApiKeyOverride?: string | null;
+  /**
+   * Datasets supplied by the caller (the browser already holds them) so the
+   * briefing can be produced without any Admin SDK / Firestore read.
+   */
+  datasetsOverride?: Awaited<ReturnType<typeof loadCompanyDatasets>>;
+  timezoneOverride?: string;
 }): Promise<DailySalesBriefing> {
   const safeId = assertValidFirestoreId(params.companyId, 'companyId');
   const now = (params.nowMs ?? Date.now)();
-  const [config, rawData] = await Promise.all([
-    getEnterpriseWorkspaceConfig(params.db, safeId),
-    loadCompanyDatasets(params.db, safeId),
-  ]);
+  let config: { timezone: string };
+  let rawData: Awaited<ReturnType<typeof loadCompanyDatasets>>;
+  if (params.datasetsOverride) {
+    rawData = params.datasetsOverride;
+    config = { timezone: params.timezoneOverride || 'Africa/Cairo' };
+  } else {
+    if (!params.db) {
+      throw new Error(
+        'ADMIN_SDK_UNAVAILABLE: no database handle and no client-supplied datasets for the daily briefing.'
+      );
+    }
+    [config, rawData] = await Promise.all([
+      getEnterpriseWorkspaceConfig(params.db, safeId),
+      loadCompanyDatasets(params.db, safeId),
+    ]);
+  }
   const data = scopeDatasetsForActor(rawData, params.actorUid, params.actorRole);
 
   const dateKey = getDateKeyInTimezone(new Date(now), config.timezone);

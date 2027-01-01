@@ -1901,6 +1901,82 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
     }
   });
 
+  /**
+   * Client-supplied briefing: the browser already holds the company datasets it
+   * renders on the dashboard, so it sends them here instead of making the server
+   * read Firestore with the Admin SDK. This keeps the AI narrative on the server
+   * (same prompt, same model) while removing the Admin SDK from the path
+   * entirely - the published runtime has no Firestore admin access.
+   */
+  router.post('/briefings/daily', async (req: Request, res: Response) => {
+    let identity: VerifiedCallerIdentity;
+    try {
+      identity = await deps.verifyCaller(req);
+    } catch {
+      res.status(401).json({
+        ok: false,
+        code: 'UNAUTHORIZED',
+        error: 'Valid verified Firebase authentication is required.',
+      });
+      return;
+    }
+
+    const decision = await deps.rateLimiter.checkAndConsume({
+      scope: 'platform_api',
+      action: 'enterprise_daily_briefing',
+      uid: identity.uid,
+      maxRequests: maxAiPerMin,
+    });
+    res.setHeader('X-RateLimit-Limit', String(decision.limit));
+    res.setHeader('X-RateLimit-Remaining', String(decision.remaining));
+    if (decision.unavailable && !decision.allowed) {
+      res.status(503).json({
+        ok: false,
+        code: 'RATE_LIMITER_UNAVAILABLE',
+        error: decision.error || 'Rate limiter unavailable.',
+      });
+      return;
+    }
+    if (!decision.allowed) {
+      res.status(429).json({ ok: false, code: 'RATE_LIMITED', error: 'Too many requests; retry shortly.' });
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const datasets = (body.datasets ?? {}) as Record<string, unknown>;
+    const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value.slice(0, 400) : []);
+    const companyId = typeof body.companyId === 'string' ? body.companyId.trim() : '';
+    if (!companyId) {
+      res.status(400).json({ ok: false, code: 'INVALID_REQUEST', error: 'companyId is required.' });
+      return;
+    }
+    if (!Array.isArray(datasets.leads)) {
+      res.status(400).json({ ok: false, code: 'INVALID_REQUEST', error: 'datasets.leads must be an array.' });
+      return;
+    }
+
+    try {
+      const briefing = await generateDailySalesBriefing({
+        companyId,
+        actorUid: identity.uid,
+        actorRole: (typeof body.actorRole === 'string' ? body.actorRole : 'company_admin') as never,
+        nowMs: deps.nowMs,
+        geminiApiKeyOverride: options.geminiApiKeyOverride,
+        timezoneOverride: typeof body.timezone === 'string' ? body.timezone : undefined,
+        datasetsOverride: {
+          leads: asArray(datasets.leads),
+          activities: asArray(datasets.activities),
+          followUps: asArray(datasets.followUps),
+          teamMembers: asArray(datasets.teamMembers),
+          meetings: asArray(datasets.meetings),
+        } as never,
+      });
+      res.json({ ok: true, briefing });
+    } catch (err) {
+      handleRouteError(res, err);
+    }
+  });
+
   router.post('/nl-query', async (req: Request, res: Response) => {
     const auth = await authorizeEnterpriseAgent(req, res, {
       agentId: 'sales_intelligence',

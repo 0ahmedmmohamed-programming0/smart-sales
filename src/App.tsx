@@ -1,5 +1,5 @@
 import { MotionConfig } from 'motion/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AuthPortalView,
   CompanyOnboardingView,
@@ -110,6 +110,132 @@ function resolveSettingsInitialTab(route: NavRoute): SettingsTabId {
   return 'workspace';
 }
 
+/**
+ * Deterministic briefing built from the datasets the browser already holds.
+ *
+ * Used when the server briefing endpoint is unreachable (no Admin SDK on the
+ * runtime, model key missing, network). Same numbers, same shape, plain Arabic
+ * sentences - never a placeholder.
+ */
+function buildLocalBriefing(
+  snapshot: {
+    leads?: any[];
+    activities?: any[];
+    followUps?: any[];
+    teamMembers?: any[];
+    settings?: { timezone?: string } | null;
+  },
+  companyId: string
+): DailySalesBriefing {
+  const now = Date.now();
+  const timezone = snapshot.settings?.timezone || 'Africa/Cairo';
+  const dateKeyOf = (value: unknown): string => {
+    if (!value) return '';
+    const d = new Date(value as string | number);
+    if (Number.isNaN(d.getTime())) return '';
+    try {
+      return d.toLocaleDateString('en-CA', { timeZone: timezone });
+    } catch {
+      return d.toISOString().slice(0, 10);
+    }
+  };
+  const dateKey = dateKeyOf(now);
+  const leads = snapshot.leads ?? [];
+  const activities = snapshot.activities ?? [];
+  const followUps = snapshot.followUps ?? [];
+
+  const newLeadsToday = leads.filter((l) => dateKeyOf(l?.createdAt) === dateKey).length;
+  const activitiesToday = activities.filter((a) => dateKeyOf(a?.createdAt) === dateKey).length;
+  const pending = followUps.filter((f) => !f?.completed);
+  const overdue = pending.filter((f) => f?.dueAt && new Date(f.dueAt).getTime() < now);
+  const uncontacted = leads.filter(
+    (l) => l?.priority === 'High' && l?.status === 'New' && !l?.lastContactAt
+  );
+  const qualified = leads.filter(
+    (l) => l?.status === 'Qualified' || l?.status === 'Negotiation'
+  );
+
+  const warnings: string[] = [];
+  if (overdue.length > 0) warnings.push(`${overdue.length} متابعة متأخرة محتاجة إغلاق أو إعادة جدولة.`);
+  if (uncontacted.length > 0) warnings.push(`${uncontacted.length} عميل أولوية عالية من غير أي تواصل مسجل.`);
+
+  const opportunities: string[] = [];
+  if (qualified.length > 0) {
+    const top = [...qualified].sort((x, y) => (y?.budget ?? 0) - (x?.budget ?? 0))[0];
+    opportunities.push(
+      `${qualified.length} فرصة في مرحلة التأهيل/التفاوض${top?.fullName ? ` بيقودها ${top.fullName}` : ''}.`
+    );
+  }
+  if (opportunities.length === 0) opportunities.push('سجّل عملاء جداد عشان الفرص القريبة تبان.');
+
+  const nextActions: string[] = [];
+  if (uncontacted.length > 0) nextActions.push(`ابدأ تواصل استكشافي مع ${uncontacted[0]?.fullName ?? 'أهم عميل جديد'}.`);
+  if (overdue.length > 0) nextActions.push(`اقفل أهم مهمة متأخرة: «${overdue[0]?.title ?? 'متابعة'}».`);
+  if (nextActions.length === 0) nextActions.push('راجع وتيرة تحويل الصفقات في التقارير.');
+
+  return {
+    companyId,
+    dateKey,
+    timezone,
+    generatedAt: new Date(now).toISOString(),
+    headline: `${newLeadsToday} عميل جديد النهاردة · ${activitiesToday} نشاط · ${pending.length} متابعة مفتوحة.`,
+    metrics: {
+      newLeadsToday,
+      activitiesToday,
+      pendingFollowUps: pending.length,
+      overdueFollowUps: overdue.length,
+      upcomingMeetingsCount: 0,
+      uncontactedHighPriorityCount: uncontacted.length,
+    },
+    upcomingMeetings: [],
+    employeeHighlights: [],
+    opportunities,
+    warnings,
+    nextActions,
+    headlineItem: {
+      key: 'brief.headline.summary',
+      params: { leads: newLeadsToday, meetings: 0, followUps: pending.length },
+    },
+    warningItems: [
+      ...(overdue.length > 0
+        ? [{ key: 'brief.warn.overdue', params: { count: overdue.length } }]
+        : []),
+      ...(uncontacted.length > 0
+        ? [{ key: 'brief.warn.uncontacted', params: { count: uncontacted.length } }]
+        : []),
+    ],
+    nextActionItems: [
+      ...(uncontacted.length > 0
+        ? [{ key: 'brief.next.outreach', params: { name: uncontacted[0]?.fullName ?? '' } }]
+        : []),
+      ...(overdue.length > 0
+        ? [
+            {
+              key: 'brief.next.overdue',
+              params: { title: overdue[0]?.title ?? '', lead: overdue[0]?.leadName ?? '' },
+            },
+          ]
+        : []),
+      ...(uncontacted.length === 0 && overdue.length === 0
+        ? [{ key: 'brief.next.pacing' }]
+        : []),
+    ],
+    opportunityItems:
+      qualified.length > 0
+        ? [
+            {
+              key: 'brief.opp.negotiation',
+              params: {
+                count: qualified.length,
+                name: qualified[0]?.fullName ?? '',
+                account: qualified[0]?.accountName ? ` (${qualified[0].accountName})` : '',
+              },
+            },
+          ]
+        : [{ key: 'brief.opp.default' }],
+  } as DailySalesBriefing;
+}
+
 export default function App() {
   const { t } = useI18n();
   const session = useAuthSession();
@@ -148,6 +274,10 @@ export default function App() {
     session.user?.uid ?? null,
     effectiveRole
   );
+
+  // Latest CRM snapshot, read by the briefing loader without widening its deps.
+  const crmRef = useRef(crm);
+  crmRef.current = crm;
 
   // Drive the welcome terminal from the app's real boot state, so every line
   // it prints is something that actually happened.
@@ -450,13 +580,29 @@ export default function App() {
       return;
     }
     setBriefingLoading(true);
+    const snapshot = crmRef.current;
     try {
-      const data = await fetchDailyBriefing();
+      const data = await fetchDailyBriefing({
+        companyId: tenantCompanyId,
+        actorRole: currentMember?.role ?? 'company_admin',
+        timezone: snapshot.settings?.timezone,
+        datasets: {
+          leads: snapshot.leads ?? [],
+          activities: snapshot.activities ?? [],
+          followUps: snapshot.followUps ?? [],
+          teamMembers: snapshot.teamMembers ?? [],
+          meetings: [],
+        },
+      });
       if (data && data.metrics) {
         setDailyBriefing(data);
+      } else {
+        setDailyBriefing(buildLocalBriefing(snapshot, tenantCompanyId));
       }
     } catch {
-      // Keep non-fatal fallback if backend env is offline during initial setup
+      // The server may be unreachable (or its model key missing). Build the
+      // same numbers locally so the panel never shows a bare placeholder.
+      setDailyBriefing(buildLocalBriefing(snapshot, tenantCompanyId));
     } finally {
       setBriefingLoading(false);
     }

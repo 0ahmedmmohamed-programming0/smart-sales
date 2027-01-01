@@ -79,7 +79,7 @@ interface IntegrationsPageProps {
   healthSummary: IntegrationHealthSummary;
   syncingProviderId: IntegrationProviderId | null;
   hasLiveGoogleToken: boolean;
-  onConnectGoogleSheets: () => Promise<void>;
+  onConnectGoogleSheets: () =>وعد<void>;
   onDisconnectProvider: (providerId: IntegrationProviderId) => void;
   onUpdateSettings: (
     providerId: IntegrationProviderId,
@@ -93,13 +93,13 @@ interface IntegrationsPageProps {
   onInspectResource: (
     providerId: IntegrationProviderId,
     overrideSettings?: IntegrationSyncSettings
-  ) => Promise<ProviderResourceSummary>;
+  ) =>وعد<ProviderResourceSummary>;
   onExecuteSync: (params: {
     providerId: IntegrationProviderId;
     mode: SyncOperationSummary['mode'];
     dryRun: boolean;
     onlyExternalIds?: string[];
-  }) => Promise<RunSynchronizationResult>;
+  }) =>وعد<RunSynchronizationResult>;
 }
 
 type IntegrationTab = 'center' | 'mapping' | 'history' | 'health';
@@ -549,7 +549,7 @@ export function IntegrationsPage({
 
                         {conn.connectedAccountLabel && (
                           <div className="flex items-center justify-between gap-2">
-                            <span>Authorized Account</span>
+                            <span>الحساب المصرّح</span>
                             <span className="truncate max-w-[170px] font-medium text-slate-700">
                               {conn.connectedAccountLabel}
                             </span>
@@ -643,7 +643,7 @@ export function IntegrationsPage({
                 {t('ig.selectSchema')}
               </p>
               <p className="text-[11px] text-slate-500">
-                Inspect or customize field normalization rules per provider.
+                راجع أو عدّل قواعد توحيد الحقول لكل مزوّد.
               </p>
             </div>
             <select
@@ -847,19 +847,19 @@ export function IntegrationsPage({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-100 pt-4 text-xs">
               <div>
-                <p className="text-slate-500">Total Authorized Leads</p>
+                <p className="text-slate-500">إجمالي العملاء المصرّح بهم</p>
                 <p className="mt-1 font-mono text-lg font-semibold text-slate-900 tabular-nums">
                   {provenanceBreakdown.totalLeads}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Native Smart Sales Leads</p>
+                <p className="text-slate-500">عملاء Smart Sales الأصليين</p>
                 <p className="mt-1 font-mono text-lg font-semibold text-slate-900 tabular-nums">
                   {provenanceBreakdown.nativeLeadsCount}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">External Synced Leads</p>
+                <p className="text-slate-500">عملاء متزامنين من الخارج</p>
                 <p className="mt-1 font-mono text-lg font-semibold text-blue-700 tabular-nums">
                   {provenanceBreakdown.externalSyncedLeadsCount}
                 </p>
@@ -1050,10 +1050,10 @@ export function IntegrationsPage({
                           Never overwrite newer Smart Sales leads (Recommended)
                         </option>
                         <option value="flag_for_review">
-                          Flag all matching existing leads for review
+                          علّم كل العملاء المطابقين للمراجعة
                         </option>
                         <option value="prefer_external_if_newer">
-                          Update only if external timestamp is newer
+                          حدّث بس لو التوقيت الخارجي أحدث
                         </option>
                       </select>
                     </div>
@@ -1087,7 +1087,7 @@ export function IntegrationsPage({
 
                     <div className="flex flex-col justify-end">
                       <p className="text-[11px] text-slate-600">
-                        Sync Direction: <span className="font-semibold text-slate-900">One-Way Import</span> (Bidirectional disabled for read-only safety)
+                        Sync Direction: <span className="font-semibold text-slate-900">استيراد باتجاه واحد</span> (Bidirectional disabled for read-only safety)
                       </p>
                     </div>
                   </div>
@@ -1140,20 +1140,20 @@ export function IntegrationsPage({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
               <div>
-                <p className="font-semibold text-slate-900">API &amp; Auth Specification</p>
+                <p className="font-semibold text-slate-900">مواصفات الـAPI والمصادقة</p>
                 <p className="mt-1 text-slate-600">{activeDefinition.authLabel}</p>
                 <p className="mt-1 font-mono text-[11px] text-slate-500">
                   {activeDefinition.capabilities.apiVersion}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-slate-900">Required Backend Environment Vars</p>
+                <p className="font-semibold text-slate-900">متغيرات البيئة المطلوبة في الباك إند</p>
                 <p className="mt-1 font-mono text-[11px] text-slate-700">
                   {activeDefinition.backendRequirements.requiredEnvVars.join(', ')}
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-slate-900">Supported Sync Directions</p>
+                <p className="font-semibold text-slate-900">اتجاهات المزامنة المدعومة</p>
                 <p className="mt-1 text-slate-600">
                   {activeDefinition.capabilities.supportedSyncDirections.join(' · ')}
                   {activeDefinition.capabilities.supportsBidirectional && !allowBidirectional
@@ -1162,7 +1162,7 @@ export function IntegrationsPage({
                 </p>
               </div>
               <div>
-                <p className="font-semibold text-slate-900">Required OAuth Scopes</p>
+                <p className="font-semibold text-slate-900">صلاحيات OAuth المطلوبة</p>
                 <p className="mt-1 font-mono text-[11px] text-slate-600">
                   {activeDefinition.requiredScopes.join(', ')}
                 </p>
@@ -1171,7 +1171,7 @@ export function IntegrationsPage({
 
             {activeDefinition.backendRequirements.oauthAuthorizeEndpoint && (
               <div className="flex items-center justify-between rounded-lg border border-slate-200 px-3.5 py-2.5">
-                <span className="text-slate-600">Official OAuth Authorize Endpoint</span>
+                <span className="text-slate-600">نقطة تصريح OAuth الرسمية</span>
                 <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-800">
                   {activeDefinition.backendRequirements.oauthAuthorizeEndpoint}
                   <ExternalLink className="h-3 w-3 text-slate-400" />
@@ -1196,31 +1196,31 @@ export function IntegrationsPage({
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs">
               <div>
-                <p className="text-slate-500">Fetched</p>
+                <p className="text-slate-500">تم جلبهم</p>
                 <p className="font-mono text-base font-semibold text-slate-900 tabular-nums">
                   {previewResult.summary.totalFetched}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">New Imports</p>
+                <p className="text-slate-500">استيرادات جديدة</p>
                 <p className="font-mono text-base font-semibold text-emerald-700 tabular-nums">
                   {previewResult.summary.importedCount}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Updates</p>
+                <p className="text-slate-500">تحديثات</p>
                 <p className="font-mono text-base font-semibold text-blue-700 tabular-nums">
                   {previewResult.summary.updatedCount}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Skipped / Conflicts</p>
+                <p className="text-slate-500">تم تخطيهم / تعارضات</p>
                 <p className="font-mono text-base font-semibold text-amber-700 tabular-nums">
                   {previewResult.summary.skippedDuplicateCount}
                 </p>
               </div>
               <div>
-                <p className="text-slate-500">Validation Errors</p>
+                <p className="text-slate-500">أخطاء تحقق</p>
                 <p className="font-mono text-base font-semibold text-rose-700 tabular-nums">
                   {previewResult.summary.failedCount}
                 </p>
@@ -1332,7 +1332,7 @@ export function IntegrationsPage({
                 onClick={() => setConfirmImportOpen(false)}
                 className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
-                Cancel
+                إلغاء
               </button>
               <button
                 type="button"

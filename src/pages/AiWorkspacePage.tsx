@@ -620,7 +620,7 @@ export function AiWorkspacePage({
             )}
             {sending && (
               <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-                Querying Firestore CRM tools and synthesizing response...
+                بيسأل أدوات CRM في Firestore وبيجمّع الرد...
               </div>
             )}
             <div ref={threadEndRef} />

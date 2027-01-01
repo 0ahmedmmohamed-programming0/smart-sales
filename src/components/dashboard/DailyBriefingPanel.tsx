@@ -25,6 +25,27 @@ export function DailyBriefingPanel({
   onNavigate,
 }: DailyBriefingPanelProps) {
   const { t, locale } = useI18n();
+
+  const tiles: { label: string; value: number; tone: string }[] = briefing
+    ? [
+        { label: t('brief.newLeadsToday'), value: briefing.metrics.newLeadsToday, tone: 'neutral' },
+        { label: t('brief.activitiesToday'), value: briefing.metrics.activitiesToday, tone: 'neutral' },
+        { label: t('brief.pendingFollowUps'), value: briefing.metrics.pendingFollowUps, tone: 'neutral' },
+        {
+          label: t('brief.overdueTasks'),
+          value: briefing.metrics.overdueFollowUps,
+          tone: briefing.metrics.overdueFollowUps > 0 ? 'danger' : 'neutral',
+        },
+        { label: t('brief.meetings48'), value: briefing.metrics.upcomingMeetingsCount, tone: 'info' },
+        {
+          label: t('brief.uncontacted'),
+          value: briefing.metrics.uncontactedHighPriorityCount,
+          tone: briefing.metrics.uncontactedHighPriorityCount > 0 ? 'warn' : 'neutral',
+        },
+      ]
+    : [];
+  const allTilesZero = tiles.length > 0 && tiles.every((tile) => !tile.value);
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 6 }}
@@ -80,44 +101,53 @@ export function DailyBriefingPanel({
       {briefing ? (
         <div className="divide-y divide-hairline">
           {/* Today telemetry tiles */}
-          <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
-            {[
-              { label: t('brief.newLeadsToday'), value: briefing.metrics.newLeadsToday, tone: 'neutral' },
-              { label: t('brief.activitiesToday'), value: briefing.metrics.activitiesToday, tone: 'neutral' },
-              { label: t('brief.pendingFollowUps'), value: briefing.metrics.pendingFollowUps, tone: 'neutral' },
-              { label: t('brief.overdueTasks'), value: briefing.metrics.overdueFollowUps, tone: briefing.metrics.overdueFollowUps > 0 ? 'danger' : 'neutral' },
-              { label: t('brief.meetings48'), value: briefing.metrics.upcomingMeetingsCount, tone: 'info' },
-              { label: t('brief.uncontacted'), value: briefing.metrics.uncontactedHighPriorityCount, tone: briefing.metrics.uncontactedHighPriorityCount > 0 ? 'warn' : 'neutral' },
-            ].map((tile) => (
-              <div
-                key={tile.label}
-                className={`rounded-xl border p-3 text-start transition-colors ${
-                  tile.tone === 'danger'
-                    ? 'border-rose-200 bg-rose-50/70'
-                    : tile.tone === 'warn'
-                      ? 'border-amber-200 bg-amber-50/70'
-                      : tile.tone === 'info'
-                        ? 'border-brand-400/20 bg-brand-400/10'
-                        : 'border-hairline bg-surface'
-                }`}
-              >
-                <p
-                  className={`font-display text-2xl font-bold leading-none tabular-nums ${
-                    tile.tone === 'danger'
-                      ? 'text-rose-700'
-                      : tile.tone === 'warn'
-                        ? 'text-amber-700'
-                        : tile.tone === 'info'
-                          ? 'text-brand-300'
-                          : 'text-fg'
+          {allTilesZero ? (
+            <p className="px-5 py-3.5 text-xs font-medium text-fg-subtle">
+              {t('brief.allClear')}
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5 p-4 sm:grid-cols-3 sm:gap-3 lg:grid-cols-6">
+              {tiles.map((tile) => (
+                <div
+                  key={tile.label}
+                  className={`rounded-xl border p-3 text-start transition-colors ${
+                    tile.value === 0
+                      ? 'border-hairline bg-surface/40'
+                      : tile.tone === 'danger'
+                        ? 'border-rose-200 bg-rose-50/70'
+                        : tile.tone === 'warn'
+                          ? 'border-amber-200 bg-amber-50/70'
+                          : tile.tone === 'info'
+                            ? 'border-brand-400/20 bg-brand-400/10'
+                            : 'border-hairline bg-surface'
                   }`}
                 >
-                  {tile.value}
-                </p>
-                <p className="mt-1.5 text-[11px] font-medium leading-tight text-fg-subtle">{tile.label}</p>
-              </div>
-            ))}
-          </div>
+                  <p
+                    className={`font-display text-2xl font-bold leading-none tabular-nums ${
+                      tile.value === 0
+                        ? 'text-fg-subtle/45'
+                        : tile.tone === 'danger'
+                          ? 'text-rose-700'
+                          : tile.tone === 'warn'
+                            ? 'text-amber-700'
+                            : tile.tone === 'info'
+                              ? 'text-brand-300'
+                              : 'text-fg'
+                    }`}
+                  >
+                    {tile.value}
+                  </p>
+                  <p
+                    className={`mt-1.5 text-[11px] font-medium leading-tight ${
+                      tile.value === 0 ? 'text-fg-subtle/45' : 'text-fg-subtle'
+                    }`}
+                  >
+                    {tile.label}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* 3-column operational details */}
           <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-hairline">

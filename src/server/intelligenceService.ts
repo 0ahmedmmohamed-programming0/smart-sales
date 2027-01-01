@@ -457,18 +457,6 @@ export async function generateEnterpriseIntelligenceReport(params: {
   );
   // Exactly the numbers the Overview page renders under "customer analysis",
   // computed by the same function, so the briefing can never disagree with them.
-  const intelSummary = computeDashboardIntelligenceSummary(
-    data.leads,
-    intelMap,
-    data.followUps,
-    new Date(now)
-  );
-  const atRiskLeadNames = data.leads
-    .filter((l) => intelMap.get(l.id)?.temperature === 'At Risk')
-    .sort((a, b) => (b.budget ?? 0) - (a.budget ?? 0))
-    .map((l) => l.fullName)
-    .filter(Boolean);
-
   const perf = evaluatePerformanceIntelligence({
     leads: data.leads,
     activities: data.activities,
@@ -829,6 +817,18 @@ export async function generateDailySalesBriefing(params: {
     data.followUps,
     new Date(now)
   );
+  const intelSummary = computeDashboardIntelligenceSummary(
+    data.leads,
+    intelMap,
+    data.followUps,
+    new Date(now)
+  );
+  const atRiskLeadNames = data.leads
+    .filter((l) => intelMap.get(l.id)?.temperature === 'At Risk')
+    .sort((a, b) => (b.budget ?? 0) - (a.budget ?? 0))
+    .map((l) => l.fullName)
+    .filter(Boolean);
+
   const perf = evaluatePerformanceIntelligence({
     leads: data.leads,
     activities: data.activities,

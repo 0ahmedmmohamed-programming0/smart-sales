@@ -579,8 +579,13 @@ export default function App() {
       setDailyBriefing(null);
       return;
     }
-    setBriefingLoading(true);
     const snapshot = crmRef.current;
+    // Wait for the CRM snapshot: asking before the leads arrive would produce a
+    // briefing full of zeros that contradicts the dashboard.
+    if (snapshot.loading || snapshot.leads.length === 0) {
+      return;
+    }
+    setBriefingLoading(true);
     try {
       const data = await fetchDailyBriefing({
         companyId: tenantCompanyId,
@@ -606,7 +611,14 @@ export default function App() {
     } finally {
       setBriefingLoading(false);
     }
-  }, [tenantCompanyId, session.user?.emailVerified, canAccessIntelligence]);
+  }, [
+    tenantCompanyId,
+    session.user?.emailVerified,
+    canAccessIntelligence,
+    crm.loading,
+    crm.leads.length,
+    crm.followUps.length,
+  ]);
 
   useEffect(() => {
     void loadDailyBriefing();

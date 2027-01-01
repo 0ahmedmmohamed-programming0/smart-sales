@@ -50,7 +50,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <AlertCircle className="h-5 w-5" />
           </div>
           <h1 className="font-display text-base font-semibold text-slate-900">
-            Something went wrong
+            حصل خطأ
           </h1>
           <p className="mt-2 text-xs text-slate-600 leading-relaxed break-words">
             {friendlyMessage}
@@ -61,7 +61,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-700 transition-colors"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Reload Application
+            إعادة تحميل التطبيق
           </button>
         </div>
       </div>

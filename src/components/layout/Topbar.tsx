@@ -180,8 +180,8 @@ export function Topbar({
             <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-hairline bg-surface shadow-lg overflow-hidden z-40">
               <div className="flex items-center justify-between border-b border-hairline px-4 py-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-fg">Smart Alerts</h2>
-                  <p className="text-xs text-fg-subtle">Real CRM &amp; schedule triggers</p>
+                  <h2 className="text-sm font-semibold text-fg">تنبيهات ذكية</h2>
+                  <p className="text-xs text-fg-subtle">بيانات CRM حقيقية ومُشغّلات الجدولة</p>
                 </div>
                 {unreadCount > 0 && (
                   <button
@@ -190,14 +190,14 @@ export function Topbar({
                     className="inline-flex items-center gap-1 text-xs font-medium text-brand-300 hover:text-brand-300"
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
-                    Mark all read
+                    تعليم الكل كمقروء
                   </button>
                 )}
               </div>
               <div className="max-h-80 divide-y divide-hairline overflow-y-auto">
                 {notifications.length === 0 ? (
                   <p className="px-4 py-8 text-center text-xs text-fg-subtle">
-                    No active alerts right now.
+                    مفيش تنبيهات حالياً.
                   </p>
                 ) : (
                   notifications.map((item) => {
@@ -291,7 +291,7 @@ export function Topbar({
                 className="flex w-full items-center gap-2.5 px-4 py-2 text-xs font-medium text-fg-muted hover:bg-canvas"
               >
                 <Users className="h-4 w-4 text-fg-subtle" />
-                Team Directory
+                دليل الفريق
               </button>
               <button
                 type="button"
@@ -303,7 +303,7 @@ export function Topbar({
                 className="flex w-full items-center gap-2.5 px-4 py-2 text-xs font-medium text-fg-muted hover:bg-canvas"
               >
                 <Settings className="h-4 w-4 text-fg-subtle" />
-                Workspace Settings
+                إعدادات مساحة العمل
               </button>
               <div className="my-1 border-t border-hairline" />
               <button
@@ -316,7 +316,7 @@ export function Topbar({
                 className="flex w-full items-center gap-2.5 px-4 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50"
               >
                 <LogOut className="h-4 w-4" />
-                Sign Out
+                تسجيل الخروج
               </button>
             </div>
           )}

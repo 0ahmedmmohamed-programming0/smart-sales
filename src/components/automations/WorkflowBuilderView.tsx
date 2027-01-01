@@ -313,7 +313,7 @@ export function WorkflowBuilderView({
           className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Automations
+          رجوع للأتمتة
         </button>
         <span className="text-xs text-slate-500">
           {allowManage
@@ -364,7 +364,7 @@ export function WorkflowBuilderView({
                   htmlFor="wf-name"
                   className="block text-xs font-medium text-slate-700 mb-1"
                 >
-                  Workflow Name
+                  اسم الأتمتة
                 </label>
                 <input
                   id="wf-name"
@@ -381,7 +381,7 @@ export function WorkflowBuilderView({
                   htmlFor="wf-desc"
                   className="block text-xs font-medium text-slate-700 mb-1"
                 >
-                  Description
+                  الوصف
                 </label>
                 <input
                   id="wf-desc"
@@ -483,7 +483,7 @@ export function WorkflowBuilderView({
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    Add Condition
+                    أضف شرط
                   </button>
                 )}
               </div>
@@ -642,7 +642,7 @@ export function WorkflowBuilderView({
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  Add Action
+                  أضف إجراء
                 </button>
               )}
             </div>
@@ -700,7 +700,7 @@ export function WorkflowBuilderView({
                       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">
                         <div>
                           <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                            Type
+                            النوع
                           </label>
                           <select
                             disabled={!allowManage}
@@ -712,15 +712,15 @@ export function WorkflowBuilderView({
                             }
                             className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                           >
-                            <option value="Call">Call</option>
-                            <option value="Demo">Demo</option>
-                            <option value="Proposal">Proposal</option>
-                            <option value="Email">Email</option>
+                            <option value="Call">مكالمة</option>
+                            <option value="Demo">عرض</option>
+                            <option value="Proposal">عرض سعر</option>
+                            <option value="Email">إيميل</option>
                           </select>
                         </div>
                         <div>
                           <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                            Priority
+                            الأولوية
                           </label>
                           <select
                             disabled={!allowManage}
@@ -732,9 +732,9 @@ export function WorkflowBuilderView({
                             }
                             className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                           >
-                            <option value="High">High</option>
-                            <option value="Normal">Normal</option>
-                            <option value="Low">Low</option>
+                            <option value="High">عالية</option>
+                            <option value="Normal">عادية</option>
+                            <option value="Low">منخفضة</option>
                           </select>
                         </div>
                         <div>
@@ -757,7 +757,7 @@ export function WorkflowBuilderView({
                         </div>
                         <div>
                           <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                            Due Time
+                            وقت الاستحقاق
                           </label>
                           <input
                             type="text"
@@ -773,7 +773,7 @@ export function WorkflowBuilderView({
                         </div>
                         <div className="sm:col-span-4">
                           <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                            Task Title
+                            عنوان المهمة
                           </label>
                           <input
                             type="text"
@@ -794,7 +794,7 @@ export function WorkflowBuilderView({
                     {action.type === 'assign_lead' && (
                       <div>
                         <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                          Target Sales Representative
+                          المندوب المستهدف
                         </label>
                         <select
                           disabled={!allowManage}
@@ -806,7 +806,7 @@ export function WorkflowBuilderView({
                           }
                           className="w-full sm:w-72 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                         >
-                          <option value="">Select team member...</option>
+                          <option value="">اختر عضو من الفريق...</option>
                           {teamMembers.map((m) => (
                             <option key={m.uid} value={m.uid}>
                               {m.fullName} ({m.role})
@@ -819,7 +819,7 @@ export function WorkflowBuilderView({
                     {action.type === 'change_priority' && (
                       <div>
                         <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                          New Lead Priority
+                          أولوية العميل الجديد
                         </label>
                         <select
                           disabled={!allowManage}
@@ -831,9 +831,9 @@ export function WorkflowBuilderView({
                           }
                           className="w-full sm:w-52 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                         >
-                          <option value="High">High</option>
-                          <option value="Normal">Normal</option>
-                          <option value="Low">Low</option>
+                          <option value="High">عالية</option>
+                          <option value="Normal">عادية</option>
+                          <option value="Low">منخفضة</option>
                         </select>
                       </div>
                     )}
@@ -841,7 +841,7 @@ export function WorkflowBuilderView({
                     {action.type === 'create_note' && (
                       <div>
                         <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                          Internal Note Content
+                          محتوى الملاحظة الداخلية
                         </label>
                         <input
                           type="text"
@@ -877,9 +877,9 @@ export function WorkflowBuilderView({
                             }
                             className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-900"
                           >
-                            <option value="managers">Managers &amp; Admins</option>
-                            <option value="assignee">Assigned Representative</option>
-                            <option value="all">All Company Members</option>
+                            <option value="managers">المديرين والمسؤولين</option>
+                            <option value="assignee">المندوب المسؤول</option>
+                            <option value="all">كل أعضاء الشركة</option>
                           </select>
                         </div>
                         {action.type !== 'recommend_next_best_action' && (
@@ -935,7 +935,7 @@ export function WorkflowBuilderView({
               onClick={onCancel}
               className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              إلغاء
             </button>
             {allowManage && (
               <button
@@ -978,7 +978,7 @@ export function WorkflowBuilderView({
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-500 focus:outline-none"
               >
                 {leads.length === 0 ? (
-                  <option value="">No leads available in workspace</option>
+                  <option value="">مفيش عملاء في مساحة العمل</option>
                 ) : (
                   leads.map((l) => (
                     <option key={l.id} value={l.id}>
@@ -1002,7 +1002,7 @@ export function WorkflowBuilderView({
             {dryRunResult && (
               <div className="space-y-3 border-t border-slate-100 pt-3 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-slate-800">Test Outcome</span>
+                  <span className="font-semibold text-slate-800">نتيجة الاختبار</span>
                   <span
                     className={`font-semibold ${
                       dryRunResult.overallStatus === 'would_execute'

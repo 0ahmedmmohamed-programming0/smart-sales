@@ -96,13 +96,13 @@ export function PipelinePage({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
           <span>
-            Active Pipeline Value:{' '}
+            قيمة الصفقات النشطة:{' '}
             <strong className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
               {formatCurrency(totalPipelineValue, currency)}
             </strong>
           </span>
           <span aria-hidden="true" className="text-slate-300">|</span>
-          <span>Drag cards between columns or use the stage selector on any card.</span>
+          <span>اسحب الكروت بين الأعمدة أو غيّر المرحلة من قائمة المرحلة على أي كارت.</span>
         </div>
 
         <div className="flex items-center gap-2.5">
@@ -112,7 +112,7 @@ export function PipelinePage({
             onChange={(e) => setRepFilter(e.target.value)}
             className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"
           >
-            <option value="All">All Reps</option>
+            <option value="All">كل المندوبين</option>
             {teamMembers.map((member) => (
               <option key={member.uid} value={member.uid}>
                 {member.fullName}
@@ -126,7 +126,7 @@ export function PipelinePage({
             className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-medium text-white hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" />
-            Add Lead
+            إضافة عميل
           </button>
         </div>
       </div>
@@ -183,7 +183,7 @@ export function PipelinePage({
                 <div className="flex-1 space-y-2.5 p-3">
                   {stageLeads.length === 0 ? (
                     <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-ink-50/15 px-4 text-center text-xs text-ink-500">
-                      Drop lead here
+                      اسحب عميل هنا
                     </div>
                   ) : (
                     stageLeads.map((lead) => {

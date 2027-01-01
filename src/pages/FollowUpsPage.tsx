@@ -40,7 +40,7 @@ interface FollowUpsPageProps {
     title: string;
     dueDate: string;
     dueTime: string;
-  }) => Promise<void>;
+  }) =>وعد<void>;
   onSelectLeadById: (leadId: string) => void;
   onAddLead: () => void;
 }
@@ -150,11 +150,11 @@ export function FollowUpsPage({
             onChange={(e) => setTypeFilter(e.target.value as FollowUpType | 'All')}
             className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 focus:border-blue-500 focus:outline-none"
           >
-            <option value="All">All Types</option>
-            <option value="Call">Call</option>
-            <option value="Demo">Demo</option>
-            <option value="Proposal">Proposal</option>
-            <option value="Email">Email</option>
+            <option value="All">كل الأنواع</option>
+            <option value="Call">مكالمة</option>
+            <option value="Demo">عرض</option>
+            <option value="Proposal">عرض سعر</option>
+            <option value="Email">إيميل</option>
           </select>
         </div>
 
@@ -168,7 +168,7 @@ export function FollowUpsPage({
           className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
         >
           <Plus className="h-4 w-4" />
-          Schedule Follow-up
+          جدولة متابعة
         </button>
       </div>
 
@@ -309,7 +309,7 @@ export function FollowUpsPage({
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
             <label htmlFor="fu-lead" className="block text-xs font-medium text-slate-700 mb-1">
-              Related Lead
+              العميل المرتبط
             </label>
             <select
               id="fu-lead"
@@ -343,7 +343,7 @@ export function FollowUpsPage({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="fu-type" className="block text-xs font-medium text-slate-700 mb-1">
-                Activity Type
+                نوع النشاط
               </label>
               <select
                 id="fu-type"
@@ -351,15 +351,15 @@ export function FollowUpsPage({
                 onChange={(e) => setType(e.target.value as FollowUpType)}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
               >
-                <option value="Call">Call</option>
-                <option value="Demo">Demo</option>
-                <option value="Proposal">Proposal</option>
-                <option value="Email">Email</option>
+                <option value="Call">مكالمة</option>
+                <option value="Demo">عرض</option>
+                <option value="Proposal">عرض سعر</option>
+                <option value="Email">إيميل</option>
               </select>
             </div>
             <div>
               <label htmlFor="fu-priority" className="block text-xs font-medium text-slate-700 mb-1">
-                Priority
+                الأولوية
               </label>
               <select
                 id="fu-priority"
@@ -367,9 +367,9 @@ export function FollowUpsPage({
                 onChange={(e) => setPriority(e.target.value as FollowUpPriority)}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
               >
-                <option value="High">High</option>
-                <option value="Normal">Normal</option>
-                <option value="Low">Low</option>
+                <option value="High">عالية</option>
+                <option value="Normal">عادية</option>
+                <option value="Low">منخفضة</option>
               </select>
             </div>
           </div>
@@ -377,7 +377,7 @@ export function FollowUpsPage({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="fu-date" className="block text-xs font-medium text-slate-700 mb-1">
-                Due Date
+                تاريخ الاستحقاق
               </label>
               <input
                 id="fu-date"
@@ -389,7 +389,7 @@ export function FollowUpsPage({
             </div>
             <div>
               <label htmlFor="fu-time" className="block text-xs font-medium text-slate-700 mb-1">
-                Due Time
+                وقت الاستحقاق
               </label>
               <input
                 id="fu-time"
@@ -407,7 +407,7 @@ export function FollowUpsPage({
               onClick={() => setModalOpen(false)}
               className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              Cancel
+              إلغاء
             </button>
             <button
               type="submit"

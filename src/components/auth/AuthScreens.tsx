@@ -582,7 +582,7 @@ export function EmailVerificationView({
             onClick={handleResend}
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-medium text-fg-muted hover:bg-canvas transition-colors"
           >
-            Resend Verification Email
+            ابعت إيميل التحقق تاني
           </button>
 
           <button
@@ -591,7 +591,7 @@ export function EmailVerificationView({
             className="flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-medium text-fg-subtle hover:text-fg transition-colors"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Sign Out
+            تسجيل الخروج
           </button>
         </div>
       </div>
@@ -678,7 +678,7 @@ export function CompanyOnboardingView({
             className="inline-flex items-center gap-1.5 rounded-lg border border-hairline px-3 py-1.5 text-xs font-medium text-fg-muted hover:bg-canvas"
           >
             <LogOut className="h-3.5 w-3.5" />
-            Sign Out
+            تسجيل الخروج
           </button>
         </div>
 
@@ -695,7 +695,7 @@ export function CompanyOnboardingView({
                 : 'text-fg-muted hover:text-fg'
             }`}
           >
-            Register New Company
+            تسجيل شركة جديدة
           </button>
           <button
             type="button"
@@ -709,7 +709,7 @@ export function CompanyOnboardingView({
                 : 'text-fg-muted hover:text-fg'
             }`}
           >
-            Join Invited Company
+            انضم لشركة بدعوة
           </button>
         </div>
 
@@ -789,7 +789,7 @@ export function CompanyOnboardingView({
             </p>
             <div>
               <label htmlFor="join-name" className="block text-xs font-medium text-fg-muted mb-1">
-                Your Full Name
+                اسمك بالكامل
               </label>
               <input
                 id="join-name"

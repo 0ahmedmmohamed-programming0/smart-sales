@@ -274,7 +274,7 @@ export function AutomationsPage({
         <section className="rounded-xl border border-amber-200 bg-amber-50/50 p-4 space-y-2">
           <div className="flex items-center gap-2 text-xs font-semibold text-amber-800">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
-            <span>Workflows Requiring Attention</span>
+            <span>أتمتة محتاجة مراجعة</span>
           </div>
           <div className="divide-y divide-amber-200/70">
             {dashboardMetrics.workflowsRequiringAttention.map(({ workflow, reason }) => (
@@ -545,11 +545,11 @@ export function AutomationsPage({
                   </p>
                   <div className="pt-1 text-[11px] text-slate-500 space-y-1">
                     <p>
-                      <span className="font-semibold text-slate-700">Conditions:</span>{' '}
+                      <span className="font-semibold text-slate-700">الشروط:</span>{' '}
                       {tpl.conditions.map((c) => `${c.field} ${c.operator} ${c.value}`).join(', ')}
                     </p>
                     <p>
-                      <span className="font-semibold text-slate-700">Actions:</span>{' '}
+                      <span className="font-semibold text-slate-700">الإجراءات:</span>{' '}
                       {tpl.actions.map((a) => WORKFLOW_ACTION_MAP[a.type].label).join(' → ')}
                     </p>
                   </div>
@@ -557,7 +557,7 @@ export function AutomationsPage({
 
                 <div className="flex items-center justify-between border-t border-slate-100 pt-3">
                   <span className="text-[11px] text-slate-400">
-                    Opens in builder as disabled draft
+                    بتفتح في البنّاء كمسودة متوقفة
                   </span>
                   {allowManage ? (
                     <button
@@ -566,10 +566,10 @@ export function AutomationsPage({
                       className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 whitespace-nowrap"
                     >
                       <Copy className="h-3.5 w-3.5" />
-                      Customize Template
+                      عدّل القالب
                     </button>
                   ) : (
-                    <span className="text-[11px] text-slate-400">Manager only</span>
+                    <span className="text-[11px] text-slate-400">للمدير فقط</span>
                   )}
                 </div>
               </article>
@@ -583,7 +583,7 @@ export function AutomationsPage({
         <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="border-b border-slate-200 px-5 py-4">
             <h2 className="font-display text-base font-semibold text-slate-900">
-              Recent Automation Activity
+              نشاط الأتمتة الأخير
             </h2>
             <p className="text-xs text-slate-500">
               Actual workflow runs recorded in your company workspace

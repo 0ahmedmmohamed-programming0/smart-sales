@@ -88,6 +88,48 @@ interface OverviewPageProps {
   onReportExtensionError?: (extensionId: string, message: string) => void;
 }
 
+function ConversionRing({ value }: { value: number | null }) {
+  const pct =
+    value !== null && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
+  const r = 18;
+  const circumference = 2 * Math.PI * r;
+  return (
+    <svg
+      viewBox="0 0 44 44"
+      className="h-11 w-11 shrink-0 -rotate-90"
+      role="img"
+      aria-label={`${Math.round(pct)}%`}
+    >
+      <defs>
+        <linearGradient id="conversionRingGradient" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#f4e7c6" />
+          <stop offset="55%" stopColor="#dcc083" />
+          <stop offset="100%" stopColor="#b8912f" />
+        </linearGradient>
+      </defs>
+      <circle
+        cx="22"
+        cy="22"
+        r={r}
+        fill="none"
+        stroke="rgba(247,244,239,0.12)"
+        strokeWidth="4"
+      />
+      <circle
+        cx="22"
+        cy="22"
+        r={r}
+        fill="none"
+        stroke="url(#conversionRingGradient)"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeDasharray={circumference}
+        strokeDashoffset={circumference * (1 - pct / 100)}
+      />
+    </svg>
+  );
+}
+
 export function OverviewPage({
   leads,
   followUps,
@@ -277,13 +319,26 @@ export function OverviewPage({
                 </>
               ) : (
                 <>
-                  <p className="stat-hero mt-2 whitespace-nowrap text-[22px] leading-tight sm:text-2xl xl:text-[28px]">
-                    {kpi.raw !== null && Number.isFinite(kpi.raw) ? (
-                      <CountUp value={kpi.raw} format={kpi.format} fallback={kpi.fallback} />
-                    ) : (
-                      kpi.fallback
-                    )}
-                  </p>
+                  {kpi.key === 'conversion' ? (
+                    <div className="mt-2 flex items-center gap-2.5">
+                      <ConversionRing value={kpi.raw} />
+                      <p className="stat-hero whitespace-nowrap text-[22px] leading-tight sm:text-2xl xl:text-[26px]">
+                        {kpi.raw !== null && Number.isFinite(kpi.raw) ? (
+                          <CountUp value={kpi.raw} format={kpi.format} fallback={kpi.fallback} />
+                        ) : (
+                          kpi.fallback
+                        )}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="stat-hero mt-2 whitespace-nowrap text-[22px] leading-tight sm:text-2xl xl:text-[28px]">
+                      {kpi.raw !== null && Number.isFinite(kpi.raw) ? (
+                        <CountUp value={kpi.raw} format={kpi.format} fallback={kpi.fallback} />
+                      ) : (
+                        kpi.fallback
+                      )}
+                    </p>
+                  )}
                   <p className="mt-2 text-[11px] font-medium leading-snug text-fg-subtle sm:text-xs">
                     {kpi.sub}
                   </p>

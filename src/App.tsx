@@ -557,7 +557,7 @@ export default function App() {
             onClick={() => signOutUser()}
             className="w-full rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-medium text-fg-muted transition-colors hover:bg-canvas"
           >
-            Sign Out
+            تسجيل الخروج
           </button>
         </div>
       </div>
@@ -1112,7 +1112,7 @@ export default function App() {
 
           {isLeadsWorkspaceRoute && (
             <div className="space-y-5">
-              <div className="flex flex-wrap items-center gap-1 rounded-xl border border-hairline bg-surface p-1.5 w-fit">
+              <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#c9a961]/25 bg-ink-900/70 p-1.5 w-fit backdrop-blur-sm">
                 {(
                   [
                     { id: 'leads', label: t('leads.tabAll', { count: crm.leads.length }) },
@@ -1127,10 +1127,10 @@ export default function App() {
                     key={sub.id}
                     type="button"
                     onClick={() => handleNavigate(sub.id)}
-                    className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
+                    className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
                       activeRoute === sub.id
-                        ? 'bg-ink-800 text-white'
-                        : 'text-fg-muted hover:bg-canvas hover:text-fg'
+                        ? 'bg-gradient-to-b from-[#e3c877] to-[#c9a961] text-[#1a1408] shadow-[0_2px_12px_rgba(201,169,97,0.35)]'
+                        : 'text-fg-muted hover:bg-ink-50/[0.06] hover:text-fg'
                     }`}
                   >
                     {sub.label}

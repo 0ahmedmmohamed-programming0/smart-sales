@@ -296,7 +296,7 @@ export function ExtensionSlotHost({
             onClick={() => onNavigate('marketplace')}
             className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
           >
-            Manage in Marketplace
+            إدارة من المتجر
           </button>
         )}
       </div>

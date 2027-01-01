@@ -27,7 +27,7 @@ const PRIORITIES: LeadPriority[] = ['High', 'Normal', 'Low'];
 interface LeadFormModalProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (data: CreateLeadInput, existingId?: string) => Promise<void>;
+  onSubmit: (data: CreateLeadInput, existingId?: string) =>وعد<void>;
   teamMembers: TeamMember[];
   currentUserUid: string;
   currentUserRole: UserRole;
@@ -174,7 +174,7 @@ export function LeadFormModal({
           </div>
           <div>
             <label htmlFor="lead-account" className="block text-xs font-medium text-slate-700 mb-1">
-              Prospect Company
+              اسم الشركة
             </label>
             <input
               id="lead-account"
@@ -204,7 +204,7 @@ export function LeadFormModal({
           </div>
           <div>
             <label htmlFor="lead-phone" className="block text-xs font-medium text-slate-700 mb-1">
-              Phone Number
+              رقم التليفون
             </label>
             <input
               id="lead-phone"
@@ -220,7 +220,7 @@ export function LeadFormModal({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label htmlFor="lead-product" className="block text-xs font-medium text-slate-700 mb-1">
-              Interested Product
+              المنتج المهتم بيه
             </label>
             <input
               id="lead-product"
@@ -233,7 +233,7 @@ export function LeadFormModal({
           </div>
           <div>
             <label htmlFor="lead-budget" className="block text-xs font-medium text-slate-700 mb-1">
-              Budget / Deal Value
+              الميزانية / قيمة الصفقة
             </label>
             <input
               id="lead-budget"
@@ -247,7 +247,7 @@ export function LeadFormModal({
           </div>
           <div>
             <label htmlFor="lead-priority" className="block text-xs font-medium text-slate-700 mb-1">
-              Priority
+              الأولوية
             </label>
             <select
               id="lead-priority"
@@ -267,7 +267,7 @@ export function LeadFormModal({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label htmlFor="lead-source" className="block text-xs font-medium text-slate-700 mb-1">
-              Lead Source
+              مصدر العميل
             </label>
             <select
               id="lead-source"
@@ -284,7 +284,7 @@ export function LeadFormModal({
           </div>
           <div>
             <label htmlFor="lead-rep" className="block text-xs font-medium text-slate-700 mb-1">
-              Assigned To
+              مسند إلى
             </label>
             <select
               id="lead-rep"
@@ -302,7 +302,7 @@ export function LeadFormModal({
           </div>
           <div>
             <label htmlFor="lead-status" className="block text-xs font-medium text-slate-700 mb-1">
-              Stage / Status
+              المرحلة / الحالة
             </label>
             <select
               id="lead-status"
@@ -321,7 +321,7 @@ export function LeadFormModal({
 
         <div>
           <label htmlFor="lead-role" className="block text-xs font-medium text-slate-700 mb-1">
-            Contact Job Title
+            المسمى الوظيفي
           </label>
           <input
             id="lead-role"
@@ -335,7 +335,7 @@ export function LeadFormModal({
 
         <div>
           <label htmlFor="lead-notes" className="block text-xs font-medium text-slate-700 mb-1">
-            Qualification Notes
+            ملاحظات التأهيل
           </label>
           <textarea
             id="lead-notes"
@@ -353,7 +353,7 @@ export function LeadFormModal({
             onClick={onClose}
             className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
           >
-            Cancel
+            إلغاء
           </button>
           <button
             type="submit"

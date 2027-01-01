@@ -701,7 +701,7 @@ export function AnalyticsPage({
                 {sourceBreakdown.map((item) => (
                   <tr key={item.source} className="hover:bg-slate-50/70">
                     <td className="py-3 pl-5 pr-3 text-xs font-semibold text-slate-900">
-                      {item.source}
+                      {t(('source.' + item.source) as never)}
                     </td>
                     <td className="py-3 px-3 text-right font-mono text-xs text-slate-600 tabular-nums">
                       {item.count}
@@ -722,7 +722,7 @@ export function AnalyticsPage({
                   {sourceBreakdown.map((item) => (
                     <div key={item.source} className="p-3 space-y-1.5">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-slate-900">{item.source}</p>
+                        <p className="text-sm font-semibold text-slate-900">{t(('source.' + item.source) as never)}</p>
                         <p className="font-mono text-xs font-semibold text-slate-900">{formatCurrency(item.pipeline, currency)}</p>
                       </div>
                       <div className="flex items-center gap-3 text-[11px] text-slate-500">

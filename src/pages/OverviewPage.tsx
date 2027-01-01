@@ -443,7 +443,11 @@ export function OverviewPage({
               <strong className="font-semibold text-fg">
                 {t('d2.historyAvail')}
               </strong>{' '}
-              Current leads span {performanceReport.revenue.historicalMonthsCount} calendar month
+              العملاء المسجّلون يغطّون{' '}
+              {performanceReport.revenue.historicalMonthsCount === 1
+                ? 'شهر ميلادي واحد فقط'
+                : `${performanceReport.revenue.historicalMonthsCount} أشهر ميلادية`}
+              ، فلا يمكن استنتاج موسمية أو اتجاهات طويلة المدى بعد.
             </p>
           </div>
         )}

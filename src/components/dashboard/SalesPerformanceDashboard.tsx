@@ -309,13 +309,13 @@ export function SalesPerformanceDashboard({
               </div>
               <div>
                 <span className="text-fg-subtle">{t('perf.qualified')}</span>
-                <p className="mt-0.5 font-mono text-base font-bold text-indigo-700 tabular-nums">
+                <p className="mt-0.5 font-mono text-base font-bold text-[#e2c98d] tabular-nums">
                   {pipeline.qualifiedLeads}
                 </p>
               </div>
               <div>
                 <span className="text-fg-subtle">{t('perf.negotiation')}</span>
-                <p className="mt-0.5 font-mono text-base font-bold text-amber-700 tabular-nums">
+                <p className="mt-0.5 font-mono text-base font-bold text-ink-200 tabular-nums">
                   {pipeline.negotiationLeads}
                 </p>
               </div>

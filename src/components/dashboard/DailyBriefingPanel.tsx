@@ -44,10 +44,20 @@ export function DailyBriefingPanel({
         },
       ]
     : [];
-  const allTilesZero =
-    tiles.length > 0 &&
-    tiles.every((tile) => !tile.value) &&
-    (briefing?.warnings?.length ?? 0) === 0;
+  const allTilesZero = tiles.length > 0 && tiles.every((tile) => !tile.value);
+
+  // The strip must describe what actually needs attention. When the briefing has
+  // warnings (at-risk leads, manager intervention, overdue work, bottlenecks) the
+  // strip shows those instead of a row of zeros for today's activity.
+  const attentionChips: string[] = briefing
+    ? (briefing.warningItems && briefing.warningItems.length > 0
+        ? briefing.warningItems
+        : briefing.warnings.map((text) => ({ key: '', params: {}, text } as never))
+      ).map((item: { key: string; params?: Record<string, string | number> }) =>
+        item.key ? t(item.key as never, item.params as never) : String((item as { text?: string }).text ?? '')
+      )
+    : [];
+  const hasAttention = attentionChips.length > 0;
 
   return (
     <motion.section
@@ -111,8 +121,20 @@ export function DailyBriefingPanel({
 
       {briefing ? (
         <div className="divide-y divide-hairline">
-          {/* Today telemetry tiles */}
-          {allTilesZero ? (
+          {/* Attention summary / today's telemetry / all-clear */}
+          {hasAttention ? (
+            <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+              <span className="text-[11px] font-semibold text-rose-700">{t('brief.needsAttention')}</span>
+              {attentionChips.map((chip, index) => (
+                <span
+                  key={`${chip}-${index}`}
+                  className="inline-flex items-center rounded-full border border-rose-200 bg-rose-50/60 px-2.5 py-1 text-[11px] font-medium text-rose-700"
+                >
+                  {chip}
+                </span>
+              ))}
+            </div>
+          ) : allTilesZero ? (
             <p className="px-5 py-3.5 text-xs font-medium text-fg-subtle">
               {t('brief.allClear')}
             </p>

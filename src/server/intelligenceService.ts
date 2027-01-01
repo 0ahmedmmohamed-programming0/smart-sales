@@ -20,7 +20,7 @@ import {
   writeDailyAnalytics,
 } from './aiCache.ts';
 import type { SavedBriefingDigest } from './aiCache.ts';
-import { evaluateLeadsMap } from '../services/leadIntelligence.ts';
+import { computeDashboardIntelligenceSummary, evaluateLeadsMap } from '../services/leadIntelligence.ts';
 import { evaluatePerformanceIntelligence } from '../services/salesPerformanceIntelligence.ts';
 import type {
   ActivityEvent,
@@ -455,6 +455,20 @@ export async function generateEnterpriseIntelligenceReport(params: {
     data.followUps,
     new Date(now)
   );
+  // Exactly the numbers the Overview page renders under "customer analysis",
+  // computed by the same function, so the briefing can never disagree with them.
+  const intelSummary = computeDashboardIntelligenceSummary(
+    data.leads,
+    intelMap,
+    data.followUps,
+    new Date(now)
+  );
+  const atRiskLeadNames = data.leads
+    .filter((l) => intelMap.get(l.id)?.temperature === 'At Risk')
+    .sort((a, b) => (b.budget ?? 0) - (a.budget ?? 0))
+    .map((l) => l.fullName)
+    .filter(Boolean);
+
   const perf = evaluatePerformanceIntelligence({
     leads: data.leads,
     activities: data.activities,
@@ -840,6 +854,11 @@ export async function generateDailySalesBriefing(params: {
     });
 
   const opportunities: string[] = [];
+  if (atRiskLeadNames.length > 0) {
+    opportunities.push(
+      `${intelSummary.atRiskLeadsCount} lead(s) are At Risk - the most valuable is ${atRiskLeadNames[0]}.`
+    );
+  }
   const hotNegotiation = data.leads.filter(
     (l) => l.status === 'Negotiation' || l.status === 'Qualified'
   );
@@ -859,6 +878,12 @@ export async function generateDailySalesBriefing(params: {
   }
 
   const opportunityItems: { key: string; params?: Record<string, string | number> }[] = [];
+  if (atRiskLeadNames.length > 0) {
+    opportunityItems.push({
+      key: 'brief.opp.atRisk',
+      params: { count: intelSummary.atRiskLeadsCount, name: atRiskLeadNames[0] },
+    });
+  }
   if (hotNegotiation.length > 0) {
     const topOpp = [...hotNegotiation].sort((a, b) => b.budget - a.budget)[0];
     opportunityItems.push({
@@ -875,7 +900,14 @@ export async function generateDailySalesBriefing(params: {
   }
   if (opportunityItems.length === 0) opportunityItems.push({ key: 'brief.opp.default' });
 
+
   const warnings: string[] = [];
+  if (intelSummary.atRiskLeadsCount > 0) {
+    warnings.push(`${intelSummary.atRiskLeadsCount} lead(s) flagged At Risk and need immediate follow-up.`);
+  }
+  if (intelSummary.managerInterventionCount > 0) {
+    warnings.push(`${intelSummary.managerInterventionCount} lead(s) need manager intervention.`);
+  }
   if (overdueFollowUpsList.length > 0) {
     warnings.push(`${overdueFollowUpsList.length} overdue follow-up task(s) require completion or rescheduling.`);
   }
@@ -913,6 +945,15 @@ export async function generateDailySalesBriefing(params: {
       : { key: 'brief.headline.summary', params: { leads: newLeadsToday, meetings: upcomingMeetings.length, followUps: pendingFollowUpsList.length } };
 
   const warningItems: { key: string; params?: Record<string, string | number> }[] = [];
+  if (intelSummary.atRiskLeadsCount > 0) {
+    warningItems.push({ key: 'brief.warn.atRisk', params: { count: intelSummary.atRiskLeadsCount } });
+  }
+  if (intelSummary.managerInterventionCount > 0) {
+    warningItems.push({
+      key: 'brief.warn.intervention',
+      params: { count: intelSummary.managerInterventionCount },
+    });
+  }
   if (overdueFollowUpsList.length > 0) warningItems.push({ key: 'brief.warn.overdue', params: { count: overdueFollowUpsList.length } });
   if (uncontactedHighPriority.length > 0) warningItems.push({ key: 'brief.warn.uncontacted', params: { count: uncontactedHighPriority.length } });
   if (perf.pipeline.bottlenecks.length > 0) warningItems.push({ key: 'brief.warn.bottleneck', params: { stage: perf.pipeline.bottlenecks[0].stage, stuck: perf.pipeline.bottlenecks[0].stuckCount } });
@@ -968,6 +1009,9 @@ export async function generateDailySalesBriefing(params: {
           overdueFollowUps: overdueFollowUpsList.length,
           upcomingMeetingsCount: upcomingMeetings.length,
           uncontactedHighPriorityCount: uncontactedHighPriority.length,
+          atRiskLeadsCount: intelSummary.atRiskLeadsCount,
+          managerInterventionCount: intelSummary.managerInterventionCount,
+          atRiskLeadNames: atRiskLeadNames.slice(0, 3),
           warnings,
         }),
         responseSchema: {

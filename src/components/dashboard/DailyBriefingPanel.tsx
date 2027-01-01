@@ -44,7 +44,10 @@ export function DailyBriefingPanel({
         },
       ]
     : [];
-  const allTilesZero = tiles.length > 0 && tiles.every((tile) => !tile.value);
+  const allTilesZero =
+    tiles.length > 0 &&
+    tiles.every((tile) => !tile.value) &&
+    (briefing?.warnings?.length ?? 0) === 0;
 
   return (
     <motion.section

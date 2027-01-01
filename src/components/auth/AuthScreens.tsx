@@ -118,20 +118,20 @@ export function AuthPortalView({
   const authTerminalLines: TerminalLine[] = (() => {
     if (busy) {
       return [
-        { id: 'await', tone: 'info', text: '[INFO] Credentials received.' },
-        { id: 'verify', tone: 'pending', text: '[PENDING] Verifying JWT token...' },
+        { id: 'await', tone: 'info', text: '[INFO] تم استلام البيانات.' },
+        { id: 'verify', tone: 'pending', text: '[PENDING] بنتحقق من التوكن...' },
       ];
     }
     if (error) {
       return [
         { id: 'verify', tone: 'pending', text: '[PENDING] Verifying JWT token...' },
-        { id: 'denied', tone: 'pending', text: '[ERROR] Authentication rejected.' },
+        { id: 'denied', tone: 'pending', text: '[ERROR] الدخول اترفض.' },
       ];
     }
     if (notice) {
-      return [{ id: 'ok', tone: 'success', text: '[SUCCESS] Request accepted.' }];
+      return [{ id: 'ok', tone: 'success', text: '[SUCCESS] الطلب اتقبل.' }];
     }
-    return [{ id: 'idle', tone: 'idle', text: 'System ready. Awaiting credentials...' }];
+    return [{ id: 'idle', tone: 'idle', text: 'النظام جاهز. مستني بيانات الدخول...' }];
   })();
 
   const handleLogin = async (e: FormEvent) => {

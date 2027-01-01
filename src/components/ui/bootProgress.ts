@@ -43,14 +43,14 @@ export function subscribeBootStage(fn: (stage: BootStage) => void): () => void {
 }
 
 const LINES: Record<BootStage, TerminalLine> = {
-  modules: { id: 'modules', tone: 'cmd', text: 'Initializing system modules...' },
+  modules: { id: 'modules', tone: 'cmd', text: 'بنهيّئ وحدات النظام...' },
   auth: { id: 'auth', tone: 'code', text: 'const session = await auth.restore();' },
-  handshake: { id: 'handshake', tone: 'secure', text: '[SECURE] Establishing handshake with Firestore...' },
-  jwt: { id: 'jwt', tone: 'pending', text: '[PENDING] Verifying JWT token and membership...' },
-  granted: { id: 'granted', tone: 'success', text: '[SUCCESS] Authentication granted.' },
-  rendering: { id: 'rendering', tone: 'cmd', text: 'Rendering user interface...' },
-  ready: { id: 'ready', tone: 'system', text: '[SYSTEM] Dashboard loaded successfully.' },
-  error: { id: 'error', tone: 'pending', text: '[ERROR] Session could not be verified. Retrying is safe.' },
+  handshake: { id: 'handshake', tone: 'secure', text: '[SECURE] بنعمل اتصال آمن بـFirestore...' },
+  jwt: { id: 'jwt', tone: 'pending', text: '[PENDING] بنتحقق من التوكن والعضوية...' },
+  granted: { id: 'granted', tone: 'success', text: '[SUCCESS] تم التحقق من الدخول.' },
+  rendering: { id: 'rendering', tone: 'cmd', text: 'بنجهّز الواجهة...' },
+  ready: { id: 'ready', tone: 'system', text: '[SYSTEM] الداشبورد اتحمّل بنجاح.' },
+  error: { id: 'error', tone: 'pending', text: '[ERROR] مقدرناش نتحقق من الجلسة. إعادة المحاولة آمنة.' },
 };
 
 /** Lines for every stage reached so far, oldest first. */

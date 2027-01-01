@@ -392,7 +392,7 @@ export function createGmailIntegrationRouter(options: EnterpriseRouterOptions = 
       maxRequests: maxPerMin,
       failClosed: true,
     });
-    if (decision.unavailable) {
+    if (decision.unavailable && !decision.allowed) {
       res.status(503).json({
         ok: false,
         code: 'RATE_LIMITER_UNAVAILABLE',
@@ -768,7 +768,7 @@ export function createEnterpriseApiRouter(options: EnterpriseRouterOptions = {})
     });
     res.setHeader('X-RateLimit-Limit', String(decision.limit));
     res.setHeader('X-RateLimit-Remaining', String(decision.remaining));
-    if (decision.unavailable) {
+    if (decision.unavailable && !decision.allowed) {
       res.status(503).json({
         ok: false,
         code: 'RATE_LIMITER_UNAVAILABLE',

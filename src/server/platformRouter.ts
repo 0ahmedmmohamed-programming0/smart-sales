@@ -175,7 +175,7 @@ export function createPlatformApiRouter(options: PlatformRouterOptions = {}) {
       'X-RateLimit-Reset',
       String(Math.ceil(decision.resetAtMs / 1000))
     );
-    if (decision.unavailable) {
+    if (decision.unavailable && !decision.allowed) {
       res.status(503).json({
         ok: false,
         code: 'RATE_LIMITER_UNAVAILABLE',

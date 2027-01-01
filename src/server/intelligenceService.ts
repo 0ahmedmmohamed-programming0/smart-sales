@@ -223,6 +223,34 @@ export function isValidIanaTimezone(tz: string): boolean {
   }
 }
 
+/**
+ * Per-instance fallback cache for the model-written briefing narrative.
+ *
+ * The durable copy lives in Firestore (aiDailyAnalytics). When the Admin SDK is
+ * unavailable - missing credentials, denied IAM, or a degraded database - the
+ * briefing must still be produced, and a single instance should not pay for the
+ * model call on every request. This map keys on company + day + scope, exactly
+ * like the durable document, and is intentionally process-local.
+ */
+const briefingNarrativeCache = new Map<string, string>();
+const BRIEFING_CACHE_MAX_ENTRIES = 200;
+
+function briefingCacheKey(companyId: string, dateKey: string, scopeKey: string): string {
+  return `${companyId}::${dateKey}::${scopeKey}`;
+}
+
+function readBriefingNarrativeCache(companyId: string, dateKey: string, scopeKey: string): string | undefined {
+  return briefingNarrativeCache.get(briefingCacheKey(companyId, dateKey, scopeKey));
+}
+
+function writeBriefingNarrativeCache(companyId: string, dateKey: string, scopeKey: string, narrative: string): void {
+  if (briefingNarrativeCache.size >= BRIEFING_CACHE_MAX_ENTRIES) {
+    const oldest = briefingNarrativeCache.keys().next().value;
+    if (oldest !== undefined) briefingNarrativeCache.delete(oldest);
+  }
+  briefingNarrativeCache.set(briefingCacheKey(companyId, dateKey, scopeKey), narrative);
+}
+
 export async function getEnterpriseWorkspaceConfig(
   db: AdminFirestoreLike,
   companyId: string
@@ -883,16 +911,29 @@ export async function generateDailySalesBriefing(params: {
   // Reuse today's saved briefing narrative when it exists: the deterministic
   // numbers above stay live, only the two model-written sentences are reused,
   // which removes the model call on every repeat visit during the same day.
-  const savedBriefing = await readDailyAnalytics<SavedBriefingDigest>({
-    db: params.db,
-    companyId: safeId,
-    kind: 'briefing',
-    dateKey,
-    scopeKey,
-    nowIso,
-  });
+  const cachedNarrative = readBriefingNarrativeCache(safeId, dateKey, scopeKey);
+  if (cachedNarrative) {
+    aiNarrative = cachedNarrative;
+  }
+  let savedBriefing: SavedBriefingDigest | null = null;
+  if (!aiNarrative) {
+    try {
+      savedBriefing = await readDailyAnalytics<SavedBriefingDigest>({
+        db: params.db,
+        companyId: safeId,
+        kind: 'briefing',
+        dateKey,
+        scopeKey,
+        nowIso,
+      });
+    } catch {
+      // Durable cache unavailable: fall through to the live model call.
+      savedBriefing = null;
+    }
+  }
   if (savedBriefing?.aiNarrative) {
     aiNarrative = savedBriefing.aiNarrative;
+    writeBriefingNarrativeCache(safeId, dateKey, scopeKey, savedBriefing.aiNarrative);
   } else if (isServerGeminiConfigured(params.geminiApiKeyOverride) && data.leads.length > 0) {
     try {
       const synth = await generateGeminiStructuredJson<{ brief: string }>({
@@ -919,29 +960,36 @@ export async function generateDailySalesBriefing(params: {
       });
       aiNarrative = synth.brief;
       if (aiNarrative) {
+        // Keep it for the rest of the day on this instance even when the
+        // durable store is unavailable, so the model is paid for once.
+        writeBriefingNarrativeCache(safeId, dateKey, scopeKey, aiNarrative);
         // Saved for the rest of the day: the copilot reads this digest as
         // pre-verified context instead of spending its own model calls.
-        await writeDailyAnalytics<SavedBriefingDigest>({
-          db: params.db,
-          companyId: safeId,
-          kind: 'briefing',
-          dateKey,
-          scopeKey,
-          payload: {
-            headline,
-            aiNarrative,
-            metrics: {
-              newLeadsToday,
-              activitiesToday,
-              pendingFollowUps: pendingFollowUpsList.length,
-              overdueFollowUps: overdueFollowUpsList.length,
-              upcomingMeetingsCount: upcomingMeetings.length,
-              uncontactedHighPriorityCount: uncontactedHighPriority.length,
+        try {
+          await writeDailyAnalytics<SavedBriefingDigest>({
+            db: params.db,
+            companyId: safeId,
+            kind: 'briefing',
+            dateKey,
+            scopeKey,
+            payload: {
+              headline,
+              aiNarrative,
+              metrics: {
+                newLeadsToday,
+                activitiesToday,
+                pendingFollowUps: pendingFollowUpsList.length,
+                overdueFollowUps: overdueFollowUpsList.length,
+                upcomingMeetingsCount: upcomingMeetings.length,
+                uncontactedHighPriorityCount: uncontactedHighPriority.length,
+              },
+              warnings,
             },
-            warnings,
-          },
-          nowMs: now,
-        });
+            nowMs: now,
+          });
+        } catch {
+          // Non-fatal: the in-memory cache already holds today's narrative.
+        }
       }
     } catch {
       // Non-fatal: deterministic briefing always succeeds even if live narrative call times out

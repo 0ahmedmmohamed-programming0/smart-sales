@@ -1430,7 +1430,7 @@ export function createAgentApiRouter(options: AgentGovernanceOptions = {}) {
       'X-RateLimit-Reset',
       String(Math.ceil(rateDecision.resetAtMs / 1000))
     );
-    if (rateDecision.unavailable) {
+    if (rateDecision.unavailable && !rateDecision.allowed) {
       res.status(503).json({
         ok: false,
         code: 'RATE_LIMITER_UNAVAILABLE',

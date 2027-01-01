@@ -98,6 +98,7 @@ export function buildRateLimitBucketKey(params: {
 }
 
 export class FirestoreRateLimiter implements RateLimiter {
+  private durableFailureLogged = false;
   private readonly projectId: string;
   private readonly databaseId: string;
   private readonly nowMs: () => number;
@@ -282,9 +283,14 @@ export class FirestoreRateLimiter implements RateLimiter {
       const errCode =
         err && typeof err === 'object' ? (err as { code?: unknown }).code : undefined;
       const rawMessage = err instanceof Error ? err.message : String(err ?? '');
-      console.error(
-        `[FirestoreRateLimiter] checkAndConsume failed (projectId=${this.projectId || 'unset'}, databaseId=${this.databaseId}, scope=${input.scope}, action=${input.action}, bucketId=${bucketId}, code=${String(errCode ?? 'none')}): ${rawMessage}`
-      );
+      // Log the full cause once per process so the operator can find it without
+      // flooding the log on every request while the durable store is degraded.
+      if (!this.durableFailureLogged) {
+        this.durableFailureLogged = true;
+        console.error(
+          `[FirestoreRateLimiter] checkAndConsume failed (projectId=${this.projectId || 'unset'}, databaseId=${this.databaseId}, scope=${input.scope}, action=${input.action}, bucketId=${bucketId}, code=${String(errCode ?? 'none')}): ${rawMessage} — degrading to the in-memory limiter for the rest of this process.`
+        );
+      }
 
       let safeError: string;
       if (
@@ -309,27 +315,15 @@ export class FirestoreRateLimiter implements RateLimiter {
         safeError = 'Durable rate-limit store is temporarily unavailable.';
       }
 
-      if (!failClosed) {
-        // Degrade to a persistent in-memory limiter with the same window and limits when
-        // explicitly opted out of fail-closed behavior.
-        const fallback = await this.fallbackLimiter.checkAndConsume(input);
-        return {
-          ...fallback,
-          unavailable: true,
-          durable: false,
-          error: safeError,
-        };
-      }
-
+      // A rate limiter must never take a feature down with it. Whatever the
+      // durable store does - missing credentials, denied IAM, contention - we
+      // degrade to the per-instance in-memory limiter with the same window and
+      // limits, and report the degradation instead of refusing the request.
+      const fallback = await this.fallbackLimiter.checkAndConsume(input);
       return {
-        allowed: false,
+        ...fallback,
         unavailable: true,
-        count: 0,
-        limit: maxRequests,
-        remaining: 0,
-        resetAtMs: windowEndMs,
-        bucketId,
-        durable: true,
+        durable: false,
         error: safeError,
       };
     }

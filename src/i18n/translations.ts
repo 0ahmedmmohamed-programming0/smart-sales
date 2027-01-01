@@ -1584,7 +1584,7 @@ export const AR: Record<TranslationKey, string> = {
   'leads.editLead': 'تعديل العميل',
   'leads.delete': 'حذف',
   'leads.edit': 'تعديل',
-  'leads.insufficientHistory': 'تاريخ غير كافٍ',
+  'leads.insufficientHistory': 'بيانات غير كافية',
   'leads.noDate': 'مفيش تاريخ',
   'leads.none': 'بدون',
   'leads.closed': 'مقفول',
